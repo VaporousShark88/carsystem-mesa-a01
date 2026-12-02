@@ -10,7 +10,10 @@ import type { Config } from '../config.js';
 
 /** Versión de las instrucciones. Queda guardada con cada borrador para saber con cuál se generó. */
 export const VERSION_INSTRUCCIONES = 'v1';
-const MODELO_POR_DEFECTO = 'gemini-2.5-flash';
+// Modelo que Google indica para claves nuevas y el que respondió en cerca de un segundo en las
+// pruebas del 1 de diciembre de 2026. Se cambia con GEMINI_MODEL, sin tocar código.
+const MODELO_POR_DEFECTO = 'gemini-3.5-flash-lite';
+const INTENTOS = 2;
 
 export interface CasoIA {
   nombre: string;
@@ -128,7 +131,7 @@ async function clasificarConGemini(caso: CasoIA, clave: string, modelo: string):
           },
         },
       }),
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(15_000),
     },
   );
   if (!respuesta.ok) return null;
@@ -149,11 +152,15 @@ export function crearServicioIA(config: Config) {
     /** Nunca falla: si Gemini no responde, no hay clave o su salida no pasa las reglas, entra el respaldo. */
     async clasificar(caso: CasoIA): Promise<ResultadoIA> {
       if (config.gemini.clave) {
-        try {
-          const resultado = await clasificarConGemini(caso, config.gemini.clave, config.gemini.modelo ?? MODELO_POR_DEFECTO);
-          if (resultado) return resultado;
-        } catch {
-          // Sin conexión, sin cuota o respuesta ilegible: sigue el respaldo.
+        // Gemini puede estar saturado un instante: se reintenta una vez antes de pasar al respaldo.
+        for (let intento = 1; intento <= INTENTOS; intento += 1) {
+          try {
+            const resultado = await clasificarConGemini(caso, config.gemini.clave, config.gemini.modelo ?? MODELO_POR_DEFECTO);
+            if (resultado) return resultado;
+          } catch {
+            // Sin conexión, sin cuota o respuesta ilegible: sigue el siguiente intento o el respaldo.
+          }
+          if (intento < INTENTOS) await new Promise((resolver) => setTimeout(resolver, 1200));
         }
       }
       return clasificarConReglas(caso);
