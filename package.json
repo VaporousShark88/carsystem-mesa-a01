@@ -22,7 +22,9 @@
     "make:generar": "node make/generar.mjs",
     "make:muestras": "node make/muestras.mjs",
     "build:nube": "npm run build -w web && npm run build -w funcion",
-    "desplegar": "npm run build:nube && npx -y firebase-tools@15.37.0 deploy --only functions:carsystem-connect,hosting"
+    "desplegar": "npm run build:nube && npx -y firebase-tools@15.37.0 deploy --only functions:carsystem-connect,hosting",
+    "env:traer": "node funcion/traer-env.mjs",
+    "secreto:subir": "node funcion/secreto.mjs | npx -y firebase-tools@15.37.0 functions:secrets:set CARSYSTEM_ENV --data-file - --force"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
