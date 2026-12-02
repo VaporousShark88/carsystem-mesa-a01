@@ -252,7 +252,23 @@ export interface Tablero {
     roas: number | null;
     cotizacionesMvp: number;
   }[];
+  /** Filas sin datos personales, para que la interfaz filtre y agrupe por segmento. */
+  filas: {
+    historico: { fecha: string; segmento: Segmento; canal: string; horas: number; ganada: boolean; motivo: string | null }[];
+    mvp: {
+      codigo: string;
+      creadaEn: string;
+      segmento: Segmento;
+      canal: string;
+      horas: number | null;
+      rama: RamaCotizacion;
+      estado: EstadoCotizacion;
+      motivo: string | null;
+    }[];
+  };
   totales: {
+    /** Contactos entrantes del trimestre (INT-01): la boca del embudo histórico. */
+    contactosHistoricos: number;
     historico: { cotizaciones: number; ganadas: number };
     mvp: { cotizaciones: number; automaticas: number; enEspera: number; cerradas: number; ganadas: number };
   };

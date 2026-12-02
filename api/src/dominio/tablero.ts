@@ -22,7 +22,7 @@ function campanaDelCodigo(codigo: string | null): string | null {
 export function crearTablero(db: BaseDatos, reloj: () => Date) {
   const leerParametro = db.prepare('SELECT valor FROM parametros WHERE clave = ?');
   const historico = db.prepare(`
-    SELECT h.horas_respuesta AS horas, h.estado, h.motivo_perdida AS motivo, c.segmento
+    SELECT h.fecha, h.canal, h.horas_respuesta AS horas, h.estado, h.motivo_perdida AS motivo, c.segmento
     FROM historico_cotizaciones h JOIN clientes c ON c.cliente_id = h.cliente_id
   `);
   const conOrigen = db.prepare(`
@@ -31,7 +31,7 @@ export function crearTablero(db: BaseDatos, reloj: () => Date) {
     WHERE motivo = 'Solicitud de cotización' AND cotizacion_id IS NOT NULL AND origen_contacto <> 'No registrado'
   `);
   const actuales = db.prepare(`
-    SELECT codigo, rama, estado, tipo_cliente AS segmento, canal, campana, segundos_respuesta AS segundos,
+    SELECT codigo, creada_en AS creadaEn, rama, estado, tipo_cliente AS segmento, canal, campana, segundos_respuesta AS segundos,
            motivo_perdida AS motivo, total_cop AS total
     FROM cotizaciones
     ORDER BY creada_en
@@ -42,15 +42,25 @@ export function crearTablero(db: BaseDatos, reloj: () => Date) {
     FROM campanas ORDER BY campana_id
   `);
 
+  const contactos = db.prepare('SELECT COUNT(*) AS total FROM historico_interacciones');
+
   function meta(clave: string, porDefecto: number): number {
     const valor = Number((leerParametro.get(clave) as { valor: string } | undefined)?.valor);
     return Number.isFinite(valor) && valor > 0 ? valor : porDefecto;
   }
 
   return function tablero(): Tablero {
-    const base = historico.all() as { horas: number; estado: 'Ganada' | 'Perdida'; motivo: string | null; segmento: Segmento }[];
+    const base = historico.all() as {
+      fecha: string;
+      canal: string;
+      horas: number;
+      estado: 'Ganada' | 'Perdida';
+      motivo: string | null;
+      segmento: Segmento;
+    }[];
     const hoy = actuales.all() as {
       codigo: string;
+      creadaEn: string;
       rama: 'automatica' | 'asesor';
       estado: 'respondida' | 'pendiente_asesor' | 'ganada' | 'perdida';
       segmento: Segmento;
@@ -219,7 +229,21 @@ export function crearTablero(db: BaseDatos, reloj: () => Date) {
         roas: c.inversion > 0 ? Math.round((c.valor / c.inversion) * 100) / 100 : null,
         cotizacionesMvp: hoy.filter((q) => campanaDelCodigo(q.campana) === c.id).length,
       })),
+      filas: {
+        historico: base.map((c) => ({ fecha: c.fecha, segmento: c.segmento, canal: c.canal, horas: c.horas, ganada: c.estado === 'Ganada', motivo: c.motivo })),
+        mvp: hoy.map((c) => ({
+          codigo: c.codigo,
+          creadaEn: c.creadaEn,
+          segmento: c.segmento,
+          canal: c.canal,
+          horas: c.segundos === null ? null : c.segundos / 3600,
+          rama: c.rama,
+          estado: c.estado,
+          motivo: c.motivo,
+        })),
+      },
       totales: {
+        contactosHistoricos: (contactos.get() as { total: number }).total,
         historico: { cotizaciones: base.length, ganadas: baseGanadas.length },
         mvp: {
           cotizaciones: hoy.length,

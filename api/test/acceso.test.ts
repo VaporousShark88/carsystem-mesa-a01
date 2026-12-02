@@ -320,6 +320,11 @@ describe('Tablero de gerencia', () => {
 
     // Línea base: 96 cotizaciones, 44 ganadas, mediana de 4 horas, 73 de 96 con origen registrado.
     expect(antes.totales.historico).toEqual({ cotizaciones: 96, ganadas: 44 });
+    expect(antes.totales.contactosHistoricos).toBe(204);
+    expect(antes.filas.historico).toHaveLength(96);
+    // Las filas del tablero no llevan nombres ni correos.
+    expect(Object.keys(antes.filas.historico[0]).sort()).toEqual(['canal', 'fecha', 'ganada', 'horas', 'motivo', 'segmento']);
+    expect(JSON.stringify(antes.filas)).not.toContain('@');
     expect(tiempo(antes)).toMatchObject({ lineaBase: 4, actual: null, meta: 0.25 });
     expect(de(antes, 'cierre').lineaBase).toBe(45.8);
     expect(de(antes, 'canal').lineaBase).toBe(76);
