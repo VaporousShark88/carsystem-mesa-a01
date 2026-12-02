@@ -26,6 +26,8 @@
   --elevada: #ffffff;
   --linea: #e5e5ea;
   --linea-fuerte: #d1d1d6;
+  /* Borde de campos y casillas: 3:1 contra el fondo, para que el control se distinga sin depender del texto. */
+  --borde-campo: #8a8a91;
   --texto: #0b0b0f;
   --texto-suave: #636369;
   --foco: #0b0b0f;
@@ -38,6 +40,8 @@
   --disponible: #00875a;
   --disponible-texto: #00704a;
   --disponible-fondo: #e3f5ec;
+  /* Atención: el relleno (barras, puntos) es ámbar vivo; el texto es su versión oscura, legible. */
+  --atencion: #e8a300;
   --atencion-texto: #8a5a00;
   --atencion-fondo: #fff4d6;
   --dato: #0a6cff;
@@ -55,6 +59,7 @@
   --elevada: #232327;
   --linea: #26262a;
   --linea-fuerte: #3a3a40;
+  --borde-campo: #74747c;
   --texto: #f2f4f5;
   --texto-suave: #9a9aa1;
   --foco: #f2f4f5;
@@ -68,6 +73,7 @@
   --disponible: #2dd4bf;
   --disponible-texto: #2dd4bf;
   --disponible-fondo: #0c2a27;
+  --atencion: #fbbf24;
   --atencion-texto: #fbbf24;
   --atencion-fondo: #2b2209;
   --dato: #5b9dff;
@@ -84,6 +90,7 @@
   --color-elevada: var(--elevada);
   --color-linea: var(--linea);
   --color-linea-fuerte: var(--linea-fuerte);
+  --color-borde-campo: var(--borde-campo);
   --color-texto: var(--texto);
   --color-texto-suave: var(--texto-suave);
   --color-foco: var(--foco);
@@ -96,6 +103,7 @@
   --color-disponible: var(--disponible);
   --color-disponible-texto: var(--disponible-texto);
   --color-disponible-fondo: var(--disponible-fondo);
+  --color-atencion: var(--atencion);
   --color-atencion-texto: var(--atencion-texto);
   --color-atencion-fondo: var(--atencion-fondo);
   --color-dato: var(--dato);

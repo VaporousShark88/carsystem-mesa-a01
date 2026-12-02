@@ -17,13 +17,13 @@ const TONOS: Record<Tono, string> = {
 const PUNTOS: Record<Tono, string> = {
   neutro: 'bg-texto-suave',
   senal: 'bg-senal',
-  atencion: 'bg-atencion-texto',
+  atencion: 'bg-atencion',
   disponible: 'bg-disponible',
 };
 
 export function Etiqueta({ tono = 'neutro', punto = false, children }: { tono?: Tono; punto?: boolean; children: ReactNode }) {
   return (
-    <span className={`inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap ${TONOS[tono]}`}>
+    <span className={`inline-flex min-h-6 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap ${TONOS[tono]}`}>
       {punto && <span aria-hidden="true" className={`size-1.5 rounded-full ${PUNTOS[tono]}`} />}
       {children}
     </span>
@@ -60,7 +60,7 @@ export function EtiquetaUrgencia({ urgencia }: { urgencia: Urgencia }) {
 /** Color del punto de urgencia en la lista. */
 export const PUNTO_URGENCIA: Record<Urgencia, string> = {
   alta: 'bg-senal',
-  media: 'bg-atencion-texto',
+  media: 'bg-atencion',
   baja: 'bg-linea-fuerte',
 };
 
@@ -75,15 +75,15 @@ export function Aviso({ children }: { children: ReactNode }) {
 }
 
 export const claseBoton =
-  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-[scale,background-color,border-color,opacity] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45';
+  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm pointer-coarse:min-h-11 font-semibold whitespace-nowrap transition-[scale,background-color,border-color,opacity] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45';
 export const botonPrincipal = `${claseBoton} bg-accion text-sobre-accion`;
 export const botonSecundario = `${claseBoton} border border-linea-fuerte hover:bg-superficie`;
 export const botonGrande = 'min-h-12 px-6 text-base';
 export const botonIcono =
-  'inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-texto-suave transition-[background-color,color,scale] duration-150 hover:bg-superficie hover:text-texto active:scale-95';
+  'inline-flex size-10 shrink-0 cursor-pointer pointer-coarse:size-11 items-center justify-center rounded-lg text-texto-suave transition-[background-color,color,scale] duration-150 hover:bg-superficie hover:text-texto active:scale-95';
 
 export const claseCampo =
-  'min-h-11 w-full rounded-campo border border-linea-fuerte bg-fondo px-3.5 text-base transition-[border-color,box-shadow] duration-150 placeholder:text-texto-suave hover:border-texto-suave focus:border-texto focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--texto)_10%,transparent)] aria-[invalid=true]:border-senal';
+  'min-h-11 w-full rounded-campo border border-borde-campo bg-fondo px-3.5 text-base transition-[border-color,box-shadow] duration-150 placeholder:text-texto-suave hover:border-texto-suave focus:border-texto focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--texto)_10%,transparent)] aria-[invalid=true]:border-senal';
 /** Nombre anterior; se conserva para no tocar cada importación. */
 export const claseCampoInterno = claseCampo;
 export const claseEtiquetaCampo = 'text-sm font-semibold';
@@ -121,20 +121,63 @@ export function Segmentado<T extends string>({
   ancho?: boolean;
 }) {
   return (
-    <div role="group" aria-label={nombre} className={`gap-1 rounded-xl bg-superficie p-1 ${ancho ? 'grid auto-cols-fr grid-flow-col' : 'inline-flex'}`}>
+    <div role="group" aria-label={nombre} className={`gap-1 rounded-xl bg-superficie p-1 ${ancho ? 'grid auto-cols-fr grid-flow-col' : 'inline-flex w-fit self-start'}`}>
       {opciones.map((opcion) => (
         <button
           key={opcion.valor}
           type="button"
           aria-pressed={valor === opcion.valor}
           onClick={() => onCambio(opcion.valor)}
-          className={`flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,scale] duration-150 active:scale-[0.98] ${
+          className={`flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 text-sm pointer-coarse:min-h-11 font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,scale] duration-150 active:scale-[0.98] ${
             valor === opcion.valor ? 'bg-panel text-texto shadow-ficha' : 'text-texto-suave hover:text-texto'
           }`}
         >
           {opcion.etiqueta}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Grupo de opciones excluyentes a la vista (canal, motivo, marca…). Son botones de opción nativos: funcionan con flechas. */
+export function Opciones<T extends string | number>({
+  nombre,
+  opciones,
+  valor,
+  onElegir,
+  tamano = 'md',
+  className = '',
+}: {
+  nombre: string;
+  opciones: readonly T[];
+  valor: T | null;
+  onElegir: (opcion: T) => void;
+  tamano?: 'md' | 'lg';
+  className?: string;
+}) {
+  const medida = tamano === 'lg' ? 'min-h-10 px-4 text-[15px]' : 'min-h-9 px-3.5 text-sm';
+  return (
+    <div className={`flex flex-wrap gap-2 ${className}`}>
+      {opciones.map((opcion) => {
+        const elegida = valor !== null && String(valor) === String(opcion);
+        return (
+          <label key={opcion} className="cursor-pointer">
+            <input
+              type="radio"
+              name={nombre}
+              className="peer sr-only"
+              checked={elegida}
+              onChange={() => onElegir(opcion)}
+              onClick={() => elegida && onElegir(opcion)}
+            />
+            <span
+              className={`flex items-center rounded-full border border-borde-campo font-medium transition-[background-color,border-color,color,scale] duration-150 pointer-coarse:min-h-11 peer-checked:border-accion peer-checked:bg-accion peer-checked:font-semibold peer-checked:text-sobre-accion peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco hover:border-texto active:scale-[0.97] ${medida}`}
+            >
+              {opcion}
+            </span>
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -159,7 +202,7 @@ export function Resumen({ datos }: { datos: { etiqueta: string; valor: ReactNode
 /** Silueta de carga: filas con la forma del contenido que viene. */
 export function Esqueleto({ filas = 4 }: { filas?: number }) {
   return (
-    <div role="status" aria-label="Cargando" className="flex animate-pulse flex-col gap-2">
+    <div role="status" aria-label="Cargando" className="flex animate-pulse flex-col gap-2 motion-reduce:animate-none">
       {Array.from({ length: filas }, (_, i) => (
         <div key={i} className="flex items-center gap-3 rounded-xl p-3">
           <div className="size-9 shrink-0 rounded-full bg-superficie" />
@@ -169,17 +212,6 @@ export function Esqueleto({ filas = 4 }: { filas?: number }) {
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-/** Cifra de resumen sobre una tabla o una lista. */
-export function Cifra({ etiqueta, valor, nota }: { etiqueta: string; valor: ReactNode; nota?: string }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-2xl bg-superficie px-5 py-4">
-      <span className="text-xs font-semibold text-texto-suave">{etiqueta}</span>
-      <span className="text-2xl leading-none font-bold tracking-[-0.035em] tabular-nums">{valor}</span>
-      {nota && <span className="text-xs text-texto-suave">{nota}</span>}
     </div>
   );
 }

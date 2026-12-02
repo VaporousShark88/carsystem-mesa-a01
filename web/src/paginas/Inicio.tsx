@@ -5,7 +5,7 @@ import { BuscadorVehiculo, type Vehiculo } from '../componentes/BuscadorVehiculo
 import { Link } from 'wouter';
 import { IconoBuscar, IconoCerrar, IconoLuna, IconoSol, IconoTexto, IconoUsuario, IconoVehiculo } from '../componentes/iconos';
 import { botonIcono, botonPrincipal, Segmentado } from '../componentes/ui';
-import { useTema } from '../preferencias';
+import { useTema, useTitulo } from '../preferencias';
 import { TarjetaCargando, TarjetaProducto } from '../componentes/TarjetaProducto';
 
 // La hoja de cotización (con la validación) se descarga solo cuando alguien pulsa «Cotizar».
@@ -50,6 +50,7 @@ export function Inicio() {
   const [enCotizacion, setEnCotizacion] = useState<Referencia | null>(null);
   const campana = useMemo(campanaDelEnlace, []);
   const [tema, alternarTema] = useTema();
+  useTitulo('Catálogo de repuestos');
 
   useEffect(() => {
     obtenerVehiculos()
@@ -131,7 +132,7 @@ export function Inicio() {
             </button>
             <Link
               href="/ingresar"
-              className="-mr-2 inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-150 hover:bg-superficie"
+              className="-mr-2 inline-flex min-h-10 items-center pointer-coarse:min-h-11 gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-150 hover:bg-superficie"
             >
               <IconoUsuario size={16} />
               Ingresar

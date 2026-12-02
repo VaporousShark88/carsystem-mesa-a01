@@ -27,6 +27,7 @@ import {
   EtiquetaUrgencia,
   Ficha,
   iniciales,
+  Opciones,
   PUNTO_URGENCIA,
   Segmentado,
   Vacio,
@@ -53,7 +54,7 @@ export function Bandeja() {
   const solicitudes = lista.data ?? [];
 
   return (
-    <div className="lg:grid lg:h-full lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]">
+    <div className="lg:grid lg:h-full lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
       <section aria-label="Solicitudes" className={`flex-col border-linea lg:flex lg:h-full lg:min-h-0 lg:border-r ${codigo ? 'hidden' : 'flex'}`}>
         <div className="flex flex-col gap-4 px-4 pt-5 pb-3">
           <h1 className="px-1 text-xl leading-tight font-bold tracking-[-0.03em]">Bandeja</h1>
@@ -93,7 +94,7 @@ export function Bandeja() {
         </div>
       </section>
 
-      <section aria-label="Detalle de la solicitud" className={`lg:block lg:h-full lg:min-h-0 lg:overflow-y-auto ${codigo ? 'block' : 'hidden'}`}>
+      <section aria-label="Detalle de la solicitud" className={`@container lg:block lg:h-full lg:min-h-0 lg:overflow-y-auto ${codigo ? 'block' : 'hidden'}`}>
         {codigo ? (
           <Detalle key={codigo} codigo={codigo} />
         ) : (
@@ -202,7 +203,7 @@ function Detalle({ codigo }: { codigo: string }) {
     <article className="aparecer mx-auto flex w-[90%] max-w-[1320px] flex-col gap-7 py-7 pb-16">
       <Link
         href="/app/bandeja"
-        className="-ml-2 inline-flex min-h-10 items-center gap-2 self-start rounded-full px-2 text-sm font-semibold text-texto-suave hover:text-texto lg:hidden"
+        className="-ml-2 inline-flex min-h-10 items-center pointer-coarse:min-h-11 gap-2 self-start rounded-full px-2 text-sm font-semibold text-texto-suave hover:text-texto lg:hidden"
       >
         <IconoAtras size={16} />
         Bandeja
@@ -225,7 +226,7 @@ function Detalle({ codigo }: { codigo: string }) {
         <span className="rounded-lg bg-superficie px-2.5 py-1.5 font-mono text-[13px] font-medium">{s.codigo}</span>
       </header>
 
-      <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-7 @5xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-7">
           {s.mensaje && (
             <div className="flex gap-3">
@@ -278,7 +279,7 @@ function Detalle({ codigo }: { codigo: string }) {
           )}
         </div>
 
-        <aside className="flex flex-col gap-4">
+        <aside className="order-first grid content-start gap-4 @2xl:grid-cols-2 @5xl:order-none @5xl:grid-cols-1">
           <Ficha titulo="Pedido" icono={<IconoPaquete size={14} />}>
             <div className="flex flex-col gap-2">
               <span className={`text-xl leading-none font-bold tracking-[-0.03em] tabular-nums ${alcanza ? '' : 'text-atencion-texto'}`}>
@@ -290,8 +291,8 @@ function Detalle({ codigo }: { codigo: string }) {
                 className="h-2 overflow-hidden rounded-full bg-superficie"
               >
                 <div
-                  className={`h-full rounded-full transition-[width] duration-500 ease-salida ${alcanza ? 'bg-disponible' : 'bg-atencion-texto'}`}
-                  style={{ width: `${cobertura}%` }}
+                  className={`h-full origin-left rounded-full transition-transform duration-500 ease-salida ${alcanza ? 'bg-disponible' : 'bg-atencion'}`}
+                  style={{ transform: `scaleX(${cobertura / 100})` }}
                 />
               </div>
             </div>
@@ -381,11 +382,11 @@ function Responder({ solicitud, alGuardar }: { solicitud: DetalleBandeja; alGuar
           id={`${id}-respuesta`}
           value={mensaje}
           onChange={(e) => setTexto(e.target.value)}
-          rows={6}
+          rows={8}
           maxLength={LARGO_MAXIMO}
           aria-invalid={Boolean(errorCampo)}
           aria-describedby={`${id}-nota`}
-          className="w-full resize-y bg-transparent px-4 py-3.5 text-[15px] leading-relaxed"
+          className="min-h-40 w-full resize-y bg-transparent px-4 py-3.5 text-[15px] leading-relaxed [field-sizing:content]"
         />
       )}
 
@@ -479,22 +480,13 @@ function Cerrar({ solicitud, alGuardar }: { solicitud: DetalleBandeja; alGuardar
       {paso === 'perdida' && (
         <fieldset className="aparecer m-0 flex flex-col gap-3.5 rounded-xl border-0 bg-superficie p-4">
           <legend className="float-left w-full p-0 text-sm font-semibold">¿Por qué se perdió?</legend>
-          <div className="clear-both flex flex-wrap gap-1.5">
-            {MOTIVOS_PERDIDA.map((opcion) => (
-              <label key={opcion} className="cursor-pointer">
-                <input
-                  type="radio"
-                  name={`motivo-${solicitud.codigo}`}
-                  className="peer sr-only"
-                  checked={motivo === opcion}
-                  onChange={() => setMotivo(opcion)}
-                />
-                <span className="flex h-9 items-center rounded-full border border-linea-fuerte bg-panel px-3.5 text-sm font-medium transition-colors duration-150 peer-checked:border-texto peer-checked:bg-texto peer-checked:font-semibold peer-checked:text-fondo peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco hover:border-texto-suave">
-                  {opcion}
-                </span>
-              </label>
-            ))}
-          </div>
+          <Opciones
+            className="clear-both"
+            nombre={`motivo-${solicitud.codigo}`}
+            opciones={MOTIVOS_PERDIDA}
+            valor={motivo}
+            onElegir={setMotivo}
+          />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setPaso(null)} className={botonSecundario}>
               Cancelar

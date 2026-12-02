@@ -1,0 +1,193 @@
+// Auditoría automática de la interfaz en un navegador real.
+//
+// Recorre cada pantalla en los dos temas y en dos anchos (escritorio y teléfono) y comprueba:
+//   - accesibilidad con axe-core (WCAG 2.0, 2.1 y 2.2, niveles A y AA), incluido el contraste;
+//   - que nada se desborde hacia los lados;
+//   - en teléfono, que cada control mida al menos 44 × 44 px.
+//
+// Uso (con la aplicación corriendo: `npm run dev` o `npm start`):
+//   node e2e/auditoria.mjs [url-base] [carpeta-de-capturas]
+//
+// Usa el Edge o el Chrome ya instalado en el equipo; no descarga navegadores.
+// Las contraseñas de los usuarios de prueba se leen de .env y no se imprimen.
+
+import { AxeBuilder } from '@axe-core/playwright';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { chromium } from 'playwright-core';
+
+const BASE = process.argv[2] ?? 'http://localhost:5173';
+const CAPTURAS = process.argv[3] ?? null;
+const RAIZ = path.resolve(import.meta.dirname, '..');
+
+function claves() {
+  const archivo = path.join(RAIZ, '.env');
+  const resultado = {};
+  if (!existsSync(archivo)) return resultado;
+  for (const linea of readFileSync(archivo, 'utf8').split(/\r?\n/)) {
+    const [, nombre, valor] = /^CLAVE_(CLIENTE|ASESOR|GERENCIA)=(.*)$/.exec(linea) ?? [];
+    if (nombre && valor) resultado[nombre.toLowerCase()] = valor.trim();
+  }
+  return resultado;
+}
+
+const CLAVES = claves();
+const TAMANOS = [
+  { nombre: 'escritorio', viewport: { width: 1440, height: 900 }, tactil: false },
+  { nombre: 'telefono', viewport: { width: 390, height: 844 }, tactil: true },
+];
+const TEMAS = ['claro', 'oscuro'];
+
+/** Inicia sesión una sola vez por rol (por la API) y devuelve las cookies para reutilizarlas. */
+async function sesionDe(navegador, rol) {
+  const contexto = await navegador.newContext();
+  const respuesta = await contexto.request.post(`${BASE}/api/sesion`, { data: { usuario: rol, clave: CLAVES[rol] } });
+  if (!respuesta.ok()) throw new Error(`No se pudo iniciar sesión como ${rol}: ${respuesta.status()}`);
+  const estado = await contexto.storageState();
+  await contexto.close();
+  return estado;
+}
+
+// Cada escena deja la página en un estado que vale la pena revisar.
+const ESCENAS = [
+  { nombre: 'catalogo', preparar: async (p) => { await p.goto(BASE); await p.getByRole('heading', { level: 3 }).first().waitFor(); } },
+  {
+    nombre: 'catalogo-vehiculo',
+    preparar: async (p) => {
+      await p.goto(BASE);
+      await p.getByText('Mazda', { exact: true }).click();
+      await p.getByText('Mazda 3', { exact: true }).click();
+      await p.getByText('2017', { exact: true }).click();
+      await p.getByRole('heading', { name: /repuestos? para tu Mazda 3 2017/ }).waitFor();
+    },
+  },
+  {
+    nombre: 'cotizacion-con-errores',
+    preparar: async (p) => {
+      await p.goto(BASE);
+      await p.getByRole('button', { name: /^Cotizar / }).first().click();
+      await p.getByRole('button', { name: 'Recibir mi cotización' }).click();
+      await p.getByText('Indica si eres taller o particular.').waitFor();
+    },
+  },
+  {
+    nombre: 'ingreso-con-error',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/ingresar`);
+      await p.getByLabel('Usuario').fill('asesor');
+      await p.getByLabel('Contraseña', { exact: true }).fill('clave-equivocada');
+      await p.getByRole('button', { name: 'Ingresar' }).click();
+      await p.getByRole('alert').waitFor();
+    },
+  },
+  { nombre: 'bandeja', rol: 'asesor', preparar: async (p) => { await p.goto(`${BASE}/app/bandeja`); await p.getByRole('heading', { name: 'Bandeja' }).waitFor(); await p.locator('a[href^="/app/bandeja/"]').first().waitFor(); } },
+  {
+    nombre: 'bandeja-detalle',
+    rol: 'asesor',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/app/bandeja`);
+      await p.locator('a[href^="/app/bandeja/"]').first().click();
+      await p.getByRole('heading', { name: '¿Cómo terminó?' }).or(p.getByText('Se perdió por')).or(p.getByText('Total cotizado')).first().waitFor();
+    },
+  },
+  {
+    nombre: 'precios-gerencia',
+    rol: 'gerencia',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/app/precios`);
+      await p.getByRole('button', { name: /^Cambiar el precio de / }).first().click();
+      await p.getByLabel('Nuevo precio de lista').waitFor();
+    },
+  },
+  { nombre: 'precios-asesor', rol: 'asesor', preparar: async (p) => { await p.goto(`${BASE}/app/precios`); await p.getByRole('table').waitFor(); } },
+  { nombre: 'auditoria', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/auditoria`); await p.getByRole('heading', { name: 'Auditoría' }).waitFor(); await p.waitForTimeout(400); } },
+  { nombre: 'mis-cotizaciones', rol: 'cliente', preparar: async (p) => { await p.goto(`${BASE}/app/mis-cotizaciones`); await p.getByRole('heading', { name: 'Mis cotizaciones' }).waitFor(); await p.waitForTimeout(400); } },
+];
+
+/** Controles visibles que miden menos de 44 px en alguna dimensión (se excluyen los enlaces dentro de un párrafo). */
+function controlesPequenos() {
+  const pequenos = [];
+  for (const elemento of document.querySelectorAll('a[href], button, select, textarea, input:not([type="hidden"])')) {
+    const objetivo = elemento.matches('input.sr-only') ? elemento.closest('label') : elemento;
+    if (!objetivo || objetivo.closest('[inert]') || objetivo.closest('p, li > span')?.contains(objetivo) && objetivo.tagName === 'A') continue;
+    const caja = objetivo.getBoundingClientRect();
+    if (caja.width === 0 || caja.height === 0) continue;
+    const estilo = getComputedStyle(objetivo);
+    if (estilo.visibility === 'hidden' || estilo.display === 'none') continue;
+    if (objetivo.classList.contains('sr-only')) continue;
+    if (caja.width < 43.5 || caja.height < 43.5) {
+      const nombre = (objetivo.getAttribute('aria-label') ?? objetivo.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
+      pequenos.push(`${objetivo.tagName.toLowerCase()} «${nombre}» ${Math.round(caja.width)}×${Math.round(caja.height)}`);
+    }
+  }
+  return [...new Set(pequenos)];
+}
+
+const navegador = await chromium.launch({ channel: existsSync('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe') ? 'msedge' : 'chrome' });
+const SESIONES = {};
+for (const rol of Object.keys(CLAVES)) SESIONES[rol] = await sesionDe(navegador, rol);
+const hallazgos = [];
+let revisadas = 0;
+let omitidas = 0;
+
+for (const tamano of TAMANOS) {
+  for (const tema of TEMAS) {
+    const sesiones = new Map();
+    for (const escena of ESCENAS) {
+      if (escena.rol && !CLAVES[escena.rol]) {
+        omitidas += 1;
+        continue;
+      }
+      // Un contexto por rol: la sesión se reutiliza entre escenas del mismo rol.
+      const clave = escena.rol ?? 'publico';
+      if (!sesiones.has(clave)) {
+        const contexto = await navegador.newContext({
+          viewport: tamano.viewport,
+          hasTouch: tamano.tactil,
+          isMobile: tamano.tactil,
+          locale: 'es-CO',
+          storageState: escena.rol ? SESIONES[escena.rol] : undefined,
+        });
+        await contexto.addInitScript((elegido) => localStorage.setItem('carsystem-tema', elegido), tema);
+        const pagina = await contexto.newPage();
+        pagina.setDefaultTimeout(12_000);
+        sesiones.set(clave, { contexto, pagina });
+      }
+      const { pagina } = sesiones.get(clave);
+      const donde = `${escena.nombre} · ${tema} · ${tamano.nombre}`;
+      try {
+        await escena.preparar(pagina);
+        // Se espera a que terminen las animaciones de entrada: a mitad de camino el contraste se mide mal.
+        await pagina.waitForTimeout(900);
+        revisadas += 1;
+
+        const axe = await new AxeBuilder({ page: pagina }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        for (const violacion of axe.violations) {
+          const ejemplo = violacion.nodes[0];
+          hallazgos.push(`[accesibilidad] ${donde}: ${violacion.id} (${violacion.nodes.length}) ${ejemplo?.target?.join(' ') ?? ''} — ${ejemplo?.failureSummary?.split('\n')[1]?.trim() ?? violacion.help}`);
+        }
+
+        const desborde = await pagina.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        if (desborde > 1) hallazgos.push(`[desborde] ${donde}: la página se pasa ${desborde}px hacia el lado`);
+
+        if (tamano.tactil) {
+          for (const control of await pagina.evaluate(controlesPequenos)) hallazgos.push(`[tactil] ${donde}: ${control}`);
+        }
+
+        if (CAPTURAS) {
+          mkdirSync(CAPTURAS, { recursive: true });
+          await pagina.screenshot({ path: path.join(CAPTURAS, `${escena.nombre}-${tema}-${tamano.nombre}.png`) });
+        }
+      } catch (error) {
+        hallazgos.push(`[no se pudo revisar] ${donde}: ${String(error.message).split('\n')[0]}`);
+      }
+    }
+    for (const { contexto } of sesiones.values()) await contexto.close();
+  }
+}
+await navegador.close();
+
+const unicos = [...new Set(hallazgos)];
+console.log(`Escenas revisadas: ${revisadas}${omitidas ? ` (omitidas por falta de contraseña en .env: ${omitidas})` : ''}`);
+console.log(unicos.length === 0 ? 'Sin hallazgos.' : `Hallazgos: ${unicos.length}\n${unicos.join('\n')}`);
+process.exit(unicos.length === 0 ? 0 : 1);

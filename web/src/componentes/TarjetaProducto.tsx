@@ -3,7 +3,7 @@ import type { Referencia } from '@shared/tipos';
 import { pesos } from '../formato';
 import type { Vehiculo } from './BuscadorVehiculo';
 import { IconoAviso, IconoCheck, IconoFlecha } from './iconos';
-import { Etiqueta } from './ui';
+import { botonPrincipal, Etiqueta } from './ui';
 
 interface Props {
   referencia: Referencia;
@@ -82,7 +82,7 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Pro
           type="button"
           onClick={() => onCotizar(referencia)}
           aria-label={`Cotizar ${referencia.producto}`}
-          className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-accion pr-3.5 pl-4.5 text-[15px] font-semibold text-sobre-accion transition-[scale,gap] duration-150 ease-salida hover:gap-2.5 active:scale-[0.97]"
+          className={`${botonPrincipal} min-h-11 shrink-0 pr-3.5 text-[15px]`}
         >
           Cotizar
           <IconoFlecha size={16} />
@@ -95,7 +95,7 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Pro
 /** Marcador de posición con la misma silueta de la tarjeta, mientras responde la API. */
 export function TarjetaCargando() {
   return (
-    <li aria-hidden="true" className="flex h-[268px] animate-pulse flex-col gap-3.5 rounded-tarjeta bg-superficie p-6">
+    <li aria-hidden="true" className="flex h-[268px] animate-pulse flex-col motion-reduce:animate-none gap-3.5 rounded-tarjeta bg-superficie p-6">
       <div className="h-4 w-16 rounded-full bg-linea" />
       <div className="h-6 w-4/5 rounded-lg bg-linea" />
       <div className="h-4 w-1/2 rounded-full bg-linea" />

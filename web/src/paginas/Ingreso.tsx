@@ -3,7 +3,7 @@ import { Link, Redirect, useLocation } from 'wouter';
 import { ErrorDeApi, ingresar, mensajeDe } from '../api';
 import { IconoAtras, IconoLuna, IconoOcultar, IconoSol, IconoVer } from '../componentes/iconos';
 import { Aviso, botonGrande, botonIcono, botonPrincipal, claseCampoInterno } from '../componentes/ui';
-import { useTema } from '../preferencias';
+import { useTema, useTitulo } from '../preferencias';
 import { INICIO_POR_ROL, useGuardarSesion, useSesion } from '../sesion';
 
 export function Ingreso() {
@@ -12,6 +12,7 @@ export function Ingreso() {
   const sesion = useSesion();
   const guardarSesion = useGuardarSesion();
   const [tema, alternarTema] = useTema();
+  useTitulo('Ingresar');
 
   const [usuario, setUsuario] = useState('');
   const [clave, setClave] = useState('');
@@ -52,7 +53,7 @@ export function Ingreso() {
         <div className="flex h-16 items-center justify-between">
           <Link
             href="/"
-            className="-ml-3 inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold text-texto-suave transition-colors duration-150 hover:text-texto"
+            className="-ml-3 inline-flex min-h-10 items-center pointer-coarse:min-h-11 gap-2 rounded-full px-3 text-sm font-semibold text-texto-suave transition-colors duration-150 hover:text-texto"
           >
             <IconoAtras size={16} />
             Catálogo
@@ -93,10 +94,16 @@ export function Ingreso() {
                   autoCapitalize="none"
                   spellCheck={false}
                   autoFocus
+                  aria-required="true"
                   aria-invalid={Boolean(campos.usuario)}
+                  aria-describedby={campos.usuario ? `${id}-usuario-error` : undefined}
                   className={claseCampoInterno}
                 />
-                {campos.usuario && <p className="text-[13px] font-medium text-senal-texto">{campos.usuario}</p>}
+                {campos.usuario && (
+                  <p id={`${id}-usuario-error`} className="text-[13px] font-medium text-senal-texto">
+                    {campos.usuario}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -110,7 +117,9 @@ export function Ingreso() {
                     value={clave}
                     onChange={(e) => setClave(e.target.value)}
                     autoComplete="current-password"
+                    aria-required="true"
                     aria-invalid={Boolean(campos.clave)}
+                    aria-describedby={campos.clave ? `${id}-clave-error` : undefined}
                     className={`${claseCampoInterno} pr-12`}
                   />
                   <button
@@ -123,7 +132,11 @@ export function Ingreso() {
                     {verClave ? <IconoOcultar /> : <IconoVer />}
                   </button>
                 </div>
-                {campos.clave && <p className="text-[13px] font-medium text-senal-texto">{campos.clave}</p>}
+                {campos.clave && (
+                  <p id={`${id}-clave-error`} className="text-[13px] font-medium text-senal-texto">
+                    {campos.clave}
+                  </p>
+                )}
               </div>
 
               <button type="submit" disabled={enviando} className={`${botonPrincipal} ${botonGrande} mt-2`}>

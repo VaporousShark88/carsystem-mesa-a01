@@ -59,3 +59,24 @@ export function useMenuColapsado(): [boolean, () => void] {
 
   return [colapsado, alternar];
 }
+
+/** true en pantallas anchas, donde el menú lateral está siempre a la vista. */
+export function useEsEscritorio(): boolean {
+  const [es, setEs] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+
+  useEffect(() => {
+    const consulta = window.matchMedia('(min-width: 1024px)');
+    const alCambiar = () => setEs(consulta.matches);
+    consulta.addEventListener('change', alCambiar);
+    return () => consulta.removeEventListener('change', alCambiar);
+  }, []);
+
+  return es;
+}
+
+/** Cada pantalla pone su propio título en la pestaña del navegador. */
+export function useTitulo(titulo: string): void {
+  useEffect(() => {
+    document.title = `${titulo} · Carsystem CONNECT`;
+  }, [titulo]);
+}

@@ -58,7 +58,7 @@ export function Auditoria() {
       )}
 
       {eventos.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-linea">
+        <div tabIndex={0} role="region" aria-label="Registro de auditoría" className="overflow-x-auto rounded-2xl border border-linea">
           <table className="w-full min-w-[720px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-linea bg-superficie text-xs text-texto-suave">

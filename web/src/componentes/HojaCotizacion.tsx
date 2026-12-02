@@ -13,6 +13,7 @@ import {
   claseCampo,
   claseErrorCampo as claseError,
   claseEtiquetaCampo as claseEtiqueta,
+  Opciones,
   Segmentado,
 } from './ui';
 
@@ -176,7 +177,7 @@ export function HojaCotizacion({ referencia, vehiculo, campana, onCerrar }: Prop
               <div
                 role="group"
                 aria-labelledby={`${id}-cantidad-etiqueta`}
-                className="flex shrink-0 items-center rounded-full border border-linea-fuerte bg-elevada"
+                className="flex shrink-0 items-center rounded-full border border-borde-campo bg-elevada"
               >
                 <button
                   type="button"
@@ -227,6 +228,7 @@ export function HojaCotizacion({ referencia, vehiculo, campana, onCerrar }: Prop
                 onChange={(e) => setNombre(e.target.value)}
                 autoComplete={tipoCliente === 'Taller' ? 'organization' : 'name'}
                 maxLength={80}
+                aria-required="true"
                 aria-invalid={Boolean(errores.nombre)}
                 aria-describedby={errores.nombre ? `${id}-nombre-error` : undefined}
                 className={claseCampo}
@@ -243,6 +245,7 @@ export function HojaCotizacion({ referencia, vehiculo, campana, onCerrar }: Prop
                 autoComplete="email"
                 maxLength={120}
                 placeholder="nombre@correo.com"
+                aria-required="true"
                 aria-invalid={Boolean(errores.correo)}
                 aria-describedby={errores.correo ? `${id}-correo-error` : undefined}
                 className={claseCampo}
@@ -252,21 +255,8 @@ export function HojaCotizacion({ referencia, vehiculo, campana, onCerrar }: Prop
             {/* 3. Canal: todas las opciones a la vista, un toque. */}
             <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
               <legend className={`mb-1.5 p-0 ${claseEtiqueta}`}>¿Por dónde nos conociste?</legend>
-              <div id={`${id}-canal`} tabIndex={-1} className="flex flex-wrap gap-1.5">
-                {CANALES.map((opcion) => (
-                  <label key={opcion} className="cursor-pointer">
-                    <input
-                      type="radio"
-                      name={`${id}-canal`}
-                      className="peer sr-only"
-                      checked={canal === opcion}
-                      onChange={() => setCanal(opcion)}
-                    />
-                    <span className="flex min-h-9 items-center rounded-full border border-linea-fuerte px-3.5 text-sm font-medium transition-[background-color,border-color,color,scale] duration-150 peer-checked:border-accion peer-checked:bg-accion peer-checked:font-semibold peer-checked:text-sobre-accion peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco hover:border-texto active:scale-[0.97]">
-                      {opcion}
-                    </span>
-                  </label>
-                ))}
+              <div id={`${id}-canal`} tabIndex={-1}>
+                <Opciones nombre={`${id}-canal-opcion`} opciones={CANALES} valor={canal || null} onElegir={setCanal} />
               </div>
               {errores.canal && <p className={claseError}>{errores.canal}</p>}
             </fieldset>
@@ -317,7 +307,7 @@ function Casilla({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="flex cursor-pointer items-start gap-3 text-sm leading-snug">
+      <label htmlFor={id} className="flex cursor-pointer items-start gap-3 text-sm leading-snug pointer-coarse:min-h-11 pointer-coarse:items-center">
         <input
           id={id}
           type="checkbox"
@@ -329,7 +319,7 @@ function Casilla({
         />
         <span
           aria-hidden="true"
-          className="flex size-5 shrink-0 items-center justify-center rounded-md border border-linea-fuerte bg-elevada text-transparent transition-[background-color,border-color,color,scale] duration-150 peer-checked:border-accion peer-checked:bg-accion peer-checked:text-sobre-accion peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco peer-active:scale-90 peer-aria-[invalid=true]:border-senal"
+          className="flex size-5 shrink-0 items-center justify-center rounded-md border border-borde-campo bg-elevada text-transparent transition-[background-color,border-color,color,scale] duration-150 peer-checked:border-accion peer-checked:bg-accion peer-checked:text-sobre-accion peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco peer-active:scale-90 peer-aria-[invalid=true]:border-senal"
         >
           <IconoCheck size={13} />
         </span>

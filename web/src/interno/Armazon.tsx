@@ -16,7 +16,7 @@ import {
   IconoTienda,
   type ComponenteIcono,
 } from '../componentes/iconos';
-import { useMenuColapsado, useTema } from '../preferencias';
+import { useEsEscritorio, useMenuColapsado, useTema, useTitulo } from '../preferencias';
 import { INICIO_POR_ROL, NOMBRE_ROL, useGuardarSesion, useSesion } from '../sesion';
 import { botonIcono, iniciales } from './piezas';
 
@@ -54,8 +54,10 @@ export function Armazon() {
   const [tema, alternarTema] = useTema();
   const [colapsado, alternarMenu] = useMenuColapsado();
   const [abiertoEnMovil, setAbiertoEnMovil] = useState(false);
+  const esEscritorio = useEsEscritorio();
 
   const usuario = sesion.data;
+  useTitulo(SECCIONES.find((seccion) => esActiva(ubicacion, seccion.ruta))?.etiqueta ?? 'Aplicación');
   const esEquipo = usuario?.rol === 'asesor' || usuario?.rol === 'gerencia';
 
   // Mismo dato que usa la bandeja: el contador del menú no hace una consulta aparte.
@@ -101,9 +103,10 @@ export function Armazon() {
 
   // En pantallas angostas el menú es un cajón y siempre se muestra completo.
   const angosto = colapsado && !abiertoEnMovil;
-  const claseTexto = `truncate transition-opacity duration-150 ${angosto ? 'lg:hidden' : ''}`;
+  // Con el menú colapsado el texto se oculta a la vista, pero sigue nombrando el enlace para lectores de pantalla.
+  const claseTexto = `truncate ${angosto ? 'lg:sr-only' : ''}`;
   const claseEnlace = (activa: boolean) =>
-    `group relative flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-150 ${
+    `group relative flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold pointer-coarse:min-h-11 transition-[background-color,color,box-shadow] duration-150 ${
       angosto ? 'lg:justify-center lg:px-0' : ''
     } ${activa ? 'bg-panel text-texto shadow-ficha' : 'text-texto-suave hover:bg-panel/60 hover:text-texto'}`;
 
@@ -124,14 +127,16 @@ export function Armazon() {
         />
       )}
 
+      {/* En pantallas angostas el cajón cerrado queda fuera del foco: no se puede tabular hacia algo que no se ve. */}
       <aside
         aria-label="Menú principal"
-        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] shrink-0 flex-col gap-6 bg-lienzo px-3 py-4 transition-[translate,width] duration-300 ease-salida lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 ${
+        inert={!esEscritorio && !abiertoEnMovil}
+        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] shrink-0 flex-col gap-6 bg-lienzo px-3 py-4 transition-[translate] duration-300 ease-salida lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 ${
           abiertoEnMovil ? 'translate-x-0 shadow-flotante' : '-translate-x-full'
         } ${angosto ? 'lg:w-[68px]' : 'lg:w-[248px]'}`}
       >
-        <div className={`flex h-10 items-center gap-2 ${angosto ? 'lg:justify-center' : 'justify-between pl-3'}`}>
-          <Link href={inicio} className={`flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] ${angosto ? 'lg:hidden' : ''}`}>
+        <div className={`flex min-h-11 items-center gap-2 ${angosto ? 'lg:justify-center' : 'justify-between pl-3'}`}>
+          <Link href={inicio} className={`flex min-h-11 items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] whitespace-nowrap ${angosto ? 'lg:hidden' : ''}`}>
             <span aria-hidden="true" className="size-2 rounded-full bg-senal" />
             Carsystem CONNECT
           </Link>
@@ -208,7 +213,7 @@ export function Armazon() {
               {iniciales(usuario.nombre)}
             </span>
             <div className={`flex min-w-0 flex-1 flex-col ${angosto ? 'lg:hidden' : ''}`}>
-              <span className="truncate text-[13px] leading-tight font-semibold">{usuario.nombre}</span>
+              <span className="text-[13px] leading-tight font-semibold">{usuario.nombre}</span>
               <span className="text-xs text-texto-suave">{NOMBRE_ROL[usuario.rol]}</span>
             </div>
             <button type="button" onClick={cerrarSesion} aria-label="Cerrar sesión" title="Cerrar sesión" className={botonIcono}>
@@ -218,9 +223,10 @@ export function Armazon() {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col lg:p-2 lg:pl-0">
+      {/* Con el cajón abierto, el contenido de atrás queda fuera del foco y de los lectores de pantalla. */}
+      <div inert={abiertoEnMovil} className="flex min-w-0 flex-1 flex-col lg:p-2 lg:pl-0">
         <div className="flex min-h-dvh flex-1 flex-col bg-panel lg:h-[calc(100dvh-16px)] lg:min-h-0 lg:rounded-2xl lg:border lg:border-linea">
-          <div className="sticky top-0 z-10 flex h-13 shrink-0 items-center gap-2 border-b border-linea bg-panel px-4 lg:static lg:rounded-t-2xl lg:px-5">
+          <div className="sticky top-0 z-10 flex min-h-13 shrink-0 items-center gap-2 border-b border-linea bg-panel px-4 lg:static lg:rounded-t-2xl lg:px-5">
             <button type="button" onClick={() => setAbiertoEnMovil(true)} aria-label="Abrir el menú" className={`${botonIcono} -ml-1.5 lg:hidden`}>
               <IconoMenu size={20} />
             </button>

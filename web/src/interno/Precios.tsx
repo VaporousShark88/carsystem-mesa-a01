@@ -19,10 +19,10 @@ function Margen({ margenPct, minimoPct }: { margenPct: number; minimoPct: number
       <div
         role="img"
         aria-label={`Margen de ${porcentaje.format(margenPct)} %; el mínimo es ${minimoPct} %`}
-        className="relative h-1.5 w-24 rounded-full bg-superficie"
+        className="relative h-1.5 w-20 rounded-full bg-superficie"
       >
         <div
-          className={`h-full rounded-full ${holgado ? 'bg-disponible' : 'bg-atencion-texto'}`}
+          className={`h-full rounded-full ${holgado ? 'bg-disponible' : 'bg-atencion'}`}
           style={{ width: `${Math.min(100, (Math.max(0, margenPct) / TOPE_MEDIDOR) * 100)}%` }}
         />
         <span
@@ -39,9 +39,10 @@ function Margen({ margenPct, minimoPct }: { margenPct: number; minimoPct: number
 function Bodega({ referencia }: { referencia: ReferenciaInterna }) {
   const bajo = referencia.existencias <= referencia.stockMinimo;
   return (
-    <div className="flex items-center gap-2">
-      <span className="w-7 text-right text-sm font-semibold tabular-nums">{referencia.existencias}</span>
-      {bajo ? <Etiqueta tono="atencion">Mínimo {referencia.stockMinimo}</Etiqueta> : <span className="text-xs text-texto-suave">mín. {referencia.stockMinimo}</span>}
+    <div className="flex items-center gap-2.5 whitespace-nowrap">
+      <span className={`text-sm font-semibold tabular-nums ${bajo ? 'text-atencion-texto' : ''}`}>{referencia.existencias}</span>
+      <span className="text-xs text-texto-suave">mín. {referencia.stockMinimo}</span>
+      {bajo && <Etiqueta tono="atencion">Reordenar</Etiqueta>}
     </div>
   );
 }
@@ -58,7 +59,7 @@ export function Precios({ rol }: { rol: Rol }) {
   const referencias = catalogo.data?.referencias ?? [];
   const minimoPct = catalogo.data?.margenMinimoPct;
   const esGerencia = minimoPct !== undefined;
-  const columnas = esGerencia ? 8 : 5;
+  const columnas = esGerencia ? 7 : 4;
 
   const unidades = referencias.reduce((suma, r) => suma + r.existencias, 0);
   const bajoMinimo = referencias.filter((r) => r.existencias <= r.stockMinimo).length;
@@ -102,12 +103,11 @@ export function Precios({ rol }: { rol: Rol }) {
             ]}
           />
 
-          <div className="overflow-x-auto rounded-2xl border border-linea">
+          <div tabIndex={0} role="region" aria-label="Lista de precios" className="overflow-x-auto rounded-2xl border border-linea">
             <table className="w-full min-w-[760px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-linea bg-superficie text-xs text-texto-suave">
                   <th scope="col" className="px-5 py-3 font-semibold">Referencia</th>
-                  <th scope="col" className="px-4 py-3 font-semibold">Categoría</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Bodega</th>
                   {esGerencia && (
                     <>
@@ -116,7 +116,7 @@ export function Precios({ rol }: { rol: Rol }) {
                       <th scope="col" className="px-4 py-3 font-semibold">Margen</th>
                     </>
                   )}
-                  <th scope="col" className="px-4 py-3 text-right font-semibold">Precio de lista</th>
+                  <th scope="col" className="px-4 py-3 text-right font-semibold whitespace-nowrap">Precio de lista</th>
                   <th scope="col" className="w-14 px-3 py-3">
                     <span className="sr-only">Acciones</span>
                   </th>
@@ -127,15 +127,13 @@ export function Precios({ rol }: { rol: Rol }) {
                   <Fragment key={referencia.sku}>
                     <tr className="border-b border-linea transition-colors duration-150 last:border-b-0 hover:bg-superficie/50">
                       <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-3.5">
-                          <span className="w-14 shrink-0 font-mono text-[13px] text-texto-suave">{referencia.sku}</span>
-                          <div className="flex min-w-0 flex-col">
-                            <span className="truncate text-sm font-semibold">{referencia.producto}</span>
-                            <span className="text-xs text-texto-suave">{referencia.marca}</span>
-                          </div>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-sm font-semibold">{referencia.producto}</span>
+                          <span className="text-xs text-texto-suave">
+                            <span className="font-mono">{referencia.sku}</span> · {referencia.marca} · {referencia.categoria}
+                          </span>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-texto-suave">{referencia.categoria}</td>
                       <td className="px-4 py-3.5">
                         <Bodega referencia={referencia} />
                       </td>

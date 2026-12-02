@@ -33,6 +33,7 @@ npm install
 npm run dev        # API en :3000 e interfaz con recarga en :5173
 npm run typecheck
 npm test           # pruebas de la API: reglas de precio, búsqueda, cotización y validación
+npm run auditar    # con la app corriendo: accesibilidad (WCAG 2.2 AA), desbordes y tamaño táctil en un navegador real
 ```
 
 ## Reglas de precio
