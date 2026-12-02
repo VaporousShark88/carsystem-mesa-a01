@@ -185,7 +185,7 @@ npm run desplegar             # compila y publica la interfaz y las funciones
 
 ## Uso de IA
 
-El producto usa Gemini para clasificar la urgencia y redactar un borrador que el asesor confirma. El código, las pruebas y los documentos se escribieron con asistencia de Claude Code, y el prototipo y las piezas del lanzamiento salen de un artefacto generado con IA, no de Canva ni Figma. Lo declaramos en [docs/uso-de-ia.md](docs/uso-de-ia.md).
+El producto usa Gemini para clasificar la urgencia y redactar un borrador que el asesor confirma. El código, las pruebas y los documentos se escribieron con asistencia de Claude Code, y el prototipo y las piezas del lanzamiento salen de un artefacto generado con IA, no de Canva ni Figma; están como imagen en [docs/prototipo/](docs/prototipo/). Lo declaramos en [docs/uso-de-ia.md](docs/uso-de-ia.md).
 
 ## Después de la calificación
 
