@@ -240,6 +240,13 @@ CREATE TABLE IF NOT EXISTS cotizaciones (
   motivo_perdida       TEXT CHECK (motivo_perdida IN ('Precio','Compró a competidor','Respuesta tardía','Sin seguimiento','Sin disponibilidad','Otro')),
   cerrada_en           TEXT,
   cerrada_por          INTEGER REFERENCES usuarios(id),
+  -- Baja del seguimiento: cada cotización tiene su enlace; la baja vale para todo el correo.
+  baja_token           TEXT NOT NULL UNIQUE CHECK (length(baja_token) = 22),
+  baja_en              TEXT,
+  -- Cotización que nace de otra: una oferta aceptada o una sugerencia de la encuesta.
+  origen_codigo        TEXT REFERENCES cotizaciones(codigo),
+  origen_tipo          TEXT CHECK (origen_tipo IN ('oferta','encuesta')),
+  CHECK ((origen_codigo IS NULL) = (origen_tipo IS NULL)),
   CHECK (total_cop IS NULL OR total_cop = precio_unitario_cop * cantidad),
   CHECK (estado <> 'pendiente_asesor' OR precio_unitario_cop IS NULL),
   CHECK ((estado = 'perdida') = (motivo_perdida IS NOT NULL)),
@@ -264,6 +271,42 @@ CREATE TABLE IF NOT EXISTS mensajes (
   enviado_en    TEXT,
   detalle       TEXT
 ) STRICT;
+
+-- Seguimiento: a lo sumo un recordatorio, una oferta y una encuesta por cotización, y nunca más
+-- de dos mensajes. La fila guarda también lo que el cliente hizo con el mensaje.
+CREATE TABLE IF NOT EXISTS seguimientos (
+  id                  INTEGER PRIMARY KEY,
+  cotizacion_id       INTEGER NOT NULL REFERENCES cotizaciones(id),
+  tipo                TEXT NOT NULL CHECK (tipo IN ('recordatorio','oferta','encuesta')),
+  -- Prueba A/B del recordatorio: A insiste en la vigencia del precio; B, en la disponibilidad.
+  version             TEXT CHECK (version IN ('A','B')),
+  enviado_en          TEXT NOT NULL,
+  mensaje_id          INTEGER REFERENCES mensajes(id),
+  -- Oferta: el precio nuevo y hasta cuándo vale.
+  precio_unitario_cop INTEGER CHECK (precio_unitario_cop > 0),
+  total_cop           INTEGER CHECK (total_cop > 0),
+  vigente_hasta       TEXT,
+  aceptada_en         TEXT,
+  -- Encuesta: la fecha sugerida de recompra y la respuesta del cliente.
+  fecha_recompra      TEXT,
+  calificacion        INTEGER CHECK (calificacion BETWEEN 1 AND 5),
+  comentario          TEXT CHECK (comentario IS NULL OR length(comentario) <= 500),
+  respondida_en       TEXT,
+  UNIQUE (cotizacion_id, tipo),
+  CHECK ((tipo = 'recordatorio') = (version IS NOT NULL)),
+  CHECK ((tipo = 'oferta') = (precio_unitario_cop IS NOT NULL AND total_cop IS NOT NULL AND vigente_hasta IS NOT NULL)),
+  CHECK (tipo = 'oferta' OR aceptada_en IS NULL),
+  CHECK (tipo = 'encuesta' OR (fecha_recompra IS NULL AND calificacion IS NULL AND respondida_en IS NULL))
+) STRICT;
+
+-- Las reglas del seguimiento también viven en la base: sin autorización o después de la baja
+-- no se puede registrar un mensaje, y el tercero se rechaza, aunque no pase por la API.
+CREATE TRIGGER IF NOT EXISTS seguimientos_con_autorizacion BEFORE INSERT ON seguimientos
+WHEN (SELECT autoriza_seguimiento = 0 OR baja_en IS NOT NULL FROM cotizaciones WHERE id = NEW.cotizacion_id)
+BEGIN SELECT RAISE(ABORT, 'El cliente no autorizó el seguimiento o se dio de baja'); END;
+CREATE TRIGGER IF NOT EXISTS seguimientos_maximo_dos BEFORE INSERT ON seguimientos
+WHEN (SELECT COUNT(*) FROM seguimientos WHERE cotizacion_id = NEW.cotizacion_id) >= 2
+BEGIN SELECT RAISE(ABORT, 'Máximo dos mensajes de seguimiento por cotización'); END;
 
 -- Trazabilidad: usuario y hora de cada cambio de estado o de precio (control 6).
 CREATE TABLE IF NOT EXISTS auditoria (

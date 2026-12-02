@@ -32,6 +32,9 @@ function claves() {
 }
 
 const CLAVES = claves();
+
+/** Código de una cotización para revisar la página que llega por correo. Se asigna al iniciar sesión. */
+let CODIGO = 'CS-222222';
 const TAMANOS = [
   { nombre: 'escritorio', viewport: { width: 1440, height: 900 }, tactil: false },
   { nombre: 'telefono', viewport: { width: 390, height: 844 }, tactil: true },
@@ -68,6 +71,28 @@ const ESCENAS = [
       await p.getByRole('button', { name: /^Cotizar / }).first().click();
       await p.getByRole('button', { name: 'Recibir mi cotización' }).click();
       await p.getByText('Indica si eres taller o particular.').waitFor();
+    },
+  },
+  {
+    nombre: 'cotizacion-por-codigo',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/cotizacion/${CODIGO}`);
+      await p.getByRole('heading', { level: 1 }).waitFor();
+      await p.getByText(CODIGO).first().waitFor();
+    },
+  },
+  {
+    nombre: 'cotizacion-no-encontrada',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/cotizacion/CS-222222`);
+      await p.getByRole('heading', { name: 'No encontramos esa cotización.' }).waitFor();
+    },
+  },
+  {
+    nombre: 'baja-enlace-invalido',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/baja/AAAAAAAAAAAAAAAAAAAAAA`);
+      await p.getByRole('heading', { name: 'No pudimos abrir este enlace.' }).waitFor();
     },
   },
   {
@@ -127,6 +152,21 @@ function controlesPequenos() {
 const navegador = await chromium.launch({ channel: existsSync('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe') ? 'msedge' : 'chrome' });
 const SESIONES = {};
 for (const rol of Object.keys(CLAVES)) SESIONES[rol] = await sesionDe(navegador, rol);
+
+// La página pública de una cotización se revisa con una que ya exista: así la auditoría no envía correos.
+if (SESIONES.asesor) {
+  const contexto = await navegador.newContext({ storageState: SESIONES.asesor });
+  for (const vista of ['abiertas', 'cerradas']) {
+    const respuesta = await contexto.request.get(`${BASE}/api/bandeja?vista=${vista}`);
+    const { solicitudes } = respuesta.ok() ? await respuesta.json() : { solicitudes: [] };
+    const conPrecio = solicitudes.find((solicitud) => solicitud.total !== null) ?? solicitudes[0];
+    if (conPrecio) {
+      CODIGO = conPrecio.codigo;
+      break;
+    }
+  }
+  await contexto.close();
+}
 const hallazgos = [];
 let revisadas = 0;
 let omitidas = 0;

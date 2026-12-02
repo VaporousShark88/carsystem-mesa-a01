@@ -44,6 +44,22 @@ export function crearTablero(db: BaseDatos, reloj: () => Date) {
 
   const contactos = db.prepare('SELECT COUNT(*) AS total FROM historico_interacciones');
 
+  // Seguimiento: cada mensaje enviado y lo que pasó después con esa cotización.
+  const enviados = db.prepare(`
+    SELECT s.tipo, s.version, s.aceptada_en IS NOT NULL AS aceptada, s.calificacion,
+           (c.estado = 'ganada' AND c.cerrada_en >= s.enviado_en) AS ganadaDespues,
+           EXISTS (
+             SELECT 1 FROM cotizaciones d
+             WHERE d.origen_codigo = c.codigo AND d.origen_tipo = 'encuesta' AND d.estado = 'ganada'
+           ) AS sumoReferencia
+    FROM seguimientos s JOIN cotizaciones c ON c.id = s.cotizacion_id
+  `);
+  const permisos = db.prepare(`
+    SELECT COALESCE(SUM(autoriza_seguimiento), 0) AS autorizadas,
+           COALESCE(SUM(autoriza_seguimiento = 1 AND baja_en IS NOT NULL), 0) AS bajas
+    FROM cotizaciones
+  `);
+
   function meta(clave: string, porDefecto: number): number {
     const valor = Number((leerParametro.get(clave) as { valor: string } | undefined)?.valor);
     return Number.isFinite(valor) && valor > 0 ? valor : porDefecto;
@@ -106,7 +122,28 @@ export function crearTablero(db: BaseDatos, reloj: () => Date) {
         : null;
 
     const cierreBase = pct(baseGanadas.length, base.length);
-    const pendienteSeguimiento = 'Se mide cuando entre en operación el seguimiento.';
+
+    const mensajes = enviados.all() as {
+      tipo: 'recordatorio' | 'oferta' | 'encuesta';
+      version: 'A' | 'B' | null;
+      aceptada: number;
+      calificacion: number | null;
+      ganadaDespues: number;
+      sumoReferencia: number;
+    }[];
+    const recordatorios = mensajes.filter((m) => m.tipo === 'recordatorio');
+    const ofertas = mensajes.filter((m) => m.tipo === 'oferta');
+    const encuestas = mensajes.filter((m) => m.tipo === 'encuesta');
+    const calificaciones = encuestas.flatMap((m) => (m.calificacion === null ? [] : [m.calificacion]));
+    const ab = (['A', 'B'] as const).map((version) => {
+      const deVersion = recordatorios.filter((m) => m.version === version);
+      const ganadasVersion = deVersion.filter((m) => m.ganadaDespues).length;
+      return { version, enviados: deVersion.length, ganadas: ganadasVersion, pct: pct(ganadasVersion, deVersion.length) };
+    });
+    const [versionA, versionB] = ab as [(typeof ab)[number], (typeof ab)[number]];
+    const hayAB = versionA.enviados > 0 && versionB.enviados > 0;
+    const gana = (versionA.pct ?? 0) === (versionB.pct ?? 0) ? null : (versionA.pct ?? 0) > (versionB.pct ?? 0) ? versionA : versionB;
+    const { autorizadas, bajas } = permisos.get() as { autorizadas: number; bajas: number };
 
     const indicadores: Indicador[] = [
       {
@@ -187,9 +224,46 @@ export function crearTablero(db: BaseDatos, reloj: () => Date) {
         muestra: 0,
         pendiente: 'Se mide cuando haya ventas del MVP atribuidas a una campaña con inversión.',
       },
-      { clave: 'recuperadas', nombre: 'Recuperadas tras recordatorio', detalle: 'Cotizaciones sin decisión que se ganaron después del recordatorio', unidad: 'pct', mejorSiBaja: false, lineaBase: null, actual: null, meta: null, muestra: 0, pendiente: pendienteSeguimiento },
-      { clave: 'venta_cruzada', nombre: 'Venta cruzada', detalle: 'Compras que suman una segunda referencia tras la encuesta', unidad: 'pct', mejorSiBaja: false, lineaBase: null, actual: null, meta: null, muestra: 0, pendiente: pendienteSeguimiento },
-      { clave: 'ab', nombre: 'Versión A/B del recordatorio', detalle: 'Conversión de cada versión del mensaje; gana la que convierte mejor', unidad: 'pct', mejorSiBaja: false, lineaBase: null, actual: null, meta: null, muestra: 0, pendiente: pendienteSeguimiento },
+      {
+        clave: 'recuperadas',
+        nombre: 'Recuperadas tras recordatorio',
+        detalle: 'Cotizaciones sin decisión que se ganaron después del recordatorio',
+        unidad: 'pct',
+        mejorSiBaja: false,
+        lineaBase: null,
+        actual: pct(recordatorios.filter((m) => m.ganadaDespues).length, recordatorios.length),
+        meta: meta('meta_recuperadas_pct', 10),
+        muestra: recordatorios.length,
+        ...(recordatorios.length === 0 ? { pendiente: 'Se mide desde el primer recordatorio enviado. El expediente no lo registraba.' } : {}),
+      },
+      {
+        clave: 'venta_cruzada',
+        nombre: 'Venta cruzada',
+        detalle: 'Compras que suman una segunda referencia tras la encuesta',
+        unidad: 'pct',
+        mejorSiBaja: false,
+        lineaBase: null,
+        actual: pct(encuestas.filter((m) => m.sumoReferencia).length, encuestas.length),
+        meta: meta('meta_venta_cruzada_pct', 10),
+        muestra: encuestas.length,
+        ...(encuestas.length === 0 ? { pendiente: 'Se mide desde la primera encuesta enviada. El expediente no lo registraba.' } : {}),
+      },
+      {
+        clave: 'ab',
+        nombre: 'Versión A/B del recordatorio',
+        detalle: !hayAB
+          ? 'Conversión de cada versión del mensaje; gana la que convierte mejor'
+          : gana
+            ? `Gana la versión ${gana.version}: A convierte ${versionA.pct} % de ${versionA.enviados} y B ${versionB.pct} % de ${versionB.enviados}`
+            : `Empate: A y B convierten ${versionA.pct} % (${versionA.enviados} y ${versionB.enviados} envíos)`,
+        unidad: 'pct',
+        mejorSiBaja: false,
+        lineaBase: null,
+        actual: hayAB ? Math.max(versionA.pct ?? 0, versionB.pct ?? 0) : null,
+        meta: null,
+        muestra: recordatorios.length,
+        ...(hayAB ? {} : { pendiente: 'Se mide cuando las dos versiones tengan al menos un envío.' }),
+      },
     ];
 
     const motivos = new Map<string, { historico: number; mvp: number }>();
@@ -241,6 +315,19 @@ export function crearTablero(db: BaseDatos, reloj: () => Date) {
           estado: c.estado,
           motivo: c.motivo,
         })),
+      },
+      seguimiento: {
+        autorizadas,
+        bajas,
+        recordatorios: recordatorios.length,
+        ganadasTrasRecordatorio: recordatorios.filter((m) => m.ganadaDespues).length,
+        ofertas: ofertas.length,
+        ofertasAceptadas: ofertas.filter((m) => m.aceptada).length,
+        encuestas: encuestas.length,
+        encuestasRespondidas: calificaciones.length,
+        satisfaccion:
+          calificaciones.length > 0 ? Math.round((calificaciones.reduce((s, c) => s + c, 0) / calificaciones.length) * 10) / 10 : null,
+        ab,
       },
       totales: {
         contactosHistoricos: (contactos.get() as { total: number }).total,

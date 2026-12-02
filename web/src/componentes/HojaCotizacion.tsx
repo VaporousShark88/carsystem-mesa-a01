@@ -22,6 +22,8 @@ interface Props {
   vehiculo: Vehiculo;
   /** Código de campaña capturado del enlace (?c=). */
   campana: string | null;
+  /** Cotización de la que viene la persona cuando llega desde su encuesta (?desde=). */
+  origen?: string | null;
   onCerrar: () => void;
 }
 
@@ -55,7 +57,7 @@ function Campo({ id, etiqueta, error, children }: { id: string; etiqueta: string
 }
 
 /** Hoja lateral con la solicitud y, al enviarla, la respuesta. Es un <dialog> nativo: atrapa el foco y cierra con Escape. */
-export function HojaCotizacion({ referencia, vehiculo, campana, onCerrar }: Props) {
+export function HojaCotizacion({ referencia, vehiculo, campana, origen = null, onCerrar }: Props) {
   const id = useId();
   const dialogo = useRef<HTMLDialogElement>(null);
 
@@ -99,6 +101,7 @@ export function HojaCotizacion({ referencia, vehiculo, campana, onCerrar }: Prop
       aceptaTratamiento,
       autorizaSeguimiento,
       campana: campana ?? undefined,
+      origen: origen ?? undefined,
     };
 
     // Aviso inmediato en la interfaz; la validación que cuenta la repite la API.
@@ -412,6 +415,13 @@ function Respuesta({ cotizacion, onCerrar }: { cotizacion: CotizacionPublica; on
         <span className="text-sm text-texto-suave">Código de tu cotización</span>
         <span className="font-mono text-base font-medium tracking-wide">{cotizacion.codigo}</span>
       </div>
+      <p className="-mt-2 text-[13px] leading-snug text-texto-suave">
+        Te enviamos esto mismo al correo. Con el código puedes{' '}
+        <a href={`/cotizacion/${cotizacion.codigo}`} className="font-semibold text-texto underline underline-offset-2">
+          consultar tu cotización
+        </a>{' '}
+        cuando quieras.
+      </p>
 
       <div className="mt-auto pt-1">
         <button

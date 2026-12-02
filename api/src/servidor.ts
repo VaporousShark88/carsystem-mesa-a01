@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { crearApp } from './app.js';
+import { crearAplicacion } from './app.js';
 import { config } from './config.js';
 import { cargarDatosIniciales } from './db/carga.js';
 import { abrirBase } from './db/conexion.js';
@@ -12,7 +12,20 @@ const carga = cargarDatosIniciales(db, config.rutaDatos);
 
 const usuarios = await crearServicioSesiones(db, config, () => new Date()).asegurarUsuariosDePrueba();
 
-const app = crearApp(db, config);
+const { app, tareas } = crearAplicacion(db, config);
+
+// El reloj local del motor de seguimiento. En la nube lo reemplaza una tarea programada.
+const reloj = setInterval(() => {
+  try {
+    const enviados = tareas();
+    const total = enviados.recordatorios + enviados.ofertas + enviados.encuestas;
+    if (total > 0) {
+      console.log(`  Seguimiento:  ${enviados.recordatorios} recordatorios, ${enviados.ofertas} ofertas, ${enviados.encuestas} encuestas`);
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}, 15_000);
 
 const servidor = app.listen(config.puerto, () => {
   const totalFilas = Object.values(carga.filas).reduce((suma, filas) => suma + filas, 0);
@@ -40,6 +53,7 @@ const servidor = app.listen(config.puerto, () => {
 });
 
 function cerrar(): void {
+  clearInterval(reloj);
   servidor.close(() => {
     db.close();
     process.exit(0);

@@ -119,7 +119,7 @@ function Indicadores({ indicadores }: { indicadores: Indicador[] }) {
                   </td>
                   <td className="px-5 py-3.5">
                     {estado === null ? (
-                      <Etiqueta>Sin datos todavía</Etiqueta>
+                      <Etiqueta>{indicador.actual === null ? 'Sin datos todavía' : 'En medición'}</Etiqueta>
                     ) : estado ? (
                       <Etiqueta tono="disponible" punto>
                         Cumple la meta
@@ -202,6 +202,72 @@ function Campanas({ campanas }: { campanas: DatosTablero['campanas'] }) {
   );
 }
 
+const TITULO_VERSION: Record<'A' | 'B', string> = {
+  A: 'Insiste en que el precio vence',
+  B: 'Insiste en que hay unidades en bodega',
+};
+
+/** Lo que el motor de seguimiento envió y qué pasó después, con la prueba A/B del recordatorio. */
+function Seguimiento({ datos }: { datos: DatosTablero['seguimiento'] }) {
+  const mejor = Math.max(...datos.ab.map((v) => v.pct ?? 0));
+  const hayGanadora = datos.ab.every((v) => v.enviados > 0) && datos.ab[0]?.pct !== datos.ab[1]?.pct;
+  return (
+    <section aria-labelledby="titulo-seguimiento" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 id="titulo-seguimiento" className="text-xl font-bold tracking-[-0.02em]">
+          Seguimiento
+        </h2>
+        <p className="max-w-3xl text-sm text-texto-suave">
+          Solo se escribe a quien dio la autorización separada, máximo dos veces por cotización y siempre con enlace de baja.
+        </p>
+      </div>
+      <Resumen
+        datos={[
+          { etiqueta: 'Autorizaron seguimiento', valor: datos.autorizadas, nota: datos.bajas === 1 ? '1 baja' : `${datos.bajas} bajas` },
+          { etiqueta: 'Recordatorios', valor: datos.recordatorios, nota: `${datos.ganadasTrasRecordatorio} ganadas después` },
+          { etiqueta: 'Ofertas por precio', valor: datos.ofertas, nota: `${datos.ofertasAceptadas} aceptadas` },
+          { etiqueta: 'Encuestas', valor: datos.encuestas, nota: `${datos.encuestasRespondidas} respondidas` },
+          { etiqueta: 'Satisfacción', valor: datos.satisfaccion === null ? '—' : numero.format(datos.satisfaccion), nota: 'de 5' },
+        ]}
+      />
+      <div className="grid gap-4 md:grid-cols-2">
+        {datos.ab.map((version) => (
+          <div key={version.version} className="flex flex-col gap-3 rounded-2xl border border-linea p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col gap-0.5">
+                <h3 className="text-sm font-semibold">Recordatorio, versión {version.version}</h3>
+                <p className="text-xs text-texto-suave">{TITULO_VERSION[version.version]}</p>
+              </div>
+              {hayGanadora && version.pct === mejor && (
+                <Etiqueta tono="disponible" punto>
+                  Convierte mejor
+                </Etiqueta>
+              )}
+            </div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-[32px] leading-none font-bold tracking-[-0.04em] tabular-nums">
+                {version.pct === null ? '—' : `${numero.format(version.pct)}${NB}%`}
+              </span>
+              <span className="text-xs text-texto-suave">
+                {version.enviados === 0
+                  ? 'Sin envíos todavía'
+                  : `${version.ganadas} ganadas de ${version.enviados === 1 ? '1 envío' : `${version.enviados} envíos`}`}
+              </span>
+            </div>
+            <div
+              role="img"
+              aria-label={version.pct === null ? `Versión ${version.version} sin envíos` : `Versión ${version.version}: ${numero.format(version.pct)} % de conversión`}
+              className="h-2 overflow-hidden rounded-full bg-superficie"
+            >
+              <div className="h-full rounded-full bg-serie-mvp" style={{ width: `${version.pct ?? 0}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** Tablero de gerencia: se refresca solo cada diez segundos y al pulsar «Actualizar». */
 export function Tablero() {
   const consulta = useQuery({ queryKey: ['tablero'], queryFn: obtenerTablero, refetchInterval: 10_000 });
@@ -248,6 +314,7 @@ export function Tablero() {
           <IndicadoresClave datos={datos} />
           <GraficasTablero datos={datos} />
           <Indicadores indicadores={datos.indicadores} />
+          <Seguimiento datos={datos.seguimiento} />
           <Campanas campanas={datos.campanas} />
         </>
       )}

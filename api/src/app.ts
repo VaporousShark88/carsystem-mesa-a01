@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import express, { type Express, type RequestHandler } from 'express';
@@ -8,10 +9,11 @@ import type { Config } from './config.js';
 import type { BaseDatos } from './db/conexion.js';
 import { crearServicioBandeja } from './dominio/bandeja.js';
 import { crearServicioCotizaciones } from './dominio/cotizaciones.js';
+import { crearServicioSeguimiento, type ResultadoSeguimiento } from './dominio/seguimiento.js';
 import { crearTablero } from './dominio/tablero.js';
 import { crearTarifas } from './dominio/tarifas.js';
 import { ErrorHttp, manejarErrores } from './errores.js';
-import { rutasCotizaciones } from './rutas/cotizaciones.js';
+import { rutasBajas, rutasCotizaciones } from './rutas/cotizaciones.js';
 import { rutasBandeja, rutasCatalogoInterno, rutasCliente, rutasGerencia, rutasSesion } from './rutas/interno.js';
 import { rutasReferencias } from './rutas/referencias.js';
 import { crearServicioSesiones, exigirRol } from './seguridad/sesiones.js';
@@ -19,7 +21,7 @@ import { crearAuditoria } from './servicios/auditoria.js';
 import { crearServicioIA } from './servicios/ia.js';
 import { crearServicioMensajes } from './servicios/mensajes.js';
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 export interface OpcionesApp {
   /** Reloj inyectable para probar vigencias y ofertas. */
@@ -33,8 +35,19 @@ export interface OpcionesApp {
   enSegundoPlano?: (tarea: Promise<unknown>) => void;
 }
 
+/** Lo que el punto de entrada necesita además de la aplicación: el reloj local llama a `tareas`. */
+export interface Aplicacion {
+  app: Express;
+  /** Una pasada de las tareas de fondo (hoy, el motor de seguimiento). */
+  tareas: () => ResultadoSeguimiento;
+}
+
 /** Arma la aplicación: la API bajo /api y, en el mismo proceso, la interfaz compilada. */
 export function crearApp(db: BaseDatos, config: Config, opciones: OpcionesApp = {}): Express {
+  return crearAplicacion(db, config, opciones).app;
+}
+
+export function crearAplicacion(db: BaseDatos, config: Config, opciones: OpcionesApp = {}): Aplicacion {
   const reloj = opciones.reloj ?? (() => new Date());
   const enSegundoPlano = opciones.enSegundoPlano ?? ((tarea: Promise<unknown>) => void tarea);
   const app = express();
@@ -69,6 +82,9 @@ export function crearApp(db: BaseDatos, config: Config, opciones: OpcionesApp = 
     enSegundoPlano(bandeja.prepararBorrador(id).catch((error: unknown) => console.error(error)));
   });
 
+  const seguimiento = crearServicioSeguimiento(db, config, tarifas, mensajes, auditoria, reloj);
+  const tareas = (): ResultadoSeguimiento => seguimiento.procesar();
+
   // Las respuestas de la API llevan datos de cada persona: ningún intermediario las guarda.
   app.use('/api', (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -85,7 +101,19 @@ export function crearApp(db: BaseDatos, config: Config, opciones: OpcionesApp = 
   });
 
   app.use('/api/referencias', rutasReferencias(db));
-  app.use('/api/cotizaciones', rutasCotizaciones(cotizaciones, limiteSolicitudes));
+  app.use('/api/cotizaciones', rutasCotizaciones(cotizaciones, seguimiento, limiteSolicitudes));
+  app.use('/api/bajas', rutasBajas(seguimiento, limiteSolicitudes));
+
+  // La función de la nube no tiene reloj: una tarea programada llama aquí cada minuto con la clave.
+  // Sin clave configurada la ruta no existe.
+  app.post('/api/tareas/reloj', (req, res) => {
+    const recibida = Buffer.from(String(req.headers['x-tareas-clave'] ?? ''));
+    const esperada = Buffer.from(config.tareasClave ?? '');
+    if (esperada.length === 0 || recibida.length !== esperada.length || !timingSafeEqual(recibida, esperada)) {
+      throw new ErrorHttp(404, 'no_encontrado', 'Esta ruta de la API no existe.');
+    }
+    res.json({ seguimiento: tareas() });
+  });
   app.use('/api/sesion', rutasSesion(sesiones, config, limiteIngreso));
   app.use('/api/bandeja', rutasBandeja(bandeja));
   // Tablero de solo lectura: lo consulta la interfaz y solo responde a gerencia.
@@ -117,5 +145,5 @@ export function crearApp(db: BaseDatos, config: Config, opciones: OpcionesApp = 
 
   app.use(manejarErrores);
 
-  return app;
+  return { app, tareas };
 }

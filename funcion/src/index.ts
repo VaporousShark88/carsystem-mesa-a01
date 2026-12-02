@@ -1,6 +1,7 @@
-import './entorno.js';
+import { URL_PUBLICA } from './entorno.js';
 import { defineSecret } from 'firebase-functions/params';
 import { onRequest } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { crearApp } from '../../api/src/app.js';
 import { config } from '../../api/src/config.js';
 import { cargarDatosIniciales } from '../../api/src/db/carga.js';
@@ -103,5 +104,26 @@ export const carsystem = onRequest(
     }) as typeof res.end;
 
     app(req, res);
+  },
+);
+
+// La función se apaga cuando nadie la usa, así que no puede llevar su propio reloj. Esta tarea la
+// despierta cada minuto por la misma puerta que usa todo el mundo: así el motor de seguimiento corre
+// en la única instancia que escribe en la base.
+export const carsystemReloj = onSchedule(
+  { schedule: 'every 1 minutes', region: 'us-central1', secrets: [SECRETO], memory: '256MiB', timeoutSeconds: 50, retryCount: 0 },
+  async () => {
+    if (!config.tareasClave) {
+      console.warn('Falta TAREAS_CLAVE en el secreto: el seguimiento no corre.');
+      return;
+    }
+    const respuesta = await fetch(`${URL_PUBLICA}/api/tareas/reloj`, {
+      method: 'POST',
+      headers: { 'x-tareas-clave': config.tareasClave },
+      signal: AbortSignal.timeout(45_000),
+    });
+    if (!respuesta.ok) throw new Error(`El reloj recibió ${respuesta.status}`);
+    const { seguimiento } = (await respuesta.json()) as { seguimiento: Record<string, number> };
+    if (Object.values(seguimiento).some((cantidad) => cantidad > 0)) console.log('Seguimiento enviado', seguimiento);
   },
 );

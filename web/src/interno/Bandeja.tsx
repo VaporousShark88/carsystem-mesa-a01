@@ -39,6 +39,17 @@ const ACCIONES: Record<string, string> = {
   responder: 'respondió la solicitud',
   cerrar_ganada: 'cerró como ganada',
   cerrar_perdida: 'cerró como perdida',
+  seguimiento_recordatorio: 'envió el recordatorio',
+  seguimiento_oferta: 'envió la oferta por precio',
+  seguimiento_encuesta: 'envió la encuesta',
+  baja_seguimiento: 'se dio de baja del seguimiento',
+  aceptar_oferta: 'aceptó la oferta',
+};
+
+const SEGUIMIENTOS: Record<string, string> = {
+  recordatorio: 'Recordatorio',
+  oferta: 'Oferta por precio',
+  encuesta: 'Encuesta y recompra',
 };
 
 const LARGO_MAXIMO = 1200;
@@ -313,9 +324,28 @@ function Detalle({ codigo }: { codigo: string }) {
                 {s.canal}
                 {s.campana && <span className="ml-1.5 font-mono text-xs text-texto-suave">{s.campana}</span>}
               </Renglon>
-              <Renglon etiqueta="Seguimiento">{s.autorizaSeguimiento ? 'Autorizado' : 'No autorizado'}</Renglon>
+              <Renglon etiqueta="Seguimiento">
+                {s.deBaja ? 'Se dio de baja' : s.autorizaSeguimiento ? 'Autorizado' : 'No autorizado'}
+              </Renglon>
             </dl>
           </Ficha>
+
+          {s.seguimientos.length > 0 && (
+            <Ficha titulo="Seguimiento enviado" icono={<IconoEnviar size={14} />}>
+              <ol className="m-0 flex list-none flex-col gap-3 p-0">
+                {s.seguimientos.map((seguimiento) => (
+                  <li key={seguimiento.tipo} className="flex flex-col gap-0.5 text-sm">
+                    <span className="font-semibold">
+                      {SEGUIMIENTOS[seguimiento.tipo]}
+                      {seguimiento.version && <span className="font-normal text-texto-suave"> · versión {seguimiento.version}</span>}
+                    </span>
+                    <span className="font-mono text-xs text-texto-suave">{fechaHora(seguimiento.enviadoEn)}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="text-xs leading-snug text-texto-suave">Máximo dos mensajes por cotización, cada uno con enlace de baja.</p>
+            </Ficha>
+          )}
 
           {s.historial.length > 0 && (
             <Ficha titulo="Registro de cambios" icono={<IconoHistorial size={14} />}>

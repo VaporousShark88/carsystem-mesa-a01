@@ -23,6 +23,7 @@ const config: Config = {
   gemini: { clave: null, modelo: null },
   make: { cotizacion: null, seguimiento: null, alertas: null, clave: null },
   seguimientoMinutos: 2,
+  tareasClave: null,
   proxies: 1,
   correoPruebas: 'equipo@example.com',
 };

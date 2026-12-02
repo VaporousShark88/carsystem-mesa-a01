@@ -119,6 +119,44 @@ export interface CotizacionPublica {
   segundosRespuesta: number | null;
   /** Advertencia de compatibilidad de la ficha, si la hay. */
   nota: string | null;
+  /** Oferta enviada tras una pérdida por precio, si la hubo. */
+  oferta: OfertaPublica | null;
+  /** Encuesta enviada tras la compra, si la hubo. */
+  encuesta: EncuestaPublica | null;
+}
+
+export interface OfertaPublica {
+  unitario: number;
+  total: number;
+  vigenteHasta: string;
+  /** Código de la cotización nueva cuando el cliente ya la aceptó. */
+  aceptadaComo: string | null;
+}
+
+export interface EncuestaPublica {
+  /** null mientras el cliente no responde. */
+  calificacion: number | null;
+  /** Mes sugerido para el próximo cambio: «junio de 2027». */
+  fechaRecompra: string | null;
+  /** Referencias que comparten vehículo con la que compró. */
+  sugeridas: { sku: string; producto: string; precioCop: number }[];
+}
+
+/** Lo que muestra la página de baja antes de confirmar. */
+export interface EstadoBaja {
+  /** El correo con la parte central oculta: «co•••@example.com». */
+  correo: string;
+  deBaja: boolean;
+}
+
+export const TIPOS_SEGUIMIENTO = ['recordatorio', 'oferta', 'encuesta'] as const;
+export type TipoSeguimiento = (typeof TIPOS_SEGUIMIENTO)[number];
+
+/** Un mensaje de seguimiento ya enviado, tal como lo ve el asesor. */
+export interface SeguimientoEnviado {
+  tipo: TipoSeguimiento;
+  version: 'A' | 'B' | null;
+  enviadoEn: string;
 }
 
 export const ROLES = ['cliente', 'asesor', 'gerencia'] as const;
@@ -180,6 +218,9 @@ export interface DetalleBandeja extends SolicitudBandeja {
   vehiculo: string | null;
   mensaje: string | null;
   autorizaSeguimiento: boolean;
+  /** true cuando el cliente usó el enlace de baja. */
+  deBaja: boolean;
+  seguimientos: SeguimientoEnviado[];
   urgenciaMotivo: string | null;
   borrador: string | null;
   /** De dónde salió el borrador: Gemini o el clasificador de respaldo. */
@@ -265,6 +306,21 @@ export interface Tablero {
       estado: EstadoCotizacion;
       motivo: string | null;
     }[];
+  };
+  /** Lo que el motor de seguimiento ha enviado y lo que pasó después. */
+  seguimiento: {
+    autorizadas: number;
+    bajas: number;
+    recordatorios: number;
+    ganadasTrasRecordatorio: number;
+    ofertas: number;
+    ofertasAceptadas: number;
+    encuestas: number;
+    encuestasRespondidas: number;
+    /** Promedio de 1 a 5; null sin respuestas. */
+    satisfaccion: number | null;
+    /** Prueba A/B del recordatorio: A insiste en la vigencia; B, en la disponibilidad. */
+    ab: { version: 'A' | 'B'; enviados: number; ganadas: number; pct: number | null }[];
   };
   totales: {
     /** Contactos entrantes del trimestre (INT-01): la boca del embudo histórico. */
