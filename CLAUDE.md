@@ -73,11 +73,12 @@ Frente de negocio (rama `negocio`):
 
 ## Lo que falta, en orden
 
-1. **Publicar:** `TAREAS_CLAVE` ya está en el `.env` local. Falta `npm run secreto:subir` y `npm run desplegar`, que el 2 de diciembre dieron 403: la cuenta de Firebase de este equipo no ve el proyecto `portafolio-sjm` y la sesión de `gcloud` está vencida. Hay que entrar con la cuenta dueña del proyecto (`npx firebase-tools login --reauth`). Como `VERSION_ESQUEMA` subió a 6, la base de producción se crea de nuevo.
-2. **Nube:** comprobar si el límite de solicitudes cuenta por persona (`PROXIES_CONFIANZA`; la función anota al arrancar cuántos servidores trae `X-Forwarded-For`), alerta de presupuesto y borrar las cotizaciones de prueba de producción antes de entregar.
-3. **Documentos (escritos en la rama `documentos`):** falta lo que solo puede dar el equipo o la nube: completar integrantes y disciplinas en `integrantes.txt` y `docs/aportes.md`, las firmas de `docs/negocio.md`, y ejecutar en producción la prueba de borrar y restaurar la base (procedimiento en `docs/despliegue.md`, control 7) para anotar su evidencia.
-4. **Prototipo y piezas:** están en el lienzo «Carsystem CONNECT · Nueva imagen» (https://claude.ai/artifact/T94fzkfvxh4fJXQiAsahkc) y exportadas como PNG en `docs/prototipo/` (guía de estilo, tres pantallas y tres piezas). Si cambia el lienzo, `node e2e/exportar-piezas.mjs CARPETA_DEL_LIENZO` las vuelve a generar. Falta adjuntarlas a la entrega.
-5. **Subir las ramas:** `seguimiento`, `negocio` y `documentos` están solo en local, una sobre otra. La cuenta de `gh` de este equipo no tiene permiso de escritura en el repositorio.
+1. **Fusionar los PR en orden:** #8 (`seguimiento`), #9 (`negocio`) y #10 (`documentos`). Van uno sobre otro.
+2. **Datos del equipo:** integrantes y disciplinas en `integrantes.txt` y `docs/aportes.md`, y las firmas de `docs/negocio.md`.
+3. **Alerta de presupuesto:** no está creada; la API de presupuestos no está habilitada en el proyecto y el monto lo decide el dueño (consola de facturación → Presupuestos y alertas).
+4. **Adjuntar a la entrega** las imágenes de `docs/prototipo/` (salen del lienzo https://claude.ai/artifact/T94fzkfvxh4fJXQiAsahkc; `node e2e/exportar-piezas.mjs CARPETA_DEL_LIENZO` las vuelve a generar).
+
+Publicado el 2 de diciembre con el esquema 6 y `TAREAS_CLAVE` en el secreto: `carsystemReloj` corre cada minuto, la función confía en los 2 servidores de `X-Forwarded-For`, la prueba de borrar y restaurar está anotada en `docs/despliegue.md` (control 7) y la base quedó sin cotizaciones de prueba. `MAKE_HOOK_ALERTAS` vacío en el `.env` es normal: solo sirve para generar las plantillas locales de Make.
 
 Los ocho controles que el jurado sortea: acceso autenticado, permisos por rol, validación de entradas, protección de secretos, uso exclusivo de datos del caso, trazabilidad, respaldo y restauración, límites de la IA.
 

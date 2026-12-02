@@ -123,6 +123,18 @@ El paso 3 es necesario: la instancia que está corriendo tiene su copia en disco
 3. Restaurar con los pasos 1 a 3 de arriba, eligiendo la última versión.
 4. Abrir de nuevo `/cotizacion/CÓDIGO`: la cotización sigue ahí.
 
+**Evidencia (2 de diciembre de 2026, en producción)**
+
+| Paso | Resultado |
+|---|---|
+| Cotización de prueba `CS-UTCMN2` creada y consultada | `GET /api/cotizaciones/CS-UTCMN2` responde 200 |
+| `gcloud storage rm` del archivo vigente | `gcloud storage ls` responde «matched no objects» |
+| `gcloud storage cp` de la versión `#1796234046226811` | El archivo vuelve al depósito (270.336 bytes) |
+| `npm run desplegar` | «Deploy complete» |
+| Consulta de `CS-UTCMN2` tras el reinicio | `GET /api/cotizaciones/CS-UTCMN2` responde 200 |
+
+Al terminar se restauró la versión anterior a la cotización de prueba (`#1796233991109316`) con el mismo procedimiento, para entregar la base sin registros de prueba.
+
 **En local**
 
 `carsystem.db` no se versiona. Para respaldar basta copiar el archivo con la aplicación detenida; para restaurar, devolverlo a su sitio. Si se borra, el arranque crea la base de nuevo desde los CSV. Cuando cambia el esquema, la base anterior queda en `respaldos/`.
