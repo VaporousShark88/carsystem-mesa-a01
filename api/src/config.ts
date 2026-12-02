@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
@@ -22,18 +21,12 @@ function entero(nombre: string, porDefecto: number): number {
   return Number.isFinite(valor) && valor > 0 ? valor : porDefecto;
 }
 
-const secretoSesion = texto('SESSION_SECRET');
-
 export const config = {
   puerto: entero('PORT', 3000),
   urlApp: texto('APP_URL') ?? 'http://localhost:3000',
   rutaBase: path.resolve(RAIZ, texto('DB_PATH') ?? './carsystem.db'),
   rutaDatos: path.join(RAIZ, 'data'),
   rutaWeb: path.join(RAIZ, 'web', 'dist'),
-  // Sin secreto configurado se usa uno temporal: sirve para probar en local, pero las sesiones
-  // se pierden al reiniciar.
-  secretoSesion: secretoSesion ?? randomBytes(32).toString('hex'),
-  secretoSesionTemporal: secretoSesion === null,
   claves: {
     cliente: texto('CLAVE_CLIENTE'),
     asesor: texto('CLAVE_ASESOR'),

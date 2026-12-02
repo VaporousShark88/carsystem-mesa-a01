@@ -178,6 +178,26 @@ CREATE TABLE IF NOT EXISTS parametros (
   descripcion TEXT NOT NULL
 ) STRICT;
 
+-- Usuarios del equipo y clientes con cuenta. La contraseña solo se guarda como hash (control 1).
+CREATE TABLE IF NOT EXISTS usuarios (
+  id         INTEGER PRIMARY KEY,
+  usuario    TEXT NOT NULL UNIQUE CHECK (usuario GLOB '[a-z]*' AND length(usuario) BETWEEN 3 AND 30),
+  nombre     TEXT NOT NULL CHECK (length(trim(nombre)) > 0),
+  correo     TEXT,
+  rol        TEXT NOT NULL CHECK (rol IN ('cliente','asesor','gerencia')),
+  clave_hash TEXT NOT NULL CHECK (clave_hash LIKE 'scrypt$%'),
+  activo     INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+  creado_en  TEXT NOT NULL
+) STRICT;
+
+-- De cada sesión se guarda el hash del identificador, no el identificador.
+CREATE TABLE IF NOT EXISTS sesiones (
+  id         TEXT PRIMARY KEY,
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id),
+  creada_en  TEXT NOT NULL,
+  expira_en  TEXT NOT NULL
+) STRICT;
+
 -- Cotizaciones del MVP. El histórico del expediente queda aparte como línea base.
 CREATE TABLE IF NOT EXISTS cotizaciones (
   id                   INTEGER PRIMARY KEY,
@@ -208,8 +228,23 @@ CREATE TABLE IF NOT EXISTS cotizaciones (
   vigente_hasta        TEXT,
   respondida_en        TEXT,
   segundos_respuesta   REAL CHECK (segundos_respuesta >= 0),
+  -- Rama del asesor: la IA clasifica y redacta; el asesor confirma antes de enviar (control 8).
+  urgencia             TEXT CHECK (urgencia IN ('alta','media','baja')),
+  urgencia_motivo      TEXT,
+  borrador             TEXT,
+  ia_origen            TEXT CHECK (ia_origen IN ('gemini','respaldo')),
+  ia_version           TEXT,
+  respuesta_asesor     TEXT,
+  respondida_por       INTEGER REFERENCES usuarios(id),
+  -- Cierre: toda cotización cerrada queda con resultado y, si se perdió, con motivo.
+  motivo_perdida       TEXT CHECK (motivo_perdida IN ('Precio','Compró a competidor','Respuesta tardía','Sin seguimiento','Sin disponibilidad','Otro')),
+  cerrada_en           TEXT,
+  cerrada_por          INTEGER REFERENCES usuarios(id),
   CHECK (total_cop IS NULL OR total_cop = precio_unitario_cop * cantidad),
   CHECK (estado <> 'pendiente_asesor' OR precio_unitario_cop IS NULL),
+  CHECK ((estado = 'perdida') = (motivo_perdida IS NOT NULL)),
+  CHECK ((estado IN ('ganada','perdida')) = (cerrada_en IS NOT NULL)),
+  CHECK (estado <> 'ganada' OR precio_unitario_cop IS NOT NULL),
   CHECK (estado <> 'respondida' OR (precio_unitario_cop IS NOT NULL AND total_cop IS NOT NULL
          AND vigente_hasta IS NOT NULL AND respondida_en IS NOT NULL))
 ) STRICT;
@@ -229,4 +264,25 @@ CREATE TABLE IF NOT EXISTS mensajes (
   enviado_en    TEXT,
   detalle       TEXT
 ) STRICT;
+
+-- Trazabilidad: usuario y hora de cada cambio de estado o de precio (control 6).
+CREATE TABLE IF NOT EXISTS auditoria (
+  id          INTEGER PRIMARY KEY,
+  ocurrido_en TEXT NOT NULL,
+  usuario_id  INTEGER REFERENCES usuarios(id),
+  usuario     TEXT NOT NULL,
+  accion      TEXT NOT NULL,
+  entidad     TEXT NOT NULL,
+  entidad_id  TEXT NOT NULL,
+  antes       TEXT,
+  despues     TEXT
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_entidad ON auditoria (entidad, entidad_id);
+
+-- El registro solo crece: ni la API ni nadie con acceso a la base puede corregirlo o borrarlo.
+CREATE TRIGGER IF NOT EXISTS auditoria_sin_cambios BEFORE UPDATE ON auditoria
+BEGIN SELECT RAISE(ABORT, 'El registro de auditoría no se modifica'); END;
+CREATE TRIGGER IF NOT EXISTS auditoria_sin_borrados BEFORE DELETE ON auditoria
+BEGIN SELECT RAISE(ABORT, 'El registro de auditoría no se borra'); END;
 `;

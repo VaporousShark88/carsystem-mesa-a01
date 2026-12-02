@@ -5,7 +5,7 @@ import type { Config } from '../config.js';
 import type { BaseDatos } from '../db/conexion.js';
 import { ErrorHttp } from '../errores.js';
 import type { ServicioMensajes } from '../servicios/mensajes.js';
-import { calcularPrecio, type ReglaPrecio } from './precios.js';
+import type { Tarifas } from './tarifas.js';
 
 // El recorrido de una cotización. Con existencias suficientes la API responde sola con precio
 // y vigencia; sin ellas, la solicitud queda para el asesor.
@@ -16,17 +16,6 @@ interface FilaReferencia {
   precio_cop: number;
   existencias: number;
   costo_promedio_cop: number;
-}
-
-interface FilaRegla {
-  codigo: string;
-  tipo: 'segmento' | 'oferta';
-  nombre: string;
-  segmento: Segmento | null;
-  descuento_pct: number;
-  vigente_desde: string | null;
-  vigente_hasta: string | null;
-  activa: number;
 }
 
 interface FilaCotizacion {
@@ -96,18 +85,16 @@ export function crearServicioCotizaciones(
   db: BaseDatos,
   config: Config,
   mensajes: ServicioMensajes,
+  tarifas: Tarifas,
   reloj: () => Date,
+  /** Se llama cuando una solicitud queda para el asesor, para pedir urgencia y borrador a la IA. */
+  alPasarAAsesor?: (id: number) => void,
 ) {
   const buscarReferencia = db.prepare(`
     SELECT r.sku, r.producto, r.precio_cop, i.existencias, i.costo_promedio_cop
     FROM referencias r JOIN inventario i ON i.sku = r.sku
     WHERE r.sku = ?
   `);
-  const leerReglas = db.prepare(`
-    SELECT codigo, tipo, nombre, segmento, descuento_pct, vigente_desde, vigente_hasta, activa
-    FROM reglas_precio
-  `);
-  const leerParametro = db.prepare('SELECT valor FROM parametros WHERE clave = ?');
   const insertar = db.prepare(`
     INSERT INTO cotizaciones (
       codigo, creada_en, nombre, correo, tipo_cliente, canal, campana, sku, cantidad,
@@ -130,25 +117,6 @@ export function crearServicioCotizaciones(
     WHERE c.codigo = ?
   `);
 
-  function parametro(clave: string, porDefecto: number): number {
-    const fila = leerParametro.get(clave) as { valor: string } | undefined;
-    const valor = Number(fila?.valor);
-    return Number.isFinite(valor) && valor > 0 ? valor : porDefecto;
-  }
-
-  function reglas(): ReglaPrecio[] {
-    return (leerReglas.all() as FilaRegla[]).map((fila) => ({
-      codigo: fila.codigo,
-      tipo: fila.tipo,
-      nombre: fila.nombre,
-      segmento: fila.segmento,
-      descuentoPct: fila.descuento_pct,
-      vigenteDesde: fila.vigente_desde,
-      vigenteHasta: fila.vigente_hasta,
-      activa: fila.activa === 1,
-    }));
-  }
-
   function obtener(codigo: string): CotizacionPublica | null {
     const fila = porCodigo.get(codigo) as FilaCotizacion | undefined;
     return fila ? aPublica(fila) : null;
@@ -167,14 +135,11 @@ export function crearServicioCotizaciones(
     const ahora = reloj();
     const hayExistencias = referencia.existencias >= solicitud.cantidad;
     const precio = hayExistencias
-      ? calcularPrecio({
+      ? tarifas.calcular({
           precioLista: referencia.precio_cop,
           costo: referencia.costo_promedio_cop,
           segmento: solicitud.tipoCliente,
           cantidad: solicitud.cantidad,
-          reglas: reglas(),
-          margenMinimoPct: parametro('margen_minimo_pct', 20),
-          vigenciaHoras: parametro('vigencia_cotizacion_horas', 48),
           ahora,
         })
       : null;
@@ -263,6 +228,7 @@ export function crearServicioCotizaciones(
           datos: { codigo, rama: 'asesor' },
         });
       }
+      alPasarAAsesor?.(id);
     }
 
     const creada = obtener(codigo);

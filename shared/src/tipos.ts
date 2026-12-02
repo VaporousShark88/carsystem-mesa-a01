@@ -121,6 +121,79 @@ export interface CotizacionPublica {
   nota: string | null;
 }
 
+export const ROLES = ['cliente', 'asesor', 'gerencia'] as const;
+export type Rol = (typeof ROLES)[number];
+
+export interface UsuarioSesion {
+  id: number;
+  usuario: string;
+  nombre: string;
+  rol: Rol;
+}
+
+/** Motivos de pérdida. No existe «No registrado»: toda pérdida explica por qué. */
+export const MOTIVOS_PERDIDA = [
+  'Precio',
+  'Compró a competidor',
+  'Respuesta tardía',
+  'Sin seguimiento',
+  'Sin disponibilidad',
+  'Otro',
+] as const;
+export type MotivoPerdida = (typeof MOTIVOS_PERDIDA)[number];
+
+export type Urgencia = 'alta' | 'media' | 'baja';
+
+/** Una solicitud tal como aparece en la lista de la bandeja. */
+export interface SolicitudBandeja {
+  codigo: string;
+  creadaEn: string;
+  rama: RamaCotizacion;
+  estado: EstadoCotizacion;
+  nombre: string;
+  tipoCliente: Segmento;
+  canal: Canal;
+  campana: string | null;
+  sku: string;
+  producto: string;
+  cantidad: number;
+  /** Existencias actuales de la referencia. */
+  existencias: number;
+  urgencia: Urgencia | null;
+  total: number | null;
+}
+
+export interface EventoAuditoria {
+  id: number;
+  ocurridoEn: string;
+  usuario: string;
+  accion: string;
+  entidad: string;
+  entidadId: string;
+  antes: Record<string, unknown> | null;
+  despues: Record<string, unknown> | null;
+}
+
+/** El detalle que ve el asesor: datos del cliente, borrador de la IA e historial. */
+export interface DetalleBandeja extends SolicitudBandeja {
+  correo: string;
+  vehiculo: string | null;
+  mensaje: string | null;
+  autorizaSeguimiento: boolean;
+  urgenciaMotivo: string | null;
+  borrador: string | null;
+  /** De dónde salió el borrador: Gemini o el clasificador de respaldo. */
+  iaOrigen: 'gemini' | 'respaldo' | null;
+  iaVersion: string | null;
+  respuestaAsesor: string | null;
+  precio: PrecioCotizacion | null;
+  respondidaEn: string | null;
+  cerradaEn: string | null;
+  motivoPerdida: MotivoPerdida | null;
+  reposicionDias: number;
+  historial: EventoAuditoria[];
+}
+
 export interface RespuestaSalud {
   ok: true;
   referencias: number;

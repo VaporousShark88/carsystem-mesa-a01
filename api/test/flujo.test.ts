@@ -16,8 +16,6 @@ const config: Config = {
   rutaBase: ':memory:',
   rutaDatos: path.join(RAIZ, 'data'),
   rutaWeb: path.join(RAIZ, 'web', 'no-existe'),
-  secretoSesion: 'secreto-de-pruebas',
-  secretoSesionTemporal: false,
   claves: { cliente: null, asesor: null, gerencia: null },
   gemini: { clave: null, modelo: null },
   make: { cotizacion: null, seguimiento: null, alertas: null },
