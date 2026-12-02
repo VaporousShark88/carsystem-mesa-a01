@@ -33,7 +33,12 @@ export function MarcoPublico({ children }: { children: ReactNode }) {
 
       <footer className="border-t border-linea">
         <div className="contenedor flex flex-col gap-1.5 py-6 text-[13px] text-texto-suave sm:flex-row sm:items-center sm:justify-between">
-          <p>Carsystem Repuestos S.A.S. · Guayabal, Medellín</p>
+          <p>
+            Carsystem Repuestos S.A.S. · Guayabal, Medellín ·{' '}
+            <a href="/ayuda" className="font-semibold text-texto underline decoration-linea-fuerte underline-offset-4 hover:decoration-texto">
+              Preguntas frecuentes
+            </a>
+          </p>
           <p>Caso educativo de los Bootcamps Estud-IA: la empresa, los clientes y los registros son ficticios.</p>
         </div>
       </footer>

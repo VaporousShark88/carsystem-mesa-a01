@@ -24,7 +24,9 @@
     "build:nube": "npm run build -w web && npm run build -w funcion",
     "desplegar": "npm run build:nube && npx -y firebase-tools@15.37.0 deploy --only functions:carsystem-connect,hosting",
     "env:traer": "node funcion/traer-env.mjs",
-    "secreto:subir": "node funcion/secreto.mjs | npx -y firebase-tools@15.37.0 functions:secrets:set CARSYSTEM_ENV --data-file - --force"
+    "secreto:subir": "node funcion/secreto.mjs | npx -y firebase-tools@15.37.0 functions:secrets:set CARSYSTEM_ENV --data-file - --force",
+    "rfm:generar": "node scripts/rfm.mjs",
+    "ia:evaluar": "npm exec -w api -- tsx scripts/evaluar-ia.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

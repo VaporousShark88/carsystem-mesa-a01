@@ -8,6 +8,8 @@ import type { ErrorApi, RespuestaSalud } from '@shared/tipos';
 import type { Config } from './config.js';
 import type { BaseDatos } from './db/conexion.js';
 import { crearServicioBandeja } from './dominio/bandeja.js';
+import { crearServicioCampanas } from './dominio/campanas.js';
+import { crearCartera } from './dominio/cartera.js';
 import { crearServicioCotizaciones } from './dominio/cotizaciones.js';
 import { crearServicioSeguimiento, type ResultadoSeguimiento } from './dominio/seguimiento.js';
 import { crearTablero } from './dominio/tablero.js';
@@ -18,10 +20,11 @@ import { rutasBandeja, rutasCatalogoInterno, rutasCliente, rutasGerencia, rutasS
 import { rutasReferencias } from './rutas/referencias.js';
 import { crearServicioSesiones, exigirRol } from './seguridad/sesiones.js';
 import { crearAuditoria } from './servicios/auditoria.js';
+import { crearConocimiento } from './servicios/conocimiento.js';
 import { crearServicioIA } from './servicios/ia.js';
 import { crearServicioMensajes } from './servicios/mensajes.js';
 
-export const VERSION = '0.5.0';
+export const VERSION = '0.6.0';
 
 export interface OpcionesApp {
   /** Reloj inyectable para probar vigencias y ofertas. */
@@ -76,14 +79,21 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
   const auditoria = crearAuditoria(db, reloj);
   const tarifas = crearTarifas(db);
   const sesiones = crearServicioSesiones(db, config, reloj);
-  const bandeja = crearServicioBandeja(db, config, tarifas, crearServicioIA(config), mensajes, auditoria, reloj);
+  const conocimiento = crearConocimiento(db);
+  const campanas = crearServicioCampanas(db, config, reloj);
+  const cartera = crearCartera(db, tarifas);
+  const bandeja = crearServicioBandeja(db, config, tarifas, crearServicioIA(config, conocimiento.paraIA), mensajes, auditoria, reloj);
   const cotizaciones = crearServicioCotizaciones(db, config, mensajes, tarifas, reloj, (id) => {
     // La IA trabaja en segundo plano: el cliente no espera por ella.
     enSegundoPlano(bandeja.prepararBorrador(id).catch((error: unknown) => console.error(error)));
   });
 
   const seguimiento = crearServicioSeguimiento(db, config, tarifas, mensajes, auditoria, reloj);
-  const tareas = (): ResultadoSeguimiento => seguimiento.procesar();
+  const tareas = (): ResultadoSeguimiento => {
+    // La alerta de ROAS viaja a Make en segundo plano, como los demás avisos.
+    enSegundoPlano(campanas.avisarRoasBajo().catch((error: unknown) => console.error(error)));
+    return seguimiento.procesar();
+  };
 
   // Las respuestas de la API llevan datos de cada persona: ningún intermediario las guarda.
   app.use('/api', (_req, res, next) => {
@@ -101,6 +111,11 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
   });
 
   app.use('/api/referencias', rutasReferencias(db));
+  // Preguntas frecuentes: la base de conocimiento, pública y de solo lectura.
+  app.get('/api/conocimiento', (req, res) => {
+    const texto = typeof req.query.q === 'string' ? req.query.q.slice(0, 60) : undefined;
+    res.json({ entradas: conocimiento.listar(texto) });
+  });
   app.use('/api/cotizaciones', rutasCotizaciones(cotizaciones, seguimiento, limiteSolicitudes));
   app.use('/api/bajas', rutasBajas(seguimiento, limiteSolicitudes));
 
@@ -117,9 +132,16 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
   app.use('/api/sesion', rutasSesion(sesiones, config, limiteIngreso));
   app.use('/api/bandeja', rutasBandeja(bandeja));
   // Tablero de solo lectura: lo consulta la interfaz y solo responde a gerencia.
-  const tablero = crearTablero(db, reloj);
+  const tablero = crearTablero(db, reloj, campanas);
   app.get('/api/gerencia/tablero', exigirRol('gerencia'), (_req, res) => {
     res.json({ tablero: tablero() });
+  });
+  // Paneles de negocio, solo para gerencia: campañas (Marketing) y cartera e inventario (E-Commerce).
+  app.get('/api/gerencia/campanas', exigirRol('gerencia'), (_req, res) => {
+    res.json({ panel: campanas.panel() });
+  });
+  app.get('/api/gerencia/cartera', exigirRol('gerencia'), (_req, res) => {
+    res.json({ cartera: cartera.cartera(), reorden: cartera.reorden() });
   });
   app.use('/api/gerencia', rutasGerencia(db, tarifas, auditoria));
   app.use('/api/mis-cotizaciones', rutasCliente(db, cotizaciones));

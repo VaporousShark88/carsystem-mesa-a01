@@ -158,6 +158,58 @@ CREATE TABLE IF NOT EXISTS pqr (
   responsable     TEXT
 ) STRICT;
 
+-- Campañas del MVP que no están en el expediente: hoy, la de lanzamiento de la nueva imagen.
+CREATE TABLE IF NOT EXISTS campanas_mvp (
+  campana_id         TEXT PRIMARY KEY CHECK (campana_id GLOB 'CMP-[0-9][0-9]'),
+  nombre             TEXT NOT NULL,
+  canal              TEXT NOT NULL,
+  tipo               TEXT NOT NULL,
+  fecha_inicio       TEXT NOT NULL,
+  fecha_fin          TEXT NOT NULL,
+  objetivo_declarado TEXT NOT NULL,
+  inversion_cop      INTEGER NOT NULL CHECK (inversion_cop >= 0),
+  nota_medicion      TEXT,
+  CHECK (fecha_inicio <= fecha_fin)
+) STRICT;
+
+-- La alerta de ROAS sale una sola vez por campaña mientras siga bajo el umbral.
+CREATE TABLE IF NOT EXISTS alertas_roas (
+  campana_id TEXT PRIMARY KEY,
+  enviada_en TEXT NOT NULL,
+  roas       REAL NOT NULL CHECK (roas >= 0),
+  umbral     REAL NOT NULL CHECK (umbral > 0),
+  estado     TEXT NOT NULL CHECK (estado IN ('enviada','fallida','sin_webhook'))
+) STRICT;
+
+-- Base de conocimiento del frente de Contenidos: lo que la IA puede afirmar y lo que ve el cliente.
+CREATE TABLE IF NOT EXISTS conocimiento (
+  id        TEXT PRIMARY KEY CHECK (id GLOB 'KB-[0-9][0-9]'),
+  categoria TEXT NOT NULL CHECK (length(trim(categoria)) > 0),
+  pregunta  TEXT NOT NULL UNIQUE CHECK (length(trim(pregunta)) > 0),
+  respuesta TEXT NOT NULL CHECK (length(trim(respuesta)) > 0),
+  fuente    TEXT NOT NULL CHECK (length(trim(fuente)) > 0)
+) STRICT;
+
+-- Puntaje RFM de la cartera (scripts/rfm.mjs) y la regla comercial de cada segmento.
+CREATE TABLE IF NOT EXISTS reglas_rfm (
+  segmento          TEXT PRIMARY KEY CHECK (segmento IN ('Campeones','Leales','En desarrollo','En riesgo')),
+  descripcion       TEXT NOT NULL,
+  accion            TEXT NOT NULL,
+  descuento_max_pct REAL NOT NULL CHECK (descuento_max_pct >= 0 AND descuento_max_pct <= 30)
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS rfm (
+  cliente_id    TEXT PRIMARY KEY REFERENCES clientes(cliente_id),
+  recencia_dias INTEGER NOT NULL CHECK (recencia_dias >= 0),
+  frecuencia    INTEGER NOT NULL CHECK (frecuencia > 0),
+  monto_cop     INTEGER NOT NULL CHECK (monto_cop > 0),
+  r             INTEGER NOT NULL CHECK (r BETWEEN 1 AND 3),
+  f             INTEGER NOT NULL CHECK (f BETWEEN 1 AND 3),
+  m             INTEGER NOT NULL CHECK (m BETWEEN 1 AND 3),
+  puntaje       INTEGER NOT NULL CHECK (puntaje = r + f + m),
+  segmento      TEXT NOT NULL REFERENCES reglas_rfm(segmento)
+) STRICT;
+
 -- Reglas de precio del frente de E-Commerce. La API las lee de aquí; la pantalla no calcula precios.
 CREATE TABLE IF NOT EXISTS reglas_precio (
   codigo        TEXT PRIMARY KEY CHECK (length(trim(codigo)) > 0),

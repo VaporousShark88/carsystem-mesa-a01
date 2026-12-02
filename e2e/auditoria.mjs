@@ -127,6 +127,24 @@ const ESCENAS = [
   { nombre: 'precios-asesor', rol: 'asesor', preparar: async (p) => { await p.goto(`${BASE}/app/precios`); await p.getByRole('table').waitFor(); } },
   { nombre: 'tablero', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/tablero`); await p.getByRole('heading', { name: 'Todos los indicadores frente a línea base y meta' }).waitFor(); } },
   { nombre: 'auditoria', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/auditoria`); await p.getByRole('heading', { name: 'Auditoría' }).waitFor(); await p.waitForTimeout(400); } },
+  { nombre: 'campanas', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/campanas`); await p.getByRole('heading', { name: 'Enlaces con código' }).waitFor(); } },
+  { nombre: 'cartera', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/cartera`); await p.getByRole('heading', { name: 'Punto de reorden' }).waitFor(); } },
+  {
+    nombre: 'ayuda',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/ayuda`);
+      await p.locator('summary').first().waitFor();
+      await p.locator('summary').first().click();
+    },
+  },
+  {
+    nombre: 'ayuda-sin-resultados',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/ayuda`);
+      await p.getByRole('searchbox').fill('zzzz');
+      await p.getByText('No encontramos nada sobre').waitFor();
+    },
+  },
   { nombre: 'mis-cotizaciones', rol: 'cliente', preparar: async (p) => { await p.goto(`${BASE}/app/mis-cotizaciones`); await p.getByRole('heading', { name: 'Mis cotizaciones' }).waitFor(); await p.waitForTimeout(400); } },
 ];
 

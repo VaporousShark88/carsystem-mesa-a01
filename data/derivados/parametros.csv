@@ -14,3 +14,4 @@ recompra_meses_suspension,24,Supuesto del equipo: meses hasta el próximo cambio
 recompra_meses_electrico,24,Supuesto del equipo: meses hasta el próximo cambio sugerido de una referencia eléctrica.
 recompra_meses_refrigeracion,24,Supuesto del equipo: meses hasta el próximo cambio sugerido de una referencia de refrigeración.
 recompra_meses_filtros,6,Supuesto del equipo: meses hasta el próximo cambio sugerido de un filtro.
+umbral_roas,1,"Umbral de la alerta de ROAS: por debajo, la campaña vende menos de lo que cuesta y se avisa a gerencia."

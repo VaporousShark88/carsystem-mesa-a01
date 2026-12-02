@@ -9,7 +9,7 @@ export type BaseDatos = Database.Database;
  * Sube con cada cambio de tablas o columnas. Si el archivo existente es de otra versión, se guarda
  * una copia en respaldos/ y la base se crea de nuevo desde los CSV.
  */
-const VERSION_ESQUEMA = 5;
+const VERSION_ESQUEMA = 6;
 
 /** Minúsculas y sin tildes, para que «bateria» encuentre «Batería». */
 export function sinTildes(texto: string): string {
