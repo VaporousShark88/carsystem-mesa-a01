@@ -84,6 +84,32 @@ const TABLAS: Tabla[] = [
     ],
   },
   {
+    tabla: 'campanas_mvp',
+    archivo: 'derivados/campanas_mvp.csv',
+    columnas: [
+      t('campana_id'), t('nombre'), t('canal'), t('tipo'), t('fecha_inicio'), t('fecha_fin'),
+      t('objetivo_declarado'), n('inversion_cop'), t('nota_medicion'),
+    ],
+  },
+  {
+    tabla: 'conocimiento',
+    archivo: 'derivados/conocimiento.csv',
+    columnas: [t('id'), t('categoria'), t('pregunta'), t('respuesta'), t('fuente')],
+  },
+  {
+    tabla: 'reglas_rfm',
+    archivo: 'derivados/reglas_rfm.csv',
+    columnas: [t('segmento'), t('descripcion'), t('accion'), r('descuento_max_pct')],
+  },
+  {
+    tabla: 'rfm',
+    archivo: 'derivados/rfm.csv',
+    columnas: [
+      t('cliente_id'), n('recencia_dias'), n('frecuencia'), n('monto_cop'), n('r'), n('f'), n('m'),
+      n('puntaje'), t('segmento'),
+    ],
+  },
+  {
     tabla: 'historico_cotizaciones',
     archivo: 'expediente/cotizaciones.csv',
     columnas: [

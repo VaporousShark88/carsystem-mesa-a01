@@ -1,0 +1,5 @@
+segmento,descripcion,accion,descuento_max_pct
+Campeones,Compraron hace poco y son los que más y más seguido compran.,Cuidarlos sin descuento adicional: prioridad en existencias y entrega; invitarlos al lanzamiento.,0
+Leales,Compran con regularidad y por buen valor.,Venta cruzada tras cada compra con las referencias de su vehículo o especialidad.,0
+En desarrollo,Compras recientes pero pocas o de bajo valor.,Recordatorio de recompra y oferta de inauguración mientras esté vigente.,8
+En riesgo,Llevan más tiempo sin comprar que el resto de la cartera.,"Contacto del asesor con oferta de recuperación del 5 %, sin bajar del margen mínimo.",5

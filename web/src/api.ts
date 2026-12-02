@@ -1,13 +1,17 @@
 import type { Cierre, RespuestaEncuesta, SolicitudEntrada } from '@shared/esquemas';
 import type {
+  Cartera,
   CotizacionPublica,
   DetalleBandeja,
+  EntradaConocimiento,
   ErrorApi,
   EstadoBaja,
   EventoAuditoria,
   MarcaVehiculo,
+  PanelCampanas,
   Referencia,
   ReferenciaInterna,
+  Reorden,
   SolicitudBandeja,
   Tablero,
   UsuarioSesion,
@@ -168,6 +172,19 @@ export async function obtenerTablero(): Promise<Tablero> {
 
 export async function obtenerAuditoria(): Promise<EventoAuditoria[]> {
   return (await pedir<{ eventos: EventoAuditoria[] }>('/gerencia/auditoria')).eventos;
+}
+
+export async function obtenerCampanas(): Promise<PanelCampanas> {
+  return (await pedir<{ panel: PanelCampanas }>('/gerencia/campanas')).panel;
+}
+
+export const obtenerCartera = (): Promise<{ cartera: Cartera; reorden: Reorden[] }> => pedir('/gerencia/cartera');
+
+// ---------- Preguntas frecuentes (público) ----------
+
+export async function buscarConocimiento(texto: string, signal?: AbortSignal): Promise<EntradaConocimiento[]> {
+  const consulta = texto.trim() ? `?q=${encodeURIComponent(texto.trim())}` : '';
+  return (await pedir<{ entradas: EntradaConocimiento[] }>(`/conocimiento${consulta}`, { signal })).entradas;
 }
 
 // ---------- Cliente con cuenta ----------

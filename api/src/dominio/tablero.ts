@@ -1,5 +1,6 @@
 import type { Indicador, Segmento, Tablero } from '@shared/tipos';
 import type { BaseDatos } from '../db/conexion.js';
+import type { ServicioCampanas } from './campanas.js';
 
 // Tablero de gerencia: los nueve indicadores de la guía, cada uno frente a su línea base (el
 // expediente de julio a septiembre de 2026) y su meta. Solo lectura: no cambia nada en la base.
@@ -13,13 +14,7 @@ function mediana(valores: number[]): number | null {
 
 const pct = (parte: number, total: number): number | null => (total > 0 ? Math.round((parte / total) * 1000) / 10 : null);
 
-/** WA-CMP03 → CMP-03: del código del enlace a la campaña del expediente. */
-function campanaDelCodigo(codigo: string | null): string | null {
-  const numero = /CMP(\d{2})/.exec(codigo ?? '')?.[1];
-  return numero ? `CMP-${numero}` : null;
-}
-
-export function crearTablero(db: BaseDatos, reloj: () => Date) {
+export function crearTablero(db: BaseDatos, reloj: () => Date, servicioCampanas: ServicioCampanas) {
   const leerParametro = db.prepare('SELECT valor FROM parametros WHERE clave = ?');
   const historico = db.prepare(`
     SELECT h.fecha, h.canal, h.horas_respuesta AS horas, h.estado, h.motivo_perdida AS motivo, c.segmento
@@ -36,12 +31,6 @@ export function crearTablero(db: BaseDatos, reloj: () => Date) {
     FROM cotizaciones
     ORDER BY creada_en
   `);
-  const campanas = db.prepare(`
-    SELECT campana_id AS id, nombre, canal, inversion_cop AS inversion, cotizaciones_con_origen AS cotizaciones,
-           ventas_con_origen AS ventas, valor_ventas_con_origen_cop AS valor
-    FROM campanas ORDER BY campana_id
-  `);
-
   const contactos = db.prepare('SELECT COUNT(*) AS total FROM historico_interacciones');
 
   // Seguimiento: cada mensaje enviado y lo que pasó después con esa cotización.
@@ -86,15 +75,7 @@ export function crearTablero(db: BaseDatos, reloj: () => Date) {
       motivo: string | null;
       total: number | null;
     }[];
-    const listaCampanas = campanas.all() as {
-      id: string;
-      nombre: string;
-      canal: string;
-      inversion: number;
-      cotizaciones: number;
-      ventas: number;
-      valor: number;
-    }[];
+    const listaCampanas = servicioCampanas.listar();
 
     const baseGanadas = base.filter((c) => c.estado === 'Ganada');
     const respondidas = hoy.filter((c) => c.segundos !== null);
@@ -115,10 +96,17 @@ export function crearTablero(db: BaseDatos, reloj: () => Date) {
     const taller = porSegmento('Taller');
     const particular = porSegmento('Particular');
 
-    const pauta = listaCampanas.filter((c) => c.inversion > 0);
+    // Línea base: la pauta del expediente. Hoy: las campañas del MVP (el lanzamiento), medidas con código.
+    const pauta = listaCampanas.filter((c) => !c.delMvp && c.inversionCop > 0);
     const roasPauta =
       pauta.length > 0
-        ? Math.round((pauta.reduce((s, c) => s + c.valor, 0) / pauta.reduce((s, c) => s + c.inversion, 0)) * 100) / 100
+        ? Math.round((pauta.reduce((s, c) => s + c.valorCop - c.mvp.valorCop, 0) / pauta.reduce((s, c) => s + c.inversionCop, 0)) * 100) / 100
+        : null;
+    const pautaMvp = listaCampanas.filter((c) => c.delMvp && c.inversionCop > 0);
+    const ganadasPautaMvp = pautaMvp.reduce((s, c) => s + c.mvp.ganadas, 0);
+    const roasMvp =
+      ganadasPautaMvp > 0
+        ? Math.round((pautaMvp.reduce((s, c) => s + c.mvp.valorCop, 0) / pautaMvp.reduce((s, c) => s + c.inversionCop, 0)) * 100) / 100
         : null;
 
     const cierreBase = pct(baseGanadas.length, base.length);
@@ -215,14 +203,14 @@ export function crearTablero(db: BaseDatos, reloj: () => Date) {
       {
         clave: 'roas',
         nombre: 'ROAS de la pauta',
-        detalle: 'Ventas atribuidas por cada peso invertido en campañas pagas',
+        detalle: 'Ventas por cada peso invertido. Antes: la pauta del trimestre. Hoy: el lanzamiento, medido con el código del enlace',
         unidad: 'veces',
         mejorSiBaja: false,
         lineaBase: roasPauta,
-        actual: null,
+        actual: roasMvp,
         meta: meta('meta_roas', 1),
-        muestra: 0,
-        pendiente: 'Se mide cuando haya ventas del MVP atribuidas a una campaña con inversión.',
+        muestra: ganadasPautaMvp,
+        ...(roasMvp === null ? { pendiente: 'Se mide con la primera venta que llegue por un enlace del lanzamiento (por ejemplo, ?c=IG-CMP06).' } : {}),
       },
       {
         clave: 'recuperadas',
@@ -296,12 +284,12 @@ export function crearTablero(db: BaseDatos, reloj: () => Date) {
         id: c.id,
         nombre: c.nombre,
         canal: c.canal,
-        inversionCop: c.inversion,
-        cotizaciones: c.cotizaciones,
+        inversionCop: c.inversionCop,
+        cotizaciones: c.embudo.cotizaciones + c.mvp.cotizaciones,
         ventas: c.ventas,
-        valorCop: c.valor,
-        roas: c.inversion > 0 ? Math.round((c.valor / c.inversion) * 100) / 100 : null,
-        cotizacionesMvp: hoy.filter((q) => campanaDelCodigo(q.campana) === c.id).length,
+        valorCop: c.valorCop,
+        roas: c.roas,
+        cotizacionesMvp: c.mvp.cotizaciones,
       })),
       filas: {
         historico: base.map((c) => ({ fecha: c.fecha, segmento: c.segmento, canal: c.canal, horas: c.horas, ganada: c.estado === 'Ganada', motivo: c.motivo })),

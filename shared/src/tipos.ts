@@ -345,3 +345,117 @@ export interface ErrorApi {
     campos?: Record<string, string>;
   };
 }
+
+// ---------- Marketing: atribución por campaña ----------
+
+/** Una campaña en el panel de gerencia: del expediente o del MVP (el lanzamiento). */
+export interface CampanaPanel {
+  id: string;
+  nombre: string;
+  canal: string;
+  tipo: string;
+  /** true en las campañas que nacen con el MVP y se miden solo con enlaces con código. */
+  delMvp: boolean;
+  fechaInicio: string;
+  fechaFin: string;
+  inversionCop: number;
+  /** Embudo del expediente. null donde la exportación no traía el dato. */
+  embudo: { alcance: number | null; clics: number | null; mensajes: number | null; contactos: number | null; cotizaciones: number; ventas: number };
+  /** Lo que el MVP ha medido con el código del enlace. */
+  mvp: { cotizaciones: number; respondidas: number; ganadas: number; valorCop: number };
+  /** Ventas atribuidas: expediente más MVP. */
+  ventas: number;
+  valorCop: number;
+  /** Margen bruto de esas ventas (valor menos costo promedio). */
+  margenCop: number;
+  /** null sin inversión. */
+  roas: number | null;
+  costoPorVentaCop: number | null;
+  /** ¿El margen de lo vendido cubre lo invertido? null sin inversión. */
+  rentable: boolean | null;
+  enlaces: { codigo: string; canal: string; url: string }[];
+  alerta: { enviadaEn: string; roas: number; estado: 'enviada' | 'fallida' | 'sin_webhook' } | null;
+}
+
+export interface OpcionEscenario {
+  clave: 'proporcional' | 'priorizado' | 'reasignado';
+  nombre: string;
+  descripcion: string;
+  filas: { id: string; nombre: string; inversionCop: number; ventasEsperadasCop: number | null }[];
+  inversionCop: number;
+  /** Suma de lo que se puede proyectar con el ROAS del expediente. */
+  ventasEsperadasCop: number;
+  roas: number;
+}
+
+export interface PanelCampanas {
+  campanas: CampanaPanel[];
+  /** Lo más que puede costar conseguir una venta sin perder dinero: el margen bruto promedio por venta. */
+  costoMaximoPorVentaCop: number;
+  ticketPromedioCop: number;
+  margenPromedioPct: number;
+  /** ROAS a partir del cual el margen cubre la inversión (1 ÷ margen). */
+  roasEquilibrio: number;
+  umbralRoas: number;
+  pauta: { inversionCop: number; valorCop: number; margenCop: number; roas: number | null };
+  escenario: { recortePct: number; inversionActualCop: number; inversionNuevaCop: number; opciones: OpcionEscenario[]; recomendada: OpcionEscenario['clave'] };
+}
+
+// ---------- E-Commerce: cartera e inventario ----------
+
+export const SEGMENTOS_RFM = ['Campeones', 'Leales', 'En desarrollo', 'En riesgo'] as const;
+export type SegmentoRfm = (typeof SEGMENTOS_RFM)[number];
+
+export interface Cartera {
+  /** Fecha de corte del puntaje: el cierre del expediente. */
+  corte: string;
+  clientes: {
+    id: string;
+    nombre: string;
+    tipo: Segmento;
+    recenciaDias: number;
+    frecuencia: number;
+    montoCop: number;
+    r: number;
+    f: number;
+    m: number;
+    puntaje: number;
+    segmento: SegmentoRfm;
+  }[];
+  segmentos: {
+    segmento: SegmentoRfm;
+    clientes: number;
+    montoCop: number;
+    participacionPct: number;
+    descripcion: string;
+    accion: string;
+    descuentoMaxPct: number;
+  }[];
+  /** Valor del trimestre por tipo de cliente. */
+  porTipo: { tipo: Segmento; clientes: number; compras: number; montoCop: number; ticketCop: number; participacionPct: number }[];
+  margenMinimoPct: number;
+}
+
+export interface Reorden {
+  sku: string;
+  producto: string;
+  existencias: number;
+  stockMinimo: number;
+  reposicionDias: number;
+  /** Unidades vendidas de julio a septiembre de 2026 (INV-01). */
+  vendidasTrimestre: number;
+  /** Stock mínimo más lo que se vende mientras llega el pedido. */
+  puntoReorden: number;
+  /** Días que duran las existencias al ritmo del trimestre; null si no se vendió ninguna. */
+  diasCobertura: number | null;
+  pedir: boolean;
+}
+
+// ---------- Contenidos: base de conocimiento ----------
+
+export interface EntradaConocimiento {
+  id: string;
+  categoria: string;
+  pregunta: string;
+  respuesta: string;
+}

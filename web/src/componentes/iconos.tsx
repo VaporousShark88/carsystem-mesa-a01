@@ -36,6 +36,10 @@ import { PackageIcon } from '@phosphor-icons/react/dist/csr/Package';
 import { SidebarSimpleIcon } from '@phosphor-icons/react/dist/csr/SidebarSimple';
 import { StorefrontIcon } from '@phosphor-icons/react/dist/csr/Storefront';
 import { SunIcon } from '@phosphor-icons/react/dist/csr/Sun';
+import { CopyIcon } from '@phosphor-icons/react/dist/csr/Copy';
+import { MegaphoneIcon } from '@phosphor-icons/react/dist/csr/Megaphone';
+import { QuestionIcon } from '@phosphor-icons/react/dist/csr/Question';
+import { UsersThreeIcon } from '@phosphor-icons/react/dist/csr/UsersThree';
 
 // Iconos de Phosphor (licencia MIT). Todos pasan por aquí para que compartan tamaño y grosor,
 // y son decorativos: el texto de al lado dice lo mismo.
@@ -83,3 +87,7 @@ export const IconoTienda = /* @__PURE__ */ crear(StorefrontIcon);
 export const IconoPaquete = /* @__PURE__ */ crear(PackageIcon);
 export const IconoMensaje = /* @__PURE__ */ crear(ChatCircleTextIcon);
 export const IconoDeshacer = /* @__PURE__ */ crear(ArrowUUpLeftIcon);
+export const IconoCampanas = /* @__PURE__ */ crear(MegaphoneIcon);
+export const IconoCartera = /* @__PURE__ */ crear(UsersThreeIcon);
+export const IconoAyuda = /* @__PURE__ */ crear(QuestionIcon);
+export const IconoCopiar = /* @__PURE__ */ crear(CopyIcon);
