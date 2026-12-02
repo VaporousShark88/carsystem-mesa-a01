@@ -1,127 +1,268 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { Referencia } from '@shared/tipos';
-import { obtenerReferencias } from './api';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import type { MarcaVehiculo, Referencia } from '@shared/tipos';
+import { buscarReferencias, obtenerVehiculos } from './api';
+import { BuscadorVehiculo, type Vehiculo } from './componentes/BuscadorVehiculo';
+import { IconoBuscar, IconoCerrar, IconoTexto, IconoVehiculo } from './componentes/iconos';
+import { TarjetaCargando, TarjetaProducto } from './componentes/TarjetaProducto';
 
-// Pantalla base del andamiaje: comprueba el recorrido interfaz → API → base con los dos temas.
-// Las pantallas del flujo (búsqueda, solicitud, bandeja y tablero) la reemplazan.
+// La hoja de cotización (con la validación) se descarga solo cuando alguien pulsa «Cotizar».
+const HojaCotizacion = lazy(() =>
+  import('./componentes/HojaCotizacion').then((modulo) => ({ default: modulo.HojaCotizacion })),
+);
 
-type Tema = 'claro' | 'oscuro';
+type Modo = 'vehiculo' | 'texto';
 type Estado =
   | { tipo: 'cargando' }
   | { tipo: 'error'; mensaje: string }
   | { tipo: 'listo'; referencias: Referencia[] };
 
-const pesos = new Intl.NumberFormat('es-CO');
+/** Código de campaña del enlace de entrada (?c=WA-CMP01). Se guarda con la cotización. */
+function campanaDelEnlace(): string | null {
+  const codigo = new URLSearchParams(window.location.search).get('c')?.trim().toUpperCase();
+  return codigo && /^[A-Z0-9]{2,6}-[A-Z0-9]{3,12}$/.test(codigo) ? codigo : null;
+}
+
+function tituloResultados(vehiculo: Vehiculo, texto: string, total: number): string {
+  const cuenta = total === 1 ? '1 repuesto' : `${total} repuestos`;
+  if (vehiculo.marca) {
+    const nombre = [vehiculo.linea ?? vehiculo.marca, vehiculo.anio].filter(Boolean).join(' ');
+    return `${cuenta} para tu ${nombre}`;
+  }
+  return texto ? `${cuenta} para «${texto}»` : 'Todo el catálogo';
+}
+
+const MODOS: { modo: Modo; etiqueta: string; Icono: typeof IconoVehiculo }[] = [
+  { modo: 'vehiculo', etiqueta: 'Por vehículo', Icono: IconoVehiculo },
+  { modo: 'texto', etiqueta: 'Por nombre o referencia', Icono: IconoTexto },
+];
+
+const claseBotonPrincipal =
+  'min-h-11 cursor-pointer rounded-full bg-accion px-5 text-[15px] font-semibold text-sobre-accion transition-[scale] duration-150 active:scale-[0.97]';
 
 export function App() {
-  const [tema, setTema] = useState<Tema>('claro');
+  const [marcas, setMarcas] = useState<MarcaVehiculo[]>([]);
+  const [modo, setModo] = useState<Modo>('vehiculo');
+  const [vehiculo, setVehiculo] = useState<Vehiculo>({});
+  const [texto, setTexto] = useState('');
+  const [textoBuscado, setTextoBuscado] = useState('');
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
+  const [intento, setIntento] = useState(0);
+  const [enCotizacion, setEnCotizacion] = useState<Referencia | null>(null);
+  const campana = useMemo(campanaDelEnlace, []);
 
   useEffect(() => {
-    document.documentElement.dataset.tema = tema;
-  }, [tema]);
+    obtenerVehiculos()
+      .then(setMarcas)
+      .catch(() => setMarcas([]));
+  }, [intento]);
 
-  const cargar = useCallback(() => {
-    setEstado({ tipo: 'cargando' });
-    obtenerReferencias()
+  // El texto espera a que la persona deje de escribir.
+  useEffect(() => {
+    const espera = window.setTimeout(() => setTextoBuscado(texto.trim()), 250);
+    return () => window.clearTimeout(espera);
+  }, [texto]);
+
+  useEffect(() => {
+    const control = new AbortController();
+    setEstado((actual) => (actual.tipo === 'listo' ? actual : { tipo: 'cargando' }));
+    buscarReferencias({ ...vehiculo, q: textoBuscado || undefined }, control.signal)
       .then((referencias) => setEstado({ tipo: 'listo', referencias }))
-      .catch((error: unknown) =>
+      .catch((error: unknown) => {
+        if (control.signal.aborted) return;
         setEstado({
           tipo: 'error',
           mensaje: error instanceof Error ? error.message : 'No pudimos cargar el catálogo.',
-        }),
-      );
+        });
+      });
+    return () => control.abort();
+  }, [vehiculo, textoBuscado, intento]);
+
+  // Un modo a la vez: al cambiar se limpia el filtro del otro, para que el resultado se entienda.
+  function cambiarModo(nuevo: Modo) {
+    if (nuevo === modo) return;
+    setModo(nuevo);
+    setVehiculo({});
+    setTexto('');
+    setTextoBuscado('');
+  }
+
+  function limpiar() {
+    setVehiculo({});
+    setTexto('');
+    setTextoBuscado('');
+  }
+
+  const cerrarCotizacion = useCallback(() => {
+    setEnCotizacion(null);
+    // Una venta posterior puede cambiar las existencias: se refresca el catálogo al volver.
+    setIntento((n) => n + 1);
   }, []);
 
-  useEffect(cargar, [cargar]);
+  const referencias = estado.tipo === 'listo' ? estado.referencias : [];
+  const firma = `${vehiculo.marca ?? ''}|${vehiculo.linea ?? ''}|${vehiculo.anio ?? ''}|${textoBuscado}`;
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[1240px] flex-col gap-12 px-5 py-8 sm:px-8 sm:py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5 text-[17px] font-semibold tracking-tight">
-          <span aria-hidden="true" className="size-2.5 rounded-full bg-senal" />
-          Carsystem CONNECT
+    <div className="flex min-h-dvh flex-col">
+      <a
+        href="#resultados"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-accion focus:px-5 focus:py-3 focus:font-semibold focus:text-sobre-accion"
+      >
+        Saltar a los repuestos
+      </a>
+
+      <header className="sticky top-0 z-30 border-b border-linea/70 bg-fondo/80 backdrop-blur-xl">
+        <div className="contenedor flex min-h-14 items-center justify-between gap-6">
+          <div className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
+            <span aria-hidden="true" className="size-2 rounded-full bg-senal" />
+            Carsystem CONNECT
+          </div>
+          <p className="hidden text-[13px] text-texto-suave sm:block">
+            Guayabal, Medellín · Lun a vie 7:30–18:00 · Sáb 7:30–13:00
+          </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setTema(tema === 'claro' ? 'oscuro' : 'claro')}
-          className="min-h-11 cursor-pointer rounded-full border border-linea-fuerte px-5 text-[15px] font-semibold transition-colors duration-150 hover:bg-superficie active:scale-[0.97]"
-        >
-          {tema === 'claro' ? 'Ver tema oscuro' : 'Ver tema claro'}
-        </button>
       </header>
 
-      <main className="flex flex-col gap-10">
-        <div className="flex max-w-3xl flex-col gap-4">
-          <h1 className="text-[clamp(2.75rem,7vw,5.5rem)] leading-[0.95] font-bold tracking-[-0.05em] text-balance">
-            Tu repuesto, <span className="text-senal">sin vueltas.</span>
-          </h1>
-          <p className="text-xl leading-snug tracking-tight text-texto-suave text-pretty">
-            Las 12 referencias del catálogo, con precio de lista y existencias del conteo físico.
-          </p>
-        </div>
-
-        {estado.tipo === 'cargando' && (
-          <p role="status" className="text-texto-suave">
-            Cargando el catálogo…
-          </p>
-        )}
-
-        {estado.tipo === 'error' && (
-          <div role="alert" className="flex flex-col items-start gap-4 rounded-tarjeta bg-superficie p-8">
-            <p className="text-lg font-semibold">No pudimos cargar el catálogo</p>
-            <p className="text-texto-suave">{estado.mensaje}</p>
-            <button
-              type="button"
-              onClick={cargar}
-              className="min-h-12 cursor-pointer rounded-full bg-accion px-7 font-semibold text-sobre-accion transition-transform duration-150 active:scale-[0.97]"
-            >
-              Intentar de nuevo
-            </button>
+      <main className="flex flex-1 flex-col">
+        <section className="contenedor flex flex-col gap-9 pt-14 pb-12 sm:pt-20 sm:pb-16">
+          <div className="entrada flex max-w-[820px] flex-col gap-5">
+            <p className="font-mono text-xs font-medium tracking-[0.08em] text-texto-suave uppercase">
+              Repuestos para talleres y particulares
+            </p>
+            <h1 className="text-[clamp(2.5rem,6.2vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.05em] text-balance">
+              Tu repuesto, cotizado <span className="text-senal">en segundos.</span>
+            </h1>
+            <p className="max-w-[560px] text-lg leading-[1.45] tracking-[-0.005em] text-texto-suave text-pretty">
+              Elige tu vehículo. Si la pieza está en bodega, recibes precio y vigencia al instante. Si no, un asesor te
+              responde con la alternativa.
+            </p>
           </div>
-        )}
 
-        {estado.tipo === 'listo' && (
-          <ul className="grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
-            {estado.referencias.map((referencia) => (
-              <li key={referencia.sku} className="flex flex-col gap-4 rounded-tarjeta bg-superficie p-7">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-sm font-medium text-texto-suave">{referencia.sku}</span>
-                  <Existencias unidades={referencia.existencias} />
-                </div>
-                <h2 className="text-2xl leading-[1.08] font-bold tracking-[-0.03em]">{referencia.producto}</h2>
-                <p className="text-[15px] leading-snug text-texto-suave">
-                  {referencia.marca} · {referencia.referenciaFabricante}
-                  <br />
-                  {referencia.compatibilidadTexto}
-                </p>
-                <div className="mt-auto flex flex-col gap-1 pt-2">
-                  <span className="text-sm font-semibold text-texto-suave">Precio de lista</span>
-                  <span className="text-[2.75rem] leading-none font-bold tracking-[-0.05em] tabular-nums">
-                    ${pesos.format(referencia.precioCop)}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+          <div className="entrada entrada-2 flex flex-col gap-3">
+            <div role="tablist" aria-label="Cómo quieres buscar" className="flex w-fit gap-1 rounded-full bg-superficie p-1">
+              {MODOS.map(({ modo: opcion, etiqueta, Icono }) => (
+                <button
+                  key={opcion}
+                  type="button"
+                  role="tab"
+                  aria-selected={modo === opcion}
+                  onClick={() => cambiarModo(opcion)}
+                  className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-[background-color,color,box-shadow,scale] duration-150 active:scale-[0.97] ${
+                    modo === opcion
+                      ? 'bg-elevada text-texto shadow-[0_1px_3px_rgb(11_11_15/0.12)]'
+                      : 'text-texto-suave hover:text-texto'
+                  }`}
+                >
+                  <Icono size={16} />
+                  {etiqueta}
+                </button>
+              ))}
+            </div>
+
+            {modo === 'vehiculo' ? (
+              <BuscadorVehiculo marcas={marcas} valor={vehiculo} onCambio={setVehiculo} />
+            ) : (
+              <label className="aparecer flex min-h-[68px] items-center gap-3 rounded-3xl border border-linea bg-elevada px-5 shadow-flotante transition-[border-color,box-shadow] duration-150 focus-within:border-texto focus-within:shadow-[0_0_0_4px_rgb(11_11_15/0.07)]">
+                <IconoBuscar size={20} className="shrink-0 text-texto-suave" />
+                <span className="sr-only">Buscar por nombre o referencia</span>
+                <input
+                  type="search"
+                  value={texto}
+                  onChange={(e) => setTexto(e.target.value)}
+                  maxLength={60}
+                  autoFocus
+                  placeholder="Batería, pastillas, FR-101…"
+                  className="h-14 w-full bg-transparent text-lg font-medium tracking-[-0.01em] outline-none placeholder:font-normal placeholder:text-texto-suave [&::-webkit-search-cancel-button]:hidden"
+                />
+                {texto && (
+                  <button
+                    type="button"
+                    onClick={() => setTexto('')}
+                    aria-label="Borrar la búsqueda"
+                    className="-mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-texto-suave transition-[scale,color,background-color] duration-150 hover:bg-superficie hover:text-texto active:scale-90"
+                  >
+                    <IconoCerrar size={16} />
+                  </button>
+                )}
+              </label>
+            )}
+          </div>
+        </section>
+
+        <section id="resultados" className="contenedor flex scroll-mt-20 flex-col gap-6 pb-20" aria-live="polite">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-1.5 border-t border-linea pt-7">
+            <h2 className="text-[28px] leading-[1.1] font-bold tracking-[-0.035em]">
+              {estado.tipo === 'listo' ? tituloResultados(vehiculo, textoBuscado, referencias.length) : 'Catálogo'}
+            </h2>
+            <p className="text-sm text-texto-suave">
+              Existencias del conteo físico. Entregas en Medellín, Bello, Itagüí, Envigado y Sabaneta.
+            </p>
+          </div>
+
+          {estado.tipo === 'cargando' && (
+            <ul className="cuadricula" aria-label="Cargando el catálogo">
+              {Array.from({ length: 6 }, (_, i) => (
+                <TarjetaCargando key={i} />
+              ))}
+            </ul>
+          )}
+
+          {estado.tipo === 'error' && (
+            <div role="alert" className="flex flex-col items-start gap-3 rounded-tarjeta bg-superficie p-7">
+              <h3 className="text-xl font-bold tracking-[-0.03em]">No pudimos cargar el catálogo</h3>
+              <p className="max-w-xl text-[15px] text-texto-suave">{estado.mensaje}</p>
+              <button type="button" onClick={() => setIntento((n) => n + 1)} className={claseBotonPrincipal}>
+                Intentar de nuevo
+              </button>
+            </div>
+          )}
+
+          {estado.tipo === 'listo' && referencias.length === 0 && (
+            <div className="flex flex-col items-start gap-3 rounded-tarjeta bg-superficie p-7">
+              <h3 className="text-xl font-bold tracking-[-0.03em]">No encontramos esa pieza en el catálogo</h3>
+              <p className="max-w-xl text-[15px] text-texto-suave">
+                Prueba con otro nombre o cambia el vehículo. Hoy manejamos 12 referencias de frenos, motor, suspensión,
+                eléctrico, refrigeración y filtros.
+              </p>
+              <button type="button" onClick={limpiar} className={claseBotonPrincipal}>
+                Ver todo el catálogo
+              </button>
+            </div>
+          )}
+
+          {estado.tipo === 'listo' && referencias.length > 0 && (
+            <ul key={firma} className="cuadricula">
+              {referencias.map((referencia, indice) => (
+                <TarjetaProducto
+                  key={referencia.sku}
+                  referencia={referencia}
+                  vehiculo={vehiculo}
+                  indice={indice}
+                  onCotizar={setEnCotizacion}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
-    </div>
-  );
-}
 
-function Existencias({ unidades }: { unidades: number }) {
-  if (unidades === 0) {
-    return (
-      <span className="rounded-full bg-atencion-fondo px-3 py-1.5 text-sm font-semibold text-atencion-texto">
-        Sin existencias
-      </span>
-    );
-  }
-  return (
-    <span className="flex items-center gap-2 rounded-full bg-disponible-fondo px-3 py-1.5 text-sm font-semibold text-disponible-texto">
-      <span aria-hidden="true" className="size-2 rounded-full bg-disponible" />
-      {unidades} en bodega
-    </span>
+      <footer className="border-t border-linea">
+        <div className="contenedor flex flex-col gap-1.5 py-6 text-[13px] text-texto-suave sm:flex-row sm:items-center sm:justify-between">
+          <p>Carsystem Repuestos S.A.S. · Guayabal, Medellín</p>
+          <p>Caso educativo de los Bootcamps Estud-IA: la empresa, los clientes y los registros son ficticios.</p>
+        </div>
+      </footer>
+
+      {enCotizacion && (
+        <Suspense fallback={null}>
+          <HojaCotizacion
+            key={enCotizacion.sku}
+            referencia={enCotizacion}
+            vehiculo={vehiculo}
+            campana={campana}
+            onCerrar={cerrarCotizacion}
+          />
+        </Suspense>
+      )}
+    </div>
   );
 }
