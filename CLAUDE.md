@@ -1,0 +1,79 @@
+# Carsystem CONNECT · contexto para continuar el trabajo
+
+MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce el tiempo de respuesta de una cotización de repuestos: de una mediana de 4 horas a segundos.
+
+- **Guía oficial:** https://consultatumesa.netlify.app/nivel-avanzado.html (el contenido se genera con JavaScript y parte queda detrás de botones).
+- **Entrega:** viernes 4 de diciembre de 2026. El jurado califica sin el equipo presente hasta el 12 de diciembre; no hay sustentación.
+- **Meta:** 5 en cada criterio de la rúbrica: el flujo funciona (25 %), tablero e indicadores (15 %), seguridad y nube (15 %), frente de negocio (15 %), aportes y trabajo en equipo (15 %), uso responsable de la IA (10 %), ejecución reproducible (5 %).
+- **Publicación:** https://carsystem-connect.web.app
+
+## Cómo trabajamos
+
+- Todo en español con tildes: respuestas, código, comentarios, commits y PR.
+- Cada entrega va en una rama con su PR hacia `main`; el dueño del repositorio los fusiona. No se empuja directo a `main`.
+- Commits con la identidad del dueño y el correo `noreply` de GitHub, nunca el personal. En un clon nuevo hay que configurarlo (ver «Primer arranque en otro equipo» en el README).
+- La descripción de los PR no lleva la línea «Generated with Claude Code».
+- Las claves viven solo en `.env` y en Secret Manager. Nunca en el repositorio ni en el chat. Los usuarios de prueba se entregan en el formulario docente.
+- La interfaz se revisa visualmente: después de un cambio de pantalla, decir qué rutas probar. El listón es un SaaS de primera, sin apariencia genérica.
+- Antes de dar algo por terminado: `npm run typecheck`, `npm test` y, si tocó la interfaz, `npm run auditar` con la app corriendo.
+
+## Decisiones tomadas
+
+- TypeScript de punta a punta, SQLite como base, la API como única puerta a los datos.
+- El tablero propio de la aplicación reemplaza a Power BI y al archivo .pbix (los docentes lo aceptaron). Hay que decirlo en el README final.
+- Atiende talleres (B2B) y particulares (B2C).
+- Firebase con plan Blaze, proyecto `portafolio-sjm`. Es el proyecto del portafolio del dueño: solo se publica en el sitio `carsystem-connect` y solo se toca el grupo de funciones `carsystem-connect`. Nunca el sitio por defecto.
+- Sin Canva ni Figma hechos a mano: el prototipo y las plantillas salen de un artefacto y se declaran con honestidad como asistidos por IA.
+- La tabla de aportes dice la verdad sobre quién hizo qué. No se atribuye trabajo a quien no lo hizo ni se hacen commits a nombre de otras personas.
+
+## Mapa del código
+
+| Carpeta | Qué hay |
+|---|---|
+| `api/src/dominio/` | Reglas de negocio: `precios.ts`, `tarifas.ts`, `cotizaciones.ts`, `bandeja.ts`, `tablero.ts` |
+| `api/src/servicios/` | `ia.ts` (Gemini con respaldo por reglas), `mensajes.ts` (contrato con Make), `auditoria.ts` |
+| `api/src/seguridad/` | Contraseñas con scrypt, sesiones en la cookie `__session`, verificación de rol |
+| `api/src/db/` | `esquema.ts`, `carga.ts` (CSV), `conexion.ts` (`VERSION_ESQUEMA`) |
+| `shared/src/` | Tipos y esquemas Zod que comparten la API y la interfaz |
+| `web/src/` | React 19, Tailwind 4, wouter, TanStack Query, Phosphor, MUI X Charts. Tokens en `estilos.css` |
+| `make/` | Plantillas de correo y escenarios importables de Make |
+| `funcion/` | La API empaquetada como función de Firebase y el guardado de la base |
+| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 44 escenas |
+
+Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Inter para todo y IBM Plex Mono solo para códigos y SKU.
+
+## Nube
+
+- **Hosting** (`carsystem-connect`) sirve `web/dist` y reenvía `/api/**` a la función `carsystem` (us-central1).
+- **Una sola instancia** de la función, porque SQLite tiene un único escritor.
+- **La base** se guarda completa en el depósito privado `portafolio-sjm-carsystem-estado` después de cada cambio y se recupera al arrancar. El depósito conserva las versiones anteriores.
+- **Las claves** están en el secreto `CARSYSTEM_ENV` (formato `.env`). `npm run secreto:subir` lo actualiza desde el `.env` local y `npm run env:traer` reconstruye el `.env` en otro equipo. Después de subir el secreto hay que desplegar para que la función lo tome.
+- **Desplegar:** `npm run desplegar`.
+- **Cuidado:** si cambia `VERSION_ESQUEMA`, la base de producción se crea de nuevo desde los CSV. No cambiar tablas después de la entrega.
+- **La función no tiene reloj propio:** cuando nadie la usa, se apaga. El motor de seguimiento necesita una tarea programada que la despierte cada minuto.
+
+## Make
+
+- Dos escenarios activos (el máximo del plan gratuito): **Carsystem CONNECT · Mensajes** y **Carsystem CONNECT · Alerta de ROAS**.
+- La API envía los datos y el campo `plantilla`; Make elige la plantilla y entrega por Gmail. Los dos webhooks exigen la clave de `MAKE_WEBHOOK_CLAVE`.
+- Cambiar una plantilla: editar `make/generar.mjs`, `npm run make:generar -- --local` e importar `make/local/*.json` en el escenario. `api/test/mensajes.test.ts` vigila que la API y las plantillas usen los mismos campos.
+- Cada correo gasta 2 de los 1.000 créditos mensuales.
+
+## Lo que ya funciona
+
+Búsqueda por vehículo o texto, solicitud con autorización de datos, respuesta automática con precio y vigencia, rama del asesor con urgencia y borrador de Gemini, cierre con motivo y descuento de existencias, auditoría, cambio de precios solo para gerencia, tablero con los indicadores frente a línea base y meta, correos por Make y publicación.
+
+## Lo que falta, en orden
+
+1. **Motor de seguimiento** en la API: recordatorio si el cliente no decide, oferta si se perdió por precio, encuesta con fecha de recompra si compró. Solo con autorización separada (sin marcar por defecto), máximo dos mensajes y enlace de baja en cada uno. Espera de 2 minutos para el jurado (`SEGUIMIENTO_MINUTOS`). A/B del recordatorio con dos versiones medidas. Llena los tres indicadores del tablero que hoy dicen «Sin datos todavía». En la nube necesita la tarea programada.
+2. **Página para consultar una cotización por código** (`/cotizacion/CÓDIGO`): el botón de los correos ya apunta ahí. Y la página de baja.
+3. **Contenidos:** base de conocimiento con 12 preguntas o más en la base de datos; instrucciones de Gemini versionadas con ocho casos; precisión medida sobre las 10 PQR del expediente; tres ataques de manipulación resistidos, contra el modelo real.
+4. **Marketing:** código de campaña capturado desde el enlace (`?c=WA-CMP01`), incluida la campaña de lanzamiento; panel con ROAS y embudo; costo máximo por venta; escenario con 20 % menos de inversión; que la API dispare la alerta de ROAS (el escenario de Make ya existe).
+5. **E-Commerce:** puntaje RFM de la cartera (CSV), regla por segmento visible solo para gerencia, punto de reorden.
+6. **Nube:** comprobar si el límite de solicitudes cuenta por persona (`PROXIES_CONFIANZA`; la función anota al arrancar cuántos servidores trae `X-Forwarded-For`), alerta de presupuesto y borrar las cotizaciones de prueba de producción antes de entregar.
+7. **Documentos:** `docs/despliegue.md` con la evidencia de los ocho controles (el 7 pide borrar y restaurar la base, con el procedimiento también en el README), `docs/negocio.md` (dos páginas, con recomendación por disciplina), tabla de aportes, nota de uso de IA con tres ejemplos reales, `integrantes.txt` con los integrantes y las URL, y el README final con las instrucciones de prueba para el jurado: qué hacer, con qué usuario y qué debe pasar, incluida la rama sin existencias (pedir más unidades de las que hay).
+8. **Prototipo y piezas:** exportar del artefacto la guía de estilo, tres pantallas y las piezas del lanzamiento.
+
+Los ocho controles que el jurado sortea: acceso autenticado, permisos por rol, validación de entradas, protección de secretos, uso exclusivo de datos del caso, trazabilidad, respaldo y restauración, límites de la IA.
+
+Línea base verificada del expediente: 96 cotizaciones, 44 ganadas (45,8 %), mediana de 4 horas; talleres 48,1 % y particulares 42,9 %; 73 de 96 con origen; ROAS de la pauta 1,07 (CMP-01 0,09 y CMP-02 1,81).

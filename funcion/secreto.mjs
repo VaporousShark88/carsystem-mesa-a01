@@ -2,7 +2,7 @@
 // Solo pasan las variables que la función necesita; las de la máquina local (puerto, ruta de la
 // base, dirección) no van, porque en la nube las fija funcion/src/entorno.ts.
 //
-//   node funcion/secreto.mjs | npx firebase-tools functions:secrets:set CARSYSTEM_ENV --data-file -
+//   npm run secreto:subir
 //
 // El contenido nunca se imprime en pantalla si se usa con la tubería de arriba.
 
@@ -22,6 +22,10 @@ const NECESARIAS = [
   'MAKE_WEBHOOK_CLAVE',
   'SEGUIMIENTO_MINUTOS',
   'CORREO_PRUEBAS',
+  // La función no los usa: viajan para poder reconstruir el .env en otro equipo (traer-env.mjs).
+  'MAKE_CONEXION_GMAIL',
+  'MAKE_HOOK_MENSAJES',
+  'MAKE_HOOK_ALERTAS',
 ];
 
 const local = parseEnv(readFileSync(fileURLToPath(new URL('../.env', import.meta.url)), 'utf8'));
