@@ -48,7 +48,20 @@ const TABLAS: Tabla[] = [
   {
     tabla: 'compatibilidades',
     archivo: 'derivados/compatibilidades.csv',
-    columnas: [t('sku'), t('marca'), t('linea'), n('anio_desde'), n('anio_hasta'), t('nota')],
+    columnas: [t('sku'), t('tipo'), t('marca'), t('linea'), n('anio_desde'), n('anio_hasta'), t('nota')],
+  },
+  {
+    tabla: 'reglas_precio',
+    archivo: 'derivados/reglas_precio.csv',
+    columnas: [
+      t('codigo'), t('tipo'), t('nombre'), t('segmento'), r('descuento_pct'), t('vigente_desde'),
+      t('vigente_hasta'), n('activa'),
+    ],
+  },
+  {
+    tabla: 'parametros',
+    archivo: 'derivados/parametros.csv',
+    columnas: [t('clave'), t('valor'), t('descripcion')],
   },
   {
     tabla: 'clientes',

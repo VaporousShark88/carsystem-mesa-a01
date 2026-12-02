@@ -1,0 +1,4 @@
+codigo,tipo,nombre,segmento,descuento_pct,vigente_desde,vigente_hasta,activa
+TALLER,segmento,Precio para talleres,Taller,5,,,1
+PARTICULAR,segmento,Precio de lista,Particular,0,,,1
+INAUGURACION,oferta,Oferta de inauguración,,8,2026-12-01,2026-12-12,1

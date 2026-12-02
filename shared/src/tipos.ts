@@ -13,13 +13,42 @@ export type Categoria = (typeof CATEGORIAS)[number];
 export const SEGMENTOS = ['Taller', 'Particular'] as const;
 export type Segmento = (typeof SEGMENTOS)[number];
 
+/** Canal por el que llegó el cliente. Toda cotización del MVP lo registra. */
+export const CANALES = [
+  'WhatsApp',
+  'Instagram',
+  'Facebook',
+  'Google',
+  'Referido',
+  'Mostrador',
+  'Teléfono',
+  'Correo',
+  'Otro',
+] as const;
+export type Canal = (typeof CANALES)[number];
+
+/**
+ * Alcance de una compatibilidad: un modelo concreto, un motor (aplica a varias líneas de la marca)
+ * o universal (la ficha pide confirmar con el asesor).
+ */
+export type TipoCompatibilidad = 'modelo' | 'motor' | 'universal';
+
 /** Vehículo o familia de vehículos con la que una referencia es compatible. */
 export interface Compatibilidad {
+  tipo: TipoCompatibilidad;
   marca: string;
   linea: string;
   /** null cuando la ficha del proveedor no indica años. */
   anioDesde: number | null;
   anioHasta: number | null;
+  nota: string | null;
+}
+
+/** Por qué una referencia apareció en una búsqueda por vehículo. */
+export interface Coincidencia {
+  tipo: TipoCompatibilidad;
+  /** false cuando la ficha no indica años y hay que confirmarlo. */
+  anioConfirmado: boolean;
   nota: string | null;
 }
 
@@ -37,6 +66,59 @@ export interface Referencia {
   existencias: number;
   compatibilidadTexto: string;
   compatibilidades: Compatibilidad[];
+  /** Solo en búsquedas por vehículo. */
+  coincidencia?: Coincidencia;
+}
+
+export interface LineaVehiculo {
+  linea: string;
+  anioDesde: number | null;
+  anioHasta: number | null;
+}
+
+export interface MarcaVehiculo {
+  marca: string;
+  lineas: LineaVehiculo[];
+}
+
+/** Regla de precio que se aplicó a una cotización. */
+export interface ReglaAplicada {
+  codigo: string;
+  nombre: string;
+  descuentoPct: number;
+}
+
+export interface PrecioCotizacion {
+  lista: number;
+  unitario: number;
+  total: number;
+  /** Descuento efectivo sobre el precio de lista, ya limitado por el margen mínimo. */
+  ahorroPct: number;
+  reglas: ReglaAplicada[];
+  /** Fecha y hora (ISO 8601) hasta la que el precio se mantiene. */
+  vigenteHasta: string;
+}
+
+export type RamaCotizacion = 'automatica' | 'asesor';
+export type EstadoCotizacion = 'respondida' | 'pendiente_asesor' | 'ganada' | 'perdida';
+
+/** Lo que ve el cliente de su cotización. */
+export interface CotizacionPublica {
+  codigo: string;
+  creadaEn: string;
+  rama: RamaCotizacion;
+  estado: EstadoCotizacion;
+  nombre: string;
+  tipoCliente: Segmento;
+  sku: string;
+  producto: string;
+  cantidad: number;
+  /** null mientras un asesor confirma disponibilidad y precio. */
+  precio: PrecioCotizacion | null;
+  /** Segundos entre la solicitud y la respuesta con precio. */
+  segundosRespuesta: number | null;
+  /** Advertencia de compatibilidad de la ficha, si la hay. */
+  nota: string | null;
 }
 
 export interface RespuestaSalud {
@@ -50,5 +132,7 @@ export interface ErrorApi {
   error: {
     codigo: string;
     mensaje: string;
+    /** Mensaje por campo cuando la validación falla. */
+    campos?: Record<string, string>;
   };
 }

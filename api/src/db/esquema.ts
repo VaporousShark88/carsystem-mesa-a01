@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS inventario (
 CREATE TABLE IF NOT EXISTS compatibilidades (
   id         INTEGER PRIMARY KEY,
   sku        TEXT NOT NULL REFERENCES referencias(sku),
+  -- modelo: un vehículo concreto. motor: aplica a varias líneas de la marca. universal: confirmar con asesor.
+  tipo       TEXT NOT NULL CHECK (tipo IN ('modelo','motor','universal')),
   marca      TEXT NOT NULL CHECK (length(trim(marca)) > 0),
   linea      TEXT NOT NULL CHECK (length(trim(linea)) > 0),
   anio_desde INTEGER CHECK (anio_desde BETWEEN 1990 AND 2035),
@@ -154,5 +156,77 @@ CREATE TABLE IF NOT EXISTS pqr (
   estado          TEXT NOT NULL CHECK (estado IN ('Abierta','Cerrada')),
   dias_resolucion INTEGER CHECK (dias_resolucion >= 0),
   responsable     TEXT
+) STRICT;
+
+-- Reglas de precio del frente de E-Commerce. La API las lee de aquí; la pantalla no calcula precios.
+CREATE TABLE IF NOT EXISTS reglas_precio (
+  codigo        TEXT PRIMARY KEY CHECK (length(trim(codigo)) > 0),
+  tipo          TEXT NOT NULL CHECK (tipo IN ('segmento','oferta')),
+  nombre        TEXT NOT NULL CHECK (length(trim(nombre)) > 0),
+  segmento      TEXT CHECK (segmento IN ('Taller','Particular')),
+  descuento_pct REAL NOT NULL CHECK (descuento_pct >= 0 AND descuento_pct <= 30),
+  vigente_desde TEXT,
+  vigente_hasta TEXT,
+  activa        INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)),
+  CHECK (tipo <> 'segmento' OR segmento IS NOT NULL),
+  CHECK (vigente_desde IS NULL OR vigente_hasta IS NULL OR vigente_desde <= vigente_hasta)
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS parametros (
+  clave       TEXT PRIMARY KEY,
+  valor       TEXT NOT NULL,
+  descripcion TEXT NOT NULL
+) STRICT;
+
+-- Cotizaciones del MVP. El histórico del expediente queda aparte como línea base.
+CREATE TABLE IF NOT EXISTS cotizaciones (
+  id                   INTEGER PRIMARY KEY,
+  codigo               TEXT NOT NULL UNIQUE CHECK (codigo GLOB 'CS-[A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9][A-Z2-9]'),
+  creada_en            TEXT NOT NULL,
+  nombre               TEXT NOT NULL CHECK (length(trim(nombre)) BETWEEN 2 AND 80),
+  correo               TEXT NOT NULL CHECK (correo LIKE '_%@_%._%' AND length(correo) <= 120),
+  tipo_cliente         TEXT NOT NULL CHECK (tipo_cliente IN ('Taller','Particular')),
+  canal                TEXT NOT NULL CHECK (canal IN ('WhatsApp','Instagram','Facebook','Google','Referido','Mostrador','Teléfono','Correo','Otro')),
+  campana              TEXT,
+  sku                  TEXT NOT NULL REFERENCES referencias(sku),
+  cantidad             INTEGER NOT NULL CHECK (cantidad BETWEEN 1 AND 50),
+  vehiculo_marca       TEXT,
+  vehiculo_linea       TEXT,
+  vehiculo_anio        INTEGER CHECK (vehiculo_anio BETWEEN 1990 AND 2035),
+  mensaje              TEXT CHECK (mensaje IS NULL OR length(mensaje) <= 500),
+  -- Ley 1581 de 2012: la base rechaza una solicitud sin autorización aunque no pase por la API.
+  acepta_tratamiento   INTEGER NOT NULL CHECK (acepta_tratamiento = 1),
+  -- Autorización separada para el seguimiento; por defecto no.
+  autoriza_seguimiento INTEGER NOT NULL DEFAULT 0 CHECK (autoriza_seguimiento IN (0, 1)),
+  rama                 TEXT NOT NULL CHECK (rama IN ('automatica','asesor')),
+  estado               TEXT NOT NULL CHECK (estado IN ('respondida','pendiente_asesor','ganada','perdida')),
+  precio_lista_cop     INTEGER NOT NULL CHECK (precio_lista_cop > 0),
+  precio_unitario_cop  INTEGER CHECK (precio_unitario_cop > 0 AND precio_unitario_cop <= precio_lista_cop),
+  total_cop            INTEGER CHECK (total_cop > 0),
+  descuento_pct        REAL CHECK (descuento_pct >= 0),
+  reglas_aplicadas     TEXT,
+  vigente_hasta        TEXT,
+  respondida_en        TEXT,
+  segundos_respuesta   REAL CHECK (segundos_respuesta >= 0),
+  CHECK (total_cop IS NULL OR total_cop = precio_unitario_cop * cantidad),
+  CHECK (estado <> 'pendiente_asesor' OR precio_unitario_cop IS NULL),
+  CHECK (estado <> 'respondida' OR (precio_unitario_cop IS NOT NULL AND total_cop IS NOT NULL
+         AND vigente_hasta IS NOT NULL AND respondida_en IS NOT NULL))
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_cotizaciones_estado ON cotizaciones (estado, creada_en);
+
+-- Registro de todo mensaje que la API decide enviar. Make lo entrega; aquí queda la evidencia.
+CREATE TABLE IF NOT EXISTS mensajes (
+  id            INTEGER PRIMARY KEY,
+  cotizacion_id INTEGER NOT NULL REFERENCES cotizaciones(id),
+  tipo          TEXT NOT NULL CHECK (tipo IN ('cotizacion','aviso_asesor','recordatorio','oferta','encuesta')),
+  destinatario  TEXT NOT NULL,
+  asunto        TEXT NOT NULL,
+  cuerpo        TEXT NOT NULL,
+  estado        TEXT NOT NULL CHECK (estado IN ('pendiente','enviado','fallido','sin_webhook')),
+  creado_en     TEXT NOT NULL,
+  enviado_en    TEXT,
+  detalle       TEXT
 ) STRICT;
 `;
