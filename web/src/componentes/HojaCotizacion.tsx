@@ -5,6 +5,16 @@ import { crearCotizacion, ErrorDeApi } from '../api';
 import { fechaVigencia, pesos, segundos, unidades } from '../formato';
 import type { Vehiculo } from './BuscadorVehiculo';
 import { IconoAviso, IconoCerrar, IconoCheck, IconoMas, IconoMenos, IconoReloj } from './iconos';
+import {
+  Aviso,
+  botonGrande,
+  botonPrincipal,
+  botonSecundario,
+  claseCampo,
+  claseErrorCampo as claseError,
+  claseEtiquetaCampo as claseEtiqueta,
+  Segmentado,
+} from './ui';
 
 interface Props {
   referencia: Referencia;
@@ -26,11 +36,6 @@ const CANAL_POR_PREFIJO: Record<string, Canal> = {
   GO: 'Google',
 };
 
-const claseCampo =
-  'min-h-11 w-full rounded-campo border border-linea-fuerte bg-elevada px-3.5 text-base transition-[border-color,box-shadow] duration-150 placeholder:text-texto-suave/70 hover:border-texto-suave focus:border-texto focus:shadow-[0_0_0_3px_rgb(11_11_15/0.08)] focus:outline-none aria-[invalid=true]:border-senal';
-
-const claseEtiqueta = 'text-sm font-semibold';
-const claseError = 'text-[13px] font-medium text-senal-texto';
 
 function Campo({ id, etiqueta, error, children }: { id: string; etiqueta: string; error?: string; children: ReactNode }) {
   return (
@@ -154,12 +159,7 @@ export function HojaCotizacion({ referencia, vehiculo, campana, onCerrar }: Prop
           <Respuesta cotizacion={resultado} onCerrar={cerrar} />
         ) : (
           <form onSubmit={enviar} noValidate className="flex flex-1 flex-col gap-5 px-6 pt-5">
-            {errorGeneral && (
-              <div role="alert" className="flex items-start gap-2.5 rounded-xl bg-senal-fondo p-3.5 text-sm font-medium text-senal-texto">
-                <IconoAviso className="mt-px shrink-0" />
-                <span>{errorGeneral}</span>
-              </div>
-            )}
+            {errorGeneral && <Aviso>{errorGeneral}</Aviso>}
 
             {/* 1. El pedido: la cantidad va sola, junto a lo que hay en bodega. */}
             <div className="flex items-center justify-between gap-4 rounded-2xl bg-superficie p-4">
@@ -205,21 +205,17 @@ export function HojaCotizacion({ referencia, vehiculo, campana, onCerrar }: Prop
             {/* 2. Quién pide. */}
             <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
               <legend className={`mb-1.5 p-0 ${claseEtiqueta}`}>¿Para quién es?</legend>
-              <div id={`${id}-tipoCliente`} tabIndex={-1} className="grid grid-cols-2 gap-1 rounded-campo bg-superficie p-1">
-                {(['Particular', 'Taller'] as const).map((opcion) => (
-                  <label key={opcion} className="cursor-pointer">
-                    <input
-                      type="radio"
-                      name={`${id}-tipo`}
-                      className="peer sr-only"
-                      checked={tipoCliente === opcion}
-                      onChange={() => setTipoCliente(opcion)}
-                    />
-                    <span className="flex min-h-9 items-center justify-center rounded-lg text-sm font-semibold text-texto-suave transition-[background-color,color,box-shadow] duration-150 peer-checked:bg-elevada peer-checked:text-texto peer-checked:shadow-[0_1px_3px_rgb(11_11_15/0.12)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco">
-                      {opcion === 'Particular' ? 'Mi vehículo' : 'Mi taller'}
-                    </span>
-                  </label>
-                ))}
+              <div id={`${id}-tipoCliente`} tabIndex={-1}>
+                <Segmentado
+                  nombre="Para quién es"
+                  ancho
+                  valor={tipoCliente}
+                  onCambio={setTipoCliente}
+                  opciones={[
+                    { valor: 'Particular', etiqueta: 'Mi vehículo' },
+                    { valor: 'Taller', etiqueta: 'Mi taller' },
+                  ]}
+                />
               </div>
               {errores.tipoCliente && <p className={claseError}>{errores.tipoCliente}</p>}
             </fieldset>
@@ -294,7 +290,7 @@ export function HojaCotizacion({ referencia, vehiculo, campana, onCerrar }: Prop
               <button
                 type="submit"
                 disabled={enviando}
-                className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-accion px-6 text-base font-semibold text-sobre-accion transition-[scale,opacity] duration-150 ease-salida active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
+                className={`${botonPrincipal} ${botonGrande} w-full`}
               >
                 {enviando ? 'Calculando tu precio…' : 'Recibir mi cotización'}
               </button>
@@ -360,7 +356,7 @@ function Respuesta({ cotizacion, onCerrar }: { cotizacion: CotizacionPublica; on
             <span className="flex size-10 items-center justify-center rounded-full bg-disponible-fondo text-disponible-texto">
               <IconoCheck size={20} />
             </span>
-            <h3 className="text-[26px] leading-[1.1] font-bold tracking-[-0.035em]">Tu precio está listo.</h3>
+            <h3 className="text-2xl leading-[1.1] font-bold tracking-[-0.035em]">Tu precio está listo.</h3>
             <p className="text-[15px] leading-snug text-texto-suave">
               {unidades(cotizacion.cantidad)} de {cotizacion.producto}, disponible en bodega.
             </p>
@@ -369,7 +365,7 @@ function Respuesta({ cotizacion, onCerrar }: { cotizacion: CotizacionPublica; on
           <div className="flex flex-col gap-4 rounded-tarjeta bg-superficie p-5">
             <div className="flex flex-col gap-0.5">
               <span className="text-[13px] font-semibold text-texto-suave">Total</span>
-              <span className="text-[44px] leading-none font-bold tracking-[-0.05em] tabular-nums">{pesos(precio.total)}</span>
+              <span className="text-[40px] leading-none font-bold tracking-[-0.04em] tabular-nums">{pesos(precio.total)}</span>
             </div>
             <dl className="m-0 flex flex-col gap-2 border-t border-linea pt-4 text-sm">
               <div className="flex justify-between gap-4">
@@ -407,7 +403,7 @@ function Respuesta({ cotizacion, onCerrar }: { cotizacion: CotizacionPublica; on
           <span className="flex size-10 items-center justify-center rounded-full bg-atencion-fondo text-atencion-texto">
             <IconoReloj size={20} />
           </span>
-          <h3 className="text-[26px] leading-[1.1] font-bold tracking-[-0.035em]">Recibimos tu solicitud.</h3>
+          <h3 className="text-2xl leading-[1.1] font-bold tracking-[-0.035em]">Recibimos tu solicitud.</h3>
           <p className="text-[15px] leading-snug text-texto-suave">
             No tenemos {unidades(cotizacion.cantidad)} de {cotizacion.producto} en bodega. Un asesor revisa alternativas y
             te escribe al correo.
@@ -431,7 +427,7 @@ function Respuesta({ cotizacion, onCerrar }: { cotizacion: CotizacionPublica; on
         <button
           type="button"
           onClick={onCerrar}
-          className="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-full border border-linea-fuerte px-6 text-base font-semibold transition-[scale,background-color] duration-150 ease-salida hover:bg-superficie active:scale-[0.98]"
+          className={`${botonSecundario} ${botonGrande} w-full`}
         >
           Seguir buscando
         </button>

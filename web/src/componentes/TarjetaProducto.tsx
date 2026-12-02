@@ -3,6 +3,7 @@ import type { Referencia } from '@shared/tipos';
 import { pesos } from '../formato';
 import type { Vehiculo } from './BuscadorVehiculo';
 import { IconoAviso, IconoCheck, IconoFlecha } from './iconos';
+import { Etiqueta } from './ui';
 
 interface Props {
   referencia: Referencia;
@@ -56,14 +57,13 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Pro
     >
       <div className="flex items-center justify-between gap-3">
         <span className="font-mono text-[13px] font-medium text-texto-suave">{referencia.sku}</span>
-        <span className="flex items-center gap-1.5 rounded-full bg-disponible-fondo px-2.5 py-1 text-[13px] font-semibold text-disponible-texto">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-disponible" />
+        <Etiqueta tono="disponible" punto>
           {referencia.existencias} en bodega
-        </span>
+        </Etiqueta>
       </div>
 
       <div className="flex flex-col gap-1">
-        <h3 className="text-[22px] leading-[1.12] font-bold tracking-[-0.03em] text-balance">{referencia.producto}</h3>
+        <h3 className="text-xl leading-[1.12] font-bold tracking-[-0.03em] text-balance">{referencia.producto}</h3>
         <p className="text-sm text-texto-suave">
           {referencia.marca} · <span className="font-mono text-[13px]">{referencia.referenciaFabricante}</span>
         </p>
@@ -74,7 +74,7 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Pro
       <div className="mt-auto flex items-end justify-between gap-4 pt-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-[13px] font-semibold text-texto-suave">Precio de lista</span>
-          <span className="text-[32px] leading-none font-bold tracking-[-0.045em] tabular-nums">
+          <span className="text-[28px] leading-none font-bold tracking-[-0.04em] tabular-nums">
             {pesos(referencia.precioCop)}
           </span>
         </div>

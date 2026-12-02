@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { mensajeDe, misCotizaciones } from '../api';
 import { fechaVigencia, haceCuanto, pesos } from '../formato';
-import { Aviso, botonPrincipal, Encabezado, EtiquetaEstado, Pagina, Vacio } from './piezas';
+import { Aviso, botonPrincipal, Encabezado, EtiquetaEstado, Esqueleto, Pagina, Vacio } from './piezas';
 
 /** El cliente con cuenta ve sus cotizaciones: las que se hicieron con el correo de su usuario. */
 export function MisCotizaciones() {
@@ -17,7 +17,7 @@ export function MisCotizaciones() {
         </Link>
       </Encabezado>
 
-      {consulta.isPending && <p className="text-sm text-texto-suave">Cargando tus cotizaciones…</p>}
+      {consulta.isPending && <Esqueleto filas={4} />}
       {consulta.isError && <Aviso>{mensajeDe(consulta.error)}</Aviso>}
       {consulta.isSuccess && cotizaciones.length === 0 && (
         <Vacio titulo="Aún no tienes cotizaciones">
@@ -34,7 +34,7 @@ export function MisCotizaciones() {
                 <span className="font-mono text-xs text-texto-suave">{cotizacion.codigo}</span>
                 <span className="text-xs text-texto-suave">· {haceCuanto(cotizacion.creadaEn)}</span>
               </div>
-              <p className="text-[17px] leading-snug font-semibold tracking-[-0.01em]">
+              <p className="text-base leading-snug font-semibold tracking-[-0.01em]">
                 {cotizacion.cantidad} × {cotizacion.producto}
               </p>
               <p className="text-sm text-texto-suave">

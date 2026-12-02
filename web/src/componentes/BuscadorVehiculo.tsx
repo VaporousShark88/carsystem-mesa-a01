@@ -68,7 +68,7 @@ export function BuscadorVehiculo({ marcas, valor, onCambio }: Props) {
   };
 
   return (
-    <div className="rounded-3xl border border-linea bg-elevada shadow-flotante">
+    <div className="rounded-2xl bg-elevada shadow-flotante">
       <div className="flex flex-col gap-1 p-1.5 sm:flex-row sm:items-stretch">
         {segmentos.map((segmento) => (
           <button
@@ -78,7 +78,7 @@ export function BuscadorVehiculo({ marcas, valor, onCambio }: Props) {
             aria-expanded={paso === segmento.paso}
             aria-controls={`${id}-panel`}
             onClick={() => setPaso(paso === segmento.paso ? null : segmento.paso)}
-            className={`flex min-h-14 flex-1 cursor-pointer items-center justify-between gap-3 rounded-[18px] px-4 text-left transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`flex min-h-14 flex-1 cursor-pointer items-center justify-between gap-3 rounded-xl px-4 text-left transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
               paso === segmento.paso ? 'bg-superficie' : 'hover:bg-superficie/60'
             }`}
           >
@@ -104,7 +104,7 @@ export function BuscadorVehiculo({ marcas, valor, onCambio }: Props) {
               onCambio({});
               setPaso('marca');
             }}
-            className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[18px] px-4 text-sm font-semibold text-texto-suave transition-[background-color,color,scale] duration-150 hover:bg-superficie hover:text-texto active:scale-[0.97] sm:min-h-14"
+            className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-texto-suave transition-[background-color,color,scale] duration-150 hover:bg-superficie hover:text-texto active:scale-[0.97] sm:min-h-14"
           >
             <IconoReiniciar size={16} />
             Empezar de nuevo

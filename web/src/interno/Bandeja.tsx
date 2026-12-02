@@ -23,10 +23,12 @@ import {
   botonSecundario,
   Etiqueta,
   EtiquetaEstado,
+  Esqueleto,
   EtiquetaUrgencia,
   Ficha,
   iniciales,
   PUNTO_URGENCIA,
+  Segmentado,
   Vacio,
 } from './piezas';
 
@@ -54,28 +56,21 @@ export function Bandeja() {
     <div className="lg:grid lg:h-full lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]">
       <section aria-label="Solicitudes" className={`flex-col border-linea lg:flex lg:h-full lg:min-h-0 lg:border-r ${codigo ? 'hidden' : 'flex'}`}>
         <div className="flex flex-col gap-4 px-4 pt-5 pb-3">
-          <h1 className="px-1 text-[22px] leading-tight font-bold tracking-[-0.03em]">Bandeja</h1>
-          <div role="tablist" aria-label="Qué solicitudes ver" className="grid grid-cols-2 gap-1 rounded-xl bg-superficie p-1">
-            {(['abiertas', 'cerradas'] as const).map((opcion) => (
-              <button
-                key={opcion}
-                type="button"
-                role="tab"
-                aria-selected={vista === opcion}
-                onClick={() => setVista(opcion)}
-                className={`h-8 cursor-pointer rounded-lg text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-150 ${
-                  vista === opcion ? 'bg-panel text-texto shadow-ficha' : 'text-texto-suave hover:text-texto'
-                }`}
-              >
-                {opcion === 'abiertas' ? 'Abiertas' : 'Cerradas'}
-                {vista === opcion && lista.isSuccess && <span className="ml-1.5 font-normal text-texto-suave">{solicitudes.length}</span>}
-              </button>
-            ))}
-          </div>
+          <h1 className="px-1 text-xl leading-tight font-bold tracking-[-0.03em]">Bandeja</h1>
+          <Segmentado
+            nombre="Qué solicitudes ver"
+            ancho
+            valor={vista}
+            onCambio={setVista}
+            opciones={[
+              { valor: 'abiertas', etiqueta: 'Abiertas' },
+              { valor: 'cerradas', etiqueta: 'Cerradas' },
+            ]}
+          />
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-          {lista.isPending && <p className="p-3 text-sm text-texto-suave">Cargando solicitudes…</p>}
+          {lista.isPending && <Esqueleto filas={4} />}
           {lista.isError && (
             <div className="p-2">
               <Aviso>{mensajeDe(lista.error)}</Aviso>
@@ -180,7 +175,13 @@ function Detalle({ codigo }: { codigo: string }) {
     void cliente.invalidateQueries({ queryKey: ['bandeja', 'cerradas'] });
   }
 
-  if (detalle.isPending) return <p className="p-8 text-sm text-texto-suave">Cargando la solicitud…</p>;
+  if (detalle.isPending) {
+    return (
+      <div className="mx-auto w-[90%] max-w-[1320px] py-7">
+        <Esqueleto filas={3} />
+      </div>
+    );
+  }
   if (detalle.isError) {
     return (
       <div className="flex flex-col items-start gap-4 p-6 lg:p-8">
@@ -214,7 +215,7 @@ function Detalle({ codigo }: { codigo: string }) {
             {s.urgencia && s.estado === 'pendiente_asesor' && <EtiquetaUrgencia urgencia={s.urgencia} />}
             <Etiqueta>{s.rama === 'automatica' ? 'Respuesta automática' : 'Atendida por asesor'}</Etiqueta>
           </div>
-          <h2 className="text-[30px] leading-[1.08] font-bold tracking-[-0.04em] text-balance">
+          <h2 className="text-[28px] leading-[1.08] font-bold tracking-[-0.04em] text-balance">
             {s.cantidad} × {s.producto}
           </h2>
           <p className="text-sm text-texto-suave">
@@ -251,7 +252,7 @@ function Detalle({ codigo }: { codigo: string }) {
             <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 rounded-2xl bg-superficie p-5">
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-semibold text-texto-suave">Total cotizado</span>
-                <span className="text-[40px] leading-none font-bold tracking-[-0.045em] tabular-nums">{pesos(s.precio.total)}</span>
+                <span className="text-[40px] leading-none font-bold tracking-[-0.04em] tabular-nums">{pesos(s.precio.total)}</span>
               </div>
               <dl className="m-0 flex min-w-[240px] flex-1 flex-col gap-1.5 sm:max-w-[340px]">
                 <Renglon etiqueta="Por unidad">
@@ -280,7 +281,7 @@ function Detalle({ codigo }: { codigo: string }) {
         <aside className="flex flex-col gap-4">
           <Ficha titulo="Pedido" icono={<IconoPaquete size={14} />}>
             <div className="flex flex-col gap-2">
-              <span className={`text-[22px] leading-none font-bold tracking-[-0.03em] tabular-nums ${alcanza ? '' : 'text-atencion-texto'}`}>
+              <span className={`text-xl leading-none font-bold tracking-[-0.03em] tabular-nums ${alcanza ? '' : 'text-atencion-texto'}`}>
                 {s.existencias} <span className="text-sm font-medium text-texto-suave">de {s.cantidad} en bodega</span>
               </span>
               <div

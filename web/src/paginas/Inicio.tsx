@@ -3,7 +3,9 @@ import type { MarcaVehiculo, Referencia } from '@shared/tipos';
 import { buscarReferencias, obtenerVehiculos } from '../api';
 import { BuscadorVehiculo, type Vehiculo } from '../componentes/BuscadorVehiculo';
 import { Link } from 'wouter';
-import { IconoBuscar, IconoCerrar, IconoTexto, IconoUsuario, IconoVehiculo } from '../componentes/iconos';
+import { IconoBuscar, IconoCerrar, IconoLuna, IconoSol, IconoTexto, IconoUsuario, IconoVehiculo } from '../componentes/iconos';
+import { botonIcono, botonPrincipal, Segmentado } from '../componentes/ui';
+import { useTema } from '../preferencias';
 import { TarjetaCargando, TarjetaProducto } from '../componentes/TarjetaProducto';
 
 // La hoja de cotización (con la validación) se descarga solo cuando alguien pulsa «Cotizar».
@@ -37,9 +39,6 @@ const MODOS: { modo: Modo; etiqueta: string; Icono: typeof IconoVehiculo }[] = [
   { modo: 'texto', etiqueta: 'Por nombre o referencia', Icono: IconoTexto },
 ];
 
-const claseBotonPrincipal =
-  'min-h-11 cursor-pointer rounded-full bg-accion px-5 text-[15px] font-semibold text-sobre-accion transition-[scale] duration-150 active:scale-[0.97]';
-
 export function Inicio() {
   const [marcas, setMarcas] = useState<MarcaVehiculo[]>([]);
   const [modo, setModo] = useState<Modo>('vehiculo');
@@ -50,6 +49,7 @@ export function Inicio() {
   const [intento, setIntento] = useState(0);
   const [enCotizacion, setEnCotizacion] = useState<Referencia | null>(null);
   const campana = useMemo(campanaDelEnlace, []);
+  const [tema, alternarTema] = useTema();
 
   useEffect(() => {
     obtenerVehiculos()
@@ -117,10 +117,18 @@ export function Inicio() {
             <span aria-hidden="true" className="size-2 rounded-full bg-senal" />
             Carsystem CONNECT
           </div>
-          <div className="flex items-center gap-5">
-            <p className="hidden text-[13px] text-texto-suave md:block">
+          <div className="flex items-center gap-2">
+            <p className="mr-3 hidden text-[13px] text-texto-suave md:block">
               Guayabal, Medellín · Lun a vie 7:30–18:00 · Sáb 7:30–13:00
             </p>
+            <button
+              type="button"
+              onClick={alternarTema}
+              aria-label={tema === 'claro' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'}
+              className={botonIcono}
+            >
+              {tema === 'claro' ? <IconoLuna size={18} /> : <IconoSol size={18} />}
+            </button>
             <Link
               href="/ingresar"
               className="-mr-2 inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-150 hover:bg-superficie"
@@ -135,43 +143,35 @@ export function Inicio() {
       <main className="flex flex-1 flex-col">
         <section className="contenedor flex flex-col gap-9 pt-14 pb-12 sm:pt-20 sm:pb-16">
           <div className="entrada flex max-w-[820px] flex-col gap-5">
-            <p className="font-mono text-xs font-medium tracking-[0.08em] text-texto-suave uppercase">
-              Repuestos para talleres y particulares
-            </p>
-            <h1 className="text-[clamp(2.5rem,6.2vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.05em] text-balance">
+            <h1 className="text-[clamp(2.5rem,6.2vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.04em] text-balance">
               Tu repuesto, cotizado <span className="text-senal">en segundos.</span>
             </h1>
             <p className="max-w-[560px] text-lg leading-[1.45] tracking-[-0.005em] text-texto-suave text-pretty">
-              Elige tu vehículo. Si la pieza está en bodega, recibes precio y vigencia al instante. Si no, un asesor te
-              responde con la alternativa.
+              Para talleres y particulares. Elige tu vehículo: si la pieza está en bodega, recibes precio y vigencia al
+              instante; si no, un asesor te responde con la alternativa.
             </p>
           </div>
 
           <div className="entrada entrada-2 flex flex-col gap-3">
-            <div role="tablist" aria-label="Cómo quieres buscar" className="flex w-fit gap-1 rounded-full bg-superficie p-1">
-              {MODOS.map(({ modo: opcion, etiqueta, Icono }) => (
-                <button
-                  key={opcion}
-                  type="button"
-                  role="tab"
-                  aria-selected={modo === opcion}
-                  onClick={() => cambiarModo(opcion)}
-                  className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-[background-color,color,box-shadow,scale] duration-150 active:scale-[0.97] ${
-                    modo === opcion
-                      ? 'bg-elevada text-texto shadow-[0_1px_3px_rgb(11_11_15/0.12)]'
-                      : 'text-texto-suave hover:text-texto'
-                  }`}
-                >
-                  <Icono size={16} />
-                  {etiqueta}
-                </button>
-              ))}
-            </div>
+            <Segmentado
+              nombre="Cómo quieres buscar"
+              valor={modo}
+              onCambio={cambiarModo}
+              opciones={MODOS.map(({ modo: opcion, etiqueta, Icono }) => ({
+                valor: opcion,
+                etiqueta: (
+                  <>
+                    <Icono size={16} />
+                    {etiqueta}
+                  </>
+                ),
+              }))}
+            />
 
             {modo === 'vehiculo' ? (
               <BuscadorVehiculo marcas={marcas} valor={vehiculo} onCambio={setVehiculo} />
             ) : (
-              <label className="aparecer flex min-h-[68px] items-center gap-3 rounded-3xl border border-linea bg-elevada px-5 shadow-flotante transition-[border-color,box-shadow] duration-150 focus-within:border-texto focus-within:shadow-[0_0_0_4px_rgb(11_11_15/0.07)]">
+              <label className="aparecer flex min-h-[68px] items-center gap-3 rounded-2xl bg-elevada px-5 shadow-flotante transition-shadow duration-150 focus-within:shadow-[0_0_0_2px_var(--texto)]">
                 <IconoBuscar size={20} className="shrink-0 text-texto-suave" />
                 <span className="sr-only">Buscar por nombre o referencia</span>
                 <input
@@ -198,9 +198,9 @@ export function Inicio() {
           </div>
         </section>
 
-        <section id="resultados" className="contenedor flex scroll-mt-20 flex-col gap-6 pb-20" aria-live="polite">
+        <section id="resultados" className="contenedor flex scroll-mt-20 flex-col gap-6 pb-20">
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-1.5 border-t border-linea pt-7">
-            <h2 className="text-[28px] leading-[1.1] font-bold tracking-[-0.035em]">
+            <h2 aria-live="polite" className="text-[28px] leading-[1.1] font-bold tracking-[-0.03em]">
               {estado.tipo === 'listo' ? tituloResultados(vehiculo, textoBuscado, referencias.length) : 'Catálogo'}
             </h2>
             <p className="text-sm text-texto-suave">
@@ -220,7 +220,7 @@ export function Inicio() {
             <div role="alert" className="flex flex-col items-start gap-3 rounded-tarjeta bg-superficie p-7">
               <h3 className="text-xl font-bold tracking-[-0.03em]">No pudimos cargar el catálogo</h3>
               <p className="max-w-xl text-[15px] text-texto-suave">{estado.mensaje}</p>
-              <button type="button" onClick={() => setIntento((n) => n + 1)} className={claseBotonPrincipal}>
+              <button type="button" onClick={() => setIntento((n) => n + 1)} className={botonPrincipal}>
                 Intentar de nuevo
               </button>
             </div>
@@ -233,7 +233,7 @@ export function Inicio() {
                 Prueba con otro nombre o cambia el vehículo. Hoy manejamos 12 referencias de frenos, motor, suspensión,
                 eléctrico, refrigeración y filtros.
               </p>
-              <button type="button" onClick={limpiar} className={claseBotonPrincipal}>
+              <button type="button" onClick={limpiar} className={botonPrincipal}>
                 Ver todo el catálogo
               </button>
             </div>

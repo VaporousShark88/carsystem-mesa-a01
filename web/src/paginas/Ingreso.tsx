@@ -2,16 +2,9 @@ import { useId, useState, type FormEvent } from 'react';
 import { Link, Redirect, useLocation } from 'wouter';
 import { ErrorDeApi, ingresar, mensajeDe } from '../api';
 import { IconoAtras, IconoLuna, IconoOcultar, IconoSol, IconoVer } from '../componentes/iconos';
-import { Aviso, botonIcono, botonPrincipal, claseCampoInterno } from '../interno/piezas';
+import { Aviso, botonGrande, botonIcono, botonPrincipal, claseCampoInterno } from '../componentes/ui';
 import { useTema } from '../preferencias';
 import { INICIO_POR_ROL, useGuardarSesion, useSesion } from '../sesion';
-
-// Cifras del expediente (COT-01, julio a septiembre de 2026): la razón de ser del producto.
-const CIFRAS = [
-  { valor: '4 h', texto: 'tardaba en llegar el precio (mediana)' },
-  { valor: '52 de 96', texto: 'cotizaciones se perdieron' },
-  { valor: '5 de 52', texto: 'pérdidas sin motivo registrado' },
-];
 
 export function Ingreso() {
   const id = useId();
@@ -55,7 +48,7 @@ export function Ingreso() {
 
   return (
     <div className="grid min-h-dvh bg-lienzo text-texto lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:p-2">
-      <div className="flex flex-col bg-panel px-6 lg:rounded-2xl lg:px-12 lg:shadow-panel">
+      <div className="flex flex-col bg-panel px-6 lg:rounded-2xl lg:px-12 lg:border lg:border-linea">
         <div className="flex h-16 items-center justify-between">
           <Link
             href="/"
@@ -75,13 +68,13 @@ export function Ingreso() {
         </div>
 
         <main className="flex flex-1 items-center justify-center pb-24">
-          <div className="entrada flex w-full max-w-[360px] flex-col gap-8">
+          <div className="flex w-full max-w-[360px] flex-col gap-8">
             <div className="flex flex-col gap-2.5">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <span aria-hidden="true" className="size-2 rounded-full bg-senal" />
                 Carsystem CONNECT
               </div>
-              <h1 className="text-[36px] leading-[1.02] font-bold tracking-[-0.045em]">Ingresa a tu espacio</h1>
+              <h1 className="text-[32px] leading-[1.02] font-bold tracking-[-0.04em]">Ingresa a tu espacio</h1>
               <p className="text-[15px] leading-snug text-texto-suave">Asesores, gerencia y talleres con cuenta entran por aquí.</p>
             </div>
 
@@ -133,7 +126,7 @@ export function Ingreso() {
                 {campos.clave && <p className="text-[13px] font-medium text-senal-texto">{campos.clave}</p>}
               </div>
 
-              <button type="submit" disabled={enviando} className={`${botonPrincipal} mt-2 min-h-12 text-base`}>
+              <button type="submit" disabled={enviando} className={`${botonPrincipal} ${botonGrande} mt-2`}>
                 {enviando ? 'Verificando…' : 'Ingresar'}
               </button>
             </form>
@@ -141,22 +134,15 @@ export function Ingreso() {
         </main>
       </div>
 
-      <aside className="hidden flex-col justify-between gap-12 px-14 py-14 lg:flex">
-        <p className="font-mono text-xs font-medium tracking-[0.08em] text-texto-suave uppercase">Por qué existe esta aplicación</p>
-        <div className="entrada entrada-2 flex flex-col gap-10">
-          <p className="max-w-[560px] text-[clamp(2.75rem,4.6vw,4.5rem)] leading-[0.98] font-bold tracking-[-0.05em] text-balance">
-            De cuatro horas a <span className="text-senal">segundos.</span>
-          </p>
-          <dl className="m-0 grid max-w-[640px] grid-cols-3 gap-8 border-t border-linea-fuerte pt-8">
-            {CIFRAS.map((cifra) => (
-              <div key={cifra.valor} className="flex flex-col gap-1.5">
-                <dt className="order-2 text-sm leading-snug text-texto-suave">{cifra.texto}</dt>
-                <dd className="order-1 m-0 text-[28px] leading-none font-bold tracking-[-0.035em] tabular-nums">{cifra.valor}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <p className="text-[13px] text-texto-suave">Expediente Carsystem, julio a septiembre de 2026. Caso educativo: empresa y registros ficticios.</p>
+      <aside className="hidden flex-col justify-end gap-10 px-14 py-14 lg:flex">
+        <p className="max-w-[560px] text-[clamp(2.75rem,4.6vw,4.5rem)] leading-[0.98] font-bold tracking-[-0.04em] text-balance">
+          De cuatro horas a <span className="text-senal">segundos.</span>
+        </p>
+        <p className="max-w-[520px] text-lg leading-snug text-texto-suave text-pretty">
+          Entre julio y septiembre de 2026, Carsystem tardó una mediana de 4 horas en dar un precio y perdió 52 de 96
+          cotizaciones. Aquí se responde, se cierra con motivo y se mide.
+        </p>
+        <p className="text-[13px] text-texto-suave">Expediente Carsystem (COT-01). Caso educativo: la empresa y los registros son ficticios.</p>
       </aside>
     </div>
   );

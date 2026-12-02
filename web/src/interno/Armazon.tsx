@@ -73,6 +73,7 @@ export function Armazon() {
         evento.preventDefault();
         alternarMenu();
       }
+      if (evento.key === 'Escape') setAbiertoEnMovil(false);
     }
     window.addEventListener('keydown', alTeclear);
     return () => window.removeEventListener('keydown', alTeclear);
@@ -108,12 +109,18 @@ export function Armazon() {
 
   return (
     <div className="flex min-h-dvh bg-lienzo text-texto">
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-accion focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-sobre-accion"
+      >
+        Saltar al contenido
+      </a>
       {abiertoEnMovil && (
         <button
           type="button"
           aria-label="Cerrar el menú"
           onClick={() => setAbiertoEnMovil(false)}
-          className="fixed inset-0 z-30 cursor-default bg-[rgb(11_11_15/0.36)] lg:hidden"
+          className="fixed inset-0 z-30 cursor-default bg-velo lg:hidden"
         />
       )}
 
@@ -164,7 +171,7 @@ export function Armazon() {
                       {contador !== null && (
                         <span
                           aria-label={`${contador} esperan respuesta`}
-                          className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-senal px-1.5 text-[11px] font-bold text-white tabular-nums ${
+                          className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-senal px-1.5 text-[11px] font-bold text-sobre-senal tabular-nums ${
                             angosto ? 'lg:absolute lg:top-0.5 lg:right-1.5' : ''
                           }`}
                         >
@@ -212,8 +219,8 @@ export function Armazon() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col lg:p-2 lg:pl-0">
-        <div className="flex min-h-dvh flex-1 flex-col bg-panel lg:h-[calc(100dvh-16px)] lg:min-h-0 lg:rounded-2xl lg:shadow-panel">
-          <div className="flex h-13 shrink-0 items-center gap-2 border-b border-linea px-4 lg:px-5">
+        <div className="flex min-h-dvh flex-1 flex-col bg-panel lg:h-[calc(100dvh-16px)] lg:min-h-0 lg:rounded-2xl lg:border lg:border-linea">
+          <div className="sticky top-0 z-10 flex h-13 shrink-0 items-center gap-2 border-b border-linea bg-panel px-4 lg:static lg:rounded-t-2xl lg:px-5">
             <button type="button" onClick={() => setAbiertoEnMovil(true)} aria-label="Abrir el menú" className={`${botonIcono} -ml-1.5 lg:hidden`}>
               <IconoMenu size={20} />
             </button>
@@ -226,7 +233,7 @@ export function Armazon() {
             </p>
           </div>
 
-          <main className="min-h-0 flex-1 lg:overflow-y-auto">
+          <main id="contenido" tabIndex={-1} className="min-h-0 flex-1 outline-none lg:overflow-y-auto">
             <Suspense fallback={<div className="p-8 text-sm text-texto-suave">Cargando…</div>}>
               <Switch>
                 <Route path="/app/bandeja/:codigo?" component={Bandeja} />

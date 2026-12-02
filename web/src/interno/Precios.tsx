@@ -4,7 +4,7 @@ import type { ReferenciaInterna, Rol } from '@shared/tipos';
 import { cambiarPrecio, catalogoInterno, ErrorDeApi, mensajeDe } from '../api';
 import { IconoEditar } from '../componentes/iconos';
 import { pesos } from '../formato';
-import { Aviso, botonIcono, botonPrincipal, botonSecundario, Cifra, claseCampoInterno, Encabezado, Etiqueta, Pagina } from './piezas';
+import { Aviso, botonIcono, botonPrincipal, botonSecundario, claseCampoInterno, Encabezado, Esqueleto, Etiqueta, Pagina, Resumen } from './piezas';
 
 const porcentaje = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 const TOPE_MEDIDOR = 50;
@@ -81,24 +81,26 @@ export function Precios({ rol }: { rol: Rol }) {
       />
 
       {catalogo.isError && <Aviso>{mensajeDe(catalogo.error)}</Aviso>}
-      {catalogo.isPending && <p className="text-sm text-texto-suave">Cargando precios…</p>}
+      {catalogo.isPending && <Esqueleto filas={5} />}
 
       {catalogo.isSuccess && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Cifra etiqueta="Referencias" valor={referencias.length} nota="en seis categorías" />
-            <Cifra etiqueta="Unidades en bodega" valor={unidades} nota="conteo físico" />
-            <Cifra etiqueta="En el mínimo o por debajo" valor={bajoMinimo} nota="para reordenar" />
-            {esGerencia && margenPromedio !== null ? (
-              <Cifra
-                etiqueta="Margen promedio"
-                valor={`${porcentaje.format(margenPromedio)} %`}
-                nota={masAjustada ? `el más ajustado: ${masAjustada.sku}, ${porcentaje.format(masAjustada.margenPct ?? 0)} %` : undefined}
-              />
-            ) : (
-              <Cifra etiqueta="Margen" valor="—" nota="solo lo ve gerencia" />
-            )}
-          </div>
+          <Resumen
+            datos={[
+              { etiqueta: 'Referencias', valor: referencias.length },
+              { etiqueta: 'Unidades en bodega', valor: unidades, nota: 'conteo físico' },
+              { etiqueta: 'En el mínimo o por debajo', valor: bajoMinimo, nota: 'para reordenar' },
+              ...(esGerencia && margenPromedio !== null
+                ? [
+                    {
+                      etiqueta: 'Margen promedio',
+                      valor: `${porcentaje.format(margenPromedio)} %`,
+                      nota: masAjustada ? `el más ajustado es ${masAjustada.sku}, con ${porcentaje.format(masAjustada.margenPct ?? 0)} %` : undefined,
+                    },
+                  ]
+                : []),
+            ]}
+          />
 
           <div className="overflow-x-auto rounded-2xl border border-linea">
             <table className="w-full min-w-[760px] border-collapse text-left">

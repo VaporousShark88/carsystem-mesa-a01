@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { EventoAuditoria } from '@shared/tipos';
 import { mensajeDe, obtenerAuditoria } from '../api';
 import { fechaHora, pesos } from '../formato';
-import { Aviso, Encabezado, Pagina, Vacio } from './piezas';
+import { Aviso, Encabezado, Esqueleto, Pagina, Vacio } from './piezas';
 
 const ACCIONES: Record<string, string> = {
   responder: 'Respondió la solicitud',
@@ -49,7 +49,7 @@ export function Auditoria() {
         descripcion="Cada cambio de estado o de precio queda aquí con usuario y hora. El registro solo crece: la base rechaza modificarlo o borrarlo."
       />
 
-      {registro.isPending && <p className="text-sm text-texto-suave">Cargando el registro…</p>}
+      {registro.isPending && <Esqueleto filas={4} />}
       {registro.isError && <Aviso>{mensajeDe(registro.error)}</Aviso>}
       {registro.isSuccess && eventos.length === 0 && (
         <Vacio titulo="Todavía no hay cambios registrados">

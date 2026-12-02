@@ -9,7 +9,6 @@ const Armazon = lazy(() => import('./interno/Armazon').then((m) => ({ default: m
 function NoEncontrada() {
   return (
     <main className="contenedor flex min-h-dvh flex-col items-start justify-center gap-4">
-      <p className="font-mono text-xs font-medium tracking-[0.08em] text-texto-suave uppercase">Error 404</p>
       <h1 className="text-[40px] leading-[1.05] font-bold tracking-[-0.04em]">Esta página no existe.</h1>
       <Link
         href="/"
