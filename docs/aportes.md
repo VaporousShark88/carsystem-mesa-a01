@@ -13,9 +13,9 @@ Esta tabla dice quién hizo qué. Lo que está en el repositorio se puede compro
 | Tablero de gerencia | #5 | Sebastián Jiménez | Claude Code |
 | Correos por Make y publicación en Firebase | #6 | Sebastián Jiménez | Claude Code |
 | Traslado a otro equipo y contexto del proyecto | #7 | Sebastián Jiménez | Claude Code |
-| Seguimiento: recordatorio A/B, oferta, encuesta y baja | rama `seguimiento` | Sebastián Jiménez | Claude Code |
-| Negocio: campañas, cartera, base de conocimiento, evaluación de la IA | rama `negocio` | Sebastián Jiménez | Claude Code |
-| Documentos y README final | rama `documentos` | Sebastián Jiménez | Claude Code |
+| Seguimiento: recordatorio A/B, oferta, encuesta y baja | #8 | Sebastián Jiménez | Claude Code |
+| Negocio: campañas, cartera, base de conocimiento, evaluación de la IA | #9 | Sebastián Jiménez | Claude Code |
+| Documentos, README final, prototipo y diagramas | #10 | Sebastián Jiménez | Claude Code |
 
 Todos los commits llevan la identidad del dueño del repositorio. Los que contaron con asistencia de IA lo dicen en su mensaje (`Co-Authored-By`). Ningún commit se hizo a nombre de otra persona.
 
@@ -25,7 +25,7 @@ Todos los commits llevan la identidad del dueño del repositorio. Los que contar
 
 | Integrante | Disciplina | Qué aportó | Evidencia |
 |---|---|---|---|
-| Sebastián Jiménez | | Arquitectura, desarrollo con asistencia de IA, revisión y fusión de cada PR, publicación | Historial de commits y PR #1 a #7 |
+| Sebastián Jiménez | | Arquitectura, desarrollo con asistencia de IA, revisión y fusión de cada PR, publicación | Historial de commits y PR #1 a #10 |
 | | | | |
 | | | | |
 | | | | |

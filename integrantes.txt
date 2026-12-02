@@ -23,6 +23,8 @@ DOCUMENTOS
 README.md               Instrucciones de prueba para el jurado
 docs/despliegue.md      Arquitectura, publicación y evidencia de los ocho controles
 docs/negocio.md         Informe de negocio con la recomendación por disciplina
+docs/diagramas.md       Diagramas del recorrido y del embudo
+docs/prototipo/         Guía de estilo, plantillas y piezas del lanzamiento (PNG y PDF)
 docs/aportes.md         Tabla de aportes
 docs/uso-de-ia.md       Nota de uso responsable de la IA, con tres ejemplos
 docs/evidencia/         Evaluación de la IA contra el modelo real
