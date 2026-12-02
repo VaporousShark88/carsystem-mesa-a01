@@ -205,8 +205,18 @@ export function crearServicioCampanas(db: BaseDatos, config: Config, reloj: () =
     }
 
     const mejor = opciones.reduce((a, b) => (b.roas > a.roas ? b : a));
-    // Entre opciones que rinden igual se prefiere la que además deja medición nueva.
-    const recomendada = opciones.find((o) => o.clave === 'reasignado' && o.roas >= mejor.roas) ?? mejor;
+    // La opción con lanzamiento muestra un piso: su venta no se proyecta. Se recomienda cuando al lanzamiento
+    // le basta recuperar menos que el umbral de alerta para superar a la mejor de las otras.
+    const conLanzamiento = opciones.find((o) => o.clave === 'reasignado');
+    const paraLanzamiento = conLanzamiento?.filas.find((fila) => fila.ventasEsperadasCop === null)?.inversionCop ?? 0;
+    let recomendada = mejor;
+    if (conLanzamiento && paraLanzamiento > 0) {
+      const falta = Math.max(0, mejor.ventasEsperadasCop - conLanzamiento.ventasEsperadasCop);
+      if (falta / paraLanzamiento < parametro('umbral_roas', 1)) {
+        recomendada = conLanzamiento;
+        conLanzamiento.descripcion += ` Supera a las otras opciones si el lanzamiento vende más de $${pesos.format(falta)}, es decir, si recupera ${veces.format(falta / paraLanzamiento)} por peso.`;
+      }
+    }
     return { recortePct, inversionActualCop: actual, inversionNuevaCop: nueva, opciones, recomendada: recomendada.clave };
   }
 

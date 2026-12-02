@@ -147,7 +147,9 @@ describe('Marketing · campañas', () => {
     expect(reasignado?.inversionCop).toBe(escenario.inversionNuevaCop);
     expect(reasignado?.filas.find((f) => f.id === 'CMP-06')?.ventasEsperadasCop).toBeNull();
     expect(reasignado?.filas.find((f) => f.id === 'CMP-01')?.inversionCop).toBe(0);
-    expect(escenario.opciones.map((o) => o.clave)).toContain(escenario.recomendada);
+    // Al lanzamiento le basta recuperar más que la peor campaña para ganar: por eso es la recomendada.
+    expect(escenario.recomendada).toBe('reasignado');
+    expect(reasignado?.descripcion).toContain('si el lanzamiento vende más de $31.500');
   });
 
   it('sin webhook, la alerta de ROAS queda anotada y no se repite', async () => {
