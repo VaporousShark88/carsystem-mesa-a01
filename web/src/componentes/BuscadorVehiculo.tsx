@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { MarcaVehiculo } from '@shared/tipos';
 import { IconoAbajo, IconoReiniciar } from './iconos';
+import { Opciones } from './ui';
 
 export interface Vehiculo {
   marca?: string;
@@ -68,7 +69,7 @@ export function BuscadorVehiculo({ marcas, valor, onCambio }: Props) {
   };
 
   return (
-    <div className="rounded-3xl border border-linea bg-elevada shadow-flotante">
+    <div className="rounded-2xl bg-elevada shadow-flotante">
       <div className="flex flex-col gap-1 p-1.5 sm:flex-row sm:items-stretch">
         {segmentos.map((segmento) => (
           <button
@@ -78,7 +79,7 @@ export function BuscadorVehiculo({ marcas, valor, onCambio }: Props) {
             aria-expanded={paso === segmento.paso}
             aria-controls={`${id}-panel`}
             onClick={() => setPaso(paso === segmento.paso ? null : segmento.paso)}
-            className={`flex min-h-14 flex-1 cursor-pointer items-center justify-between gap-3 rounded-[18px] px-4 text-left transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`flex min-h-14 flex-1 cursor-pointer items-center justify-between gap-3 rounded-xl px-4 text-left transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
               paso === segmento.paso ? 'bg-superficie' : 'hover:bg-superficie/60'
             }`}
           >
@@ -104,7 +105,7 @@ export function BuscadorVehiculo({ marcas, valor, onCambio }: Props) {
               onCambio({});
               setPaso('marca');
             }}
-            className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[18px] px-4 text-sm font-semibold text-texto-suave transition-[background-color,color,scale] duration-150 hover:bg-superficie hover:text-texto active:scale-[0.97] sm:min-h-14"
+            className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-texto-suave transition-[background-color,color,scale] duration-150 hover:bg-superficie hover:text-texto active:scale-[0.97] sm:min-h-14"
           >
             <IconoReiniciar size={16} />
             Empezar de nuevo
@@ -112,35 +113,23 @@ export function BuscadorVehiculo({ marcas, valor, onCambio }: Props) {
         )}
       </div>
 
-      {/* El panel crece con grid-template-rows: anima el alto sin medirlo. */}
+      {/* El panel aparece con opacidad y un desplazamiento corto; el alto cambia de una vez, sin animar el diseño. */}
       <div
         id={`${id}-panel`}
-        className={`grid transition-[grid-template-rows] duration-300 ease-salida ${paso ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+        className={`grid ${paso ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
       >
         <div className="overflow-hidden">
           {paso && (
             <fieldset key={paso} className="aparecer m-0 border-0 border-t border-linea px-5 pt-4 pb-5">
               <legend className="float-left mb-3 w-full p-0 text-sm font-semibold text-texto-suave">{titulos[paso]}</legend>
-              <div className="clear-both flex flex-wrap gap-2">
-                {opciones[paso].map((opcion) => {
-                  const elegido = String(valor[paso] ?? '') === String(opcion);
-                  return (
-                    <label key={opcion} className="cursor-pointer">
-                      <input
-                        type="radio"
-                        name={`${id}-${paso}`}
-                        className="peer sr-only"
-                        checked={elegido}
-                        onChange={() => elegir(paso, opcion)}
-                        onClick={() => elegido && elegir(paso, opcion)}
-                      />
-                      <span className="flex min-h-10 items-center rounded-full border border-linea-fuerte px-4 text-[15px] font-semibold transition-[background-color,border-color,color,scale] duration-150 peer-checked:border-accion peer-checked:bg-accion peer-checked:text-sobre-accion peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-senal hover:border-texto active:scale-[0.97]">
-                        {opcion}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
+              <Opciones
+                className="clear-both"
+                nombre={`${id}-${paso}`}
+                tamano="lg"
+                opciones={opciones[paso]}
+                valor={valor[paso] ?? null}
+                onElegir={(opcion) => elegir(paso, opcion)}
+              />
             </fieldset>
           )}
         </div>

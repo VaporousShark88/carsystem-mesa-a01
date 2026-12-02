@@ -6,84 +6,121 @@
 
 /*
   Sistema de diseño de Carsystem CONNECT.
-  Un solo sistema con dos temas: claro para clientes (búsqueda y solicitud) y oscuro para
-  asesor y gerencia (bandeja y tablero). Los componentes solo usan los tokens semánticos.
+  Un solo sistema con dos temas, claro (por defecto) y oscuro, para el catálogo público y la
+  aplicación interna. Los componentes solo usan tokens semánticos: ningún color va escrito a mano.
+
+  Reglas del sistema:
+  - Tinta para la acción principal; el naranja es solo señal (urgencia, estado, acento).
+  - Una sola elevación por pieza: borde o sombra, nunca las dos.
+  - Radios: 12 px en campos, 16 px en tarjetas y paneles, píldora solo en controles pequeños.
+  - Escala de texto: 12, 13, 14, 15, 16, 18, 20, 24, 28, 32 y 40 px.
 */
 
 :root {
   color-scheme: light;
+  /* Lienzo: el gris sobre el que descansa la aplicación. Panel: la hoja donde se trabaja. */
+  --lienzo: #f5f5f7;
+  --panel: #ffffff;
   --fondo: #ffffff;
   --superficie: #f5f5f7;
   --elevada: #ffffff;
   --linea: #e5e5ea;
   --linea-fuerte: #d1d1d6;
+  /* Borde de campos y casillas: 3:1 contra el fondo, para que el control se distinga sin depender del texto. */
+  --borde-campo: #8a8a91;
   --texto: #0b0b0f;
   --texto-suave: #636369;
+  --foco: #0b0b0f;
   --accion: #0b0b0f;
   --sobre-accion: #ffffff;
   --senal: #f04a00;
+  --sobre-senal: #0b0b0f;
   --senal-texto: #b93800;
   --senal-fondo: #ffede3;
   --disponible: #00875a;
   --disponible-texto: #00704a;
   --disponible-fondo: #e3f5ec;
+  /* Atención: el relleno (barras, puntos) es ámbar vivo; el texto es su versión oscura, legible. */
+  --atencion: #e8a300;
   --atencion-texto: #8a5a00;
   --atencion-fondo: #fff4d6;
   --dato: #0a6cff;
+  --sombra: rgb(11 11 15 / 0.09);
+  --sombra-suave: rgb(11 11 15 / 0.05);
+  --velo: rgb(11 11 15 / 0.36);
 }
 
 [data-tema='oscuro'] {
   color-scheme: dark;
-  /* Fondo Ónix. Variantes probadas: Carbón #0c1113, Medianoche #0a0d12, Grafito cálido #100f0e. */
+  --lienzo: #0a0a0b;
+  --panel: #121214;
   --fondo: #0a0a0b;
-  --superficie: #141416;
-  --elevada: #1c1c1f;
-  --linea: #2a2a2e;
+  --superficie: #1a1a1d;
+  --elevada: #232327;
+  --linea: #26262a;
   --linea-fuerte: #3a3a40;
+  --borde-campo: #74747c;
   --texto: #f2f4f5;
   --texto-suave: #9a9aa1;
-  --accion: #ff5b1f;
+  --foco: #f2f4f5;
+  /* La acción principal sigue siendo «tinta sobre papel», invertida. El naranja no cambia de papel. */
+  --accion: #f2f4f5;
   --sobre-accion: #0a0a0b;
   --senal: #ff5b1f;
+  --sobre-senal: #0a0a0b;
   --senal-texto: #ff8a5c;
   --senal-fondo: #2b1509;
   --disponible: #2dd4bf;
   --disponible-texto: #2dd4bf;
   --disponible-fondo: #0c2a27;
+  --atencion: #fbbf24;
   --atencion-texto: #fbbf24;
   --atencion-fondo: #2b2209;
   --dato: #5b9dff;
+  --sombra: rgb(0 0 0 / 0.5);
+  --sombra-suave: rgb(0 0 0 / 0.35);
+  --velo: rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
+  --color-lienzo: var(--lienzo);
+  --color-panel: var(--panel);
   --color-fondo: var(--fondo);
   --color-superficie: var(--superficie);
   --color-elevada: var(--elevada);
   --color-linea: var(--linea);
   --color-linea-fuerte: var(--linea-fuerte);
+  --color-borde-campo: var(--borde-campo);
   --color-texto: var(--texto);
   --color-texto-suave: var(--texto-suave);
+  --color-foco: var(--foco);
   --color-accion: var(--accion);
   --color-sobre-accion: var(--sobre-accion);
   --color-senal: var(--senal);
+  --color-sobre-senal: var(--sobre-senal);
   --color-senal-texto: var(--senal-texto);
   --color-senal-fondo: var(--senal-fondo);
   --color-disponible: var(--disponible);
   --color-disponible-texto: var(--disponible-texto);
   --color-disponible-fondo: var(--disponible-fondo);
+  --color-atencion: var(--atencion);
   --color-atencion-texto: var(--atencion-texto);
   --color-atencion-fondo: var(--atencion-fondo);
   --color-dato: var(--dato);
+  --color-velo: var(--velo);
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   --radius-campo: 12px;
-  --radius-tarjeta: 24px;
+  --radius-tarjeta: 16px;
 
   --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
 
-  --shadow-flotante: 0 1px 2px rgb(11 11 15 / 0.04), 0 14px 36px rgb(11 11 15 / 0.08);
+  /* Flotante: lo que se levanta del plano (buscador, tarjeta al pasar el cursor). Con desplazamiento y difuminado. */
+  --shadow-flotante: 0 1px 2px var(--sombra-suave), 0 14px 36px var(--sombra);
+  /* Ficha: la pieza activa de un control segmentado o del menú. */
+  --shadow-ficha: 0 1px 2px var(--sombra), 0 0 0 1px var(--sombra-suave);
 }
 
 /* Un solo ancho y un solo margen lateral para toda la página: bordes iguales a izquierda y derecha. */
@@ -104,8 +141,8 @@
 }
 
 /*
-  Movimiento. Todo entra con una curva de salida fuerte y dura menos de 300 ms.
-  Nada aparece porque la página se desplazó: solo responde a una acción de la persona.
+  Movimiento. Responde a una acción de la persona, dura menos de 300 ms y sale con una curva
+  de desaceleración fuerte. Nada aparece porque la página se desplazó.
 */
 @keyframes aparecer {
   from {
@@ -126,7 +163,7 @@
   }
 }
 
-/* Entrada única del primer pantallazo, al cargar. */
+/* Entrada única del titular del catálogo, al cargar. La aplicación interna no la usa. */
 @utility entrada {
   animation: entrada 700ms var(--ease-salida) backwards;
 }
@@ -150,7 +187,7 @@ dialog.hoja {
   border: 0;
   background: var(--fondo);
   color: var(--texto);
-  box-shadow: -24px 0 64px rgb(11 11 15 / 0.14);
+  box-shadow: -24px 0 64px var(--sombra);
   translate: 100% 0;
   transition:
     translate 220ms cubic-bezier(0.4, 0, 1, 1),
@@ -169,7 +206,7 @@ dialog.hoja[open] {
 }
 
 dialog.hoja::backdrop {
-  background: rgb(11 11 15 / 0);
+  background: transparent;
   transition:
     background-color 220ms ease,
     overlay 220ms allow-discrete,
@@ -177,10 +214,10 @@ dialog.hoja::backdrop {
 }
 
 dialog.hoja[open]::backdrop {
-  background: rgb(11 11 15 / 0.36);
+  background: var(--velo);
 
   @starting-style {
-    background: rgb(11 11 15 / 0);
+    background: transparent;
   }
 }
 
@@ -190,8 +227,8 @@ html:has(dialog[open]) {
 
 /*
   Estilos base dentro de una capa: así las utilidades de cada componente pueden reemplazarlos.
-  El anillo naranja de foco es solo para quien navega con teclado. Los campos de texto no lo
-  usan: marcan el foco con su propio borde, que es más discreto y sigue siendo visible.
+  El anillo de foco es neutro y solo aparece al navegar con teclado. Los campos de texto marcan
+  el foco con su propio borde.
 */
 @layer base {
   html {
@@ -201,6 +238,9 @@ html:has(dialog[open]) {
     font-feature-settings: 'cv11', 'ss01';
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Lo que el navegador dibuja por su cuenta también sale de la paleta. */
+    caret-color: var(--senal);
+    scrollbar-color: var(--linea-fuerte) transparent;
   }
 
   body {
@@ -208,8 +248,21 @@ html:has(dialog[open]) {
     min-height: 100dvh;
   }
 
+  ::selection {
+    background: color-mix(in srgb, var(--senal) 26%, transparent);
+    color: var(--texto);
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
   :focus-visible {
-    outline: 2px solid var(--senal);
+    outline: 2px solid var(--foco);
     outline-offset: 2px;
   }
 
@@ -220,11 +273,28 @@ html:has(dialog[open]) {
   }
 }
 
+/*
+  Movimiento reducido: se quitan los desplazamientos y las entradas. Los cambios de color y de
+  opacidad se conservan porque informan el estado (seleccionado, enviando, rechazado).
+*/
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  .aparecer,
+  .entrada {
+    animation: none;
+  }
+
+  dialog.hoja,
+  dialog.hoja[open] {
+    transition-duration: 1ms;
+  }
+
+  /* El menú y los paneles cambian de posición al instante, sin deslizarse. */
+  aside,
+  [class*='transition-[grid-template-rows]'] {
+    transition-duration: 1ms !important;
+  }
+
+  * {
+    scroll-behavior: auto !important;
   }
 }

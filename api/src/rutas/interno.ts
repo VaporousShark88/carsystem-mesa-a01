@@ -10,6 +10,7 @@ import {
 import type { Config } from '../config.js';
 import type { BaseDatos } from '../db/conexion.js';
 import type { ServicioBandeja } from '../dominio/bandeja.js';
+import type { ServicioCotizaciones } from '../dominio/cotizaciones.js';
 import type { Tarifas } from '../dominio/tarifas.js';
 import { ErrorHttp } from '../errores.js';
 import { COOKIE_SESION, DURACION_SESION_MS, exigirRol, exigirSesion, type ServicioSesiones } from '../seguridad/sesiones.js';
@@ -121,6 +122,69 @@ export function rutasGerencia(db: BaseDatos, tarifas: Tarifas, auditoria: Audito
 
   router.get('/auditoria', (_req, res) => {
     res.json({ eventos: auditoria.recientes(200) });
+  });
+
+  return router;
+}
+
+/** El cliente con cuenta ve solo las cotizaciones hechas con su correo. */
+export function rutasCliente(db: BaseDatos, cotizaciones: ServicioCotizaciones): Router {
+  const router = Router();
+  router.use(exigirRol('cliente'));
+  const correoDe = db.prepare('SELECT correo FROM usuarios WHERE id = ?');
+
+  router.get('/', (req, res) => {
+    const fila = correoDe.get(req.usuario!.id) as { correo: string | null } | undefined;
+    res.json({ cotizaciones: fila?.correo ? cotizaciones.listarPorCorreo(fila.correo) : [] });
+  });
+
+  return router;
+}
+
+/** Catálogo para el equipo. Asesor y gerencia ven existencias y mínimos; solo gerencia ve costo y margen. */
+export function rutasCatalogoInterno(db: BaseDatos, tarifas: Tarifas): Router {
+  const router = Router();
+  router.use(exigirRol('asesor', 'gerencia'));
+  const listar = db.prepare(`
+    SELECT r.sku, r.producto, r.categoria, r.marca, r.precio_cop, i.existencias, i.stock_minimo,
+           i.tiempo_reposicion_dias, i.costo_promedio_cop
+    FROM referencias r JOIN inventario i ON i.sku = r.sku
+    ORDER BY r.categoria, r.sku
+  `);
+
+  router.get('/', (req, res) => {
+    const esGerencia = req.usuario!.rol === 'gerencia';
+    const margenMinimoPct = tarifas.margenMinimoPct();
+    const referencias = (
+      listar.all() as {
+        sku: string;
+        producto: string;
+        categoria: string;
+        marca: string;
+        precio_cop: number;
+        existencias: number;
+        stock_minimo: number;
+        tiempo_reposicion_dias: number;
+        costo_promedio_cop: number;
+      }[]
+    ).map((fila) => ({
+      sku: fila.sku,
+      producto: fila.producto,
+      categoria: fila.categoria,
+      marca: fila.marca,
+      existencias: fila.existencias,
+      stockMinimo: fila.stock_minimo,
+      reposicionDias: fila.tiempo_reposicion_dias,
+      precioCop: fila.precio_cop,
+      ...(esGerencia
+        ? {
+            costoCop: fila.costo_promedio_cop,
+            precioMinimoCop: tarifas.precioMinimo(fila.costo_promedio_cop),
+            margenPct: Math.round(((fila.precio_cop - fila.costo_promedio_cop) / fila.precio_cop) * 1000) / 10,
+          }
+        : {}),
+    }));
+    res.json({ referencias, ...(esGerencia ? { margenMinimoPct } : {}) });
   });
 
   return router;

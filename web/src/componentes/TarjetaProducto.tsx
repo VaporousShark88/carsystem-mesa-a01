@@ -3,6 +3,7 @@ import type { Referencia } from '@shared/tipos';
 import { pesos } from '../formato';
 import type { Vehiculo } from './BuscadorVehiculo';
 import { IconoAviso, IconoCheck, IconoFlecha } from './iconos';
+import { botonPrincipal, Etiqueta } from './ui';
 
 interface Props {
   referencia: Referencia;
@@ -56,14 +57,13 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Pro
     >
       <div className="flex items-center justify-between gap-3">
         <span className="font-mono text-[13px] font-medium text-texto-suave">{referencia.sku}</span>
-        <span className="flex items-center gap-1.5 rounded-full bg-disponible-fondo px-2.5 py-1 text-[13px] font-semibold text-disponible-texto">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-disponible" />
+        <Etiqueta tono="disponible" punto>
           {referencia.existencias} en bodega
-        </span>
+        </Etiqueta>
       </div>
 
       <div className="flex flex-col gap-1">
-        <h3 className="text-[22px] leading-[1.12] font-bold tracking-[-0.03em] text-balance">{referencia.producto}</h3>
+        <h3 className="text-xl leading-[1.12] font-bold tracking-[-0.03em] text-balance">{referencia.producto}</h3>
         <p className="text-sm text-texto-suave">
           {referencia.marca} · <span className="font-mono text-[13px]">{referencia.referenciaFabricante}</span>
         </p>
@@ -74,7 +74,7 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Pro
       <div className="mt-auto flex items-end justify-between gap-4 pt-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-[13px] font-semibold text-texto-suave">Precio de lista</span>
-          <span className="text-[32px] leading-none font-bold tracking-[-0.045em] tabular-nums">
+          <span className="text-[28px] leading-none font-bold tracking-[-0.04em] tabular-nums">
             {pesos(referencia.precioCop)}
           </span>
         </div>
@@ -82,7 +82,7 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Pro
           type="button"
           onClick={() => onCotizar(referencia)}
           aria-label={`Cotizar ${referencia.producto}`}
-          className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-accion pr-3.5 pl-4.5 text-[15px] font-semibold text-sobre-accion transition-[scale,gap] duration-150 ease-salida hover:gap-2.5 active:scale-[0.97]"
+          className={`${botonPrincipal} min-h-11 shrink-0 pr-3.5 text-[15px]`}
         >
           Cotizar
           <IconoFlecha size={16} />
@@ -95,7 +95,7 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Pro
 /** Marcador de posición con la misma silueta de la tarjeta, mientras responde la API. */
 export function TarjetaCargando() {
   return (
-    <li aria-hidden="true" className="flex h-[268px] animate-pulse flex-col gap-3.5 rounded-tarjeta bg-superficie p-6">
+    <li aria-hidden="true" className="flex h-[268px] animate-pulse flex-col motion-reduce:animate-none gap-3.5 rounded-tarjeta bg-superficie p-6">
       <div className="h-4 w-16 rounded-full bg-linea" />
       <div className="h-6 w-4/5 rounded-lg bg-linea" />
       <div className="h-4 w-1/2 rounded-full bg-linea" />
