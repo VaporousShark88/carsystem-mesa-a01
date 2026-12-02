@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CANALES, SEGMENTOS } from './tipos';
+import { CANALES, MOTIVOS_PERDIDA, SEGMENTOS } from './tipos';
 
 // Validación de entradas. La API la aplica siempre; la interfaz la reutiliza para avisar antes
 // de enviar. Validar en la interfaz es una cortesía: la regla vive en la API (control 3).
@@ -62,3 +62,38 @@ export type Solicitud = z.infer<typeof esquemaSolicitud>;
 export type SolicitudEntrada = z.input<typeof esquemaSolicitud>;
 
 export const esquemaCodigoCotizacion = z.string().regex(/^CS-[A-Z2-9]{6}$/);
+
+export const esquemaIngreso = z.object({
+  usuario: z.string('Escribe tu usuario.').trim().toLowerCase().min(1, 'Escribe tu usuario.').max(30),
+  clave: z.string('Escribe tu contraseña.').min(1, 'Escribe tu contraseña.').max(200),
+});
+export type Ingreso = z.infer<typeof esquemaIngreso>;
+
+export const esquemaRespuestaAsesor = z.object({
+  mensaje: z
+    .string('Escribe la respuesta para el cliente.')
+    .trim()
+    .min(20, 'La respuesta es muy corta: explica disponibilidad y siguiente paso.')
+    .max(1200, 'La respuesta no puede pasar de 1.200 caracteres.'),
+});
+
+export const esquemaCierre = z.discriminatedUnion(
+  'resultado',
+  [
+    z.object({ resultado: z.literal('ganada') }),
+    z.object({
+      resultado: z.literal('perdida'),
+      motivo: z.enum(MOTIVOS_PERDIDA, 'Elige el motivo de la pérdida.'),
+    }),
+  ],
+  'Indica si la cotización se ganó o se perdió.',
+);
+export type Cierre = z.infer<typeof esquemaCierre>;
+
+export const esquemaPrecio = z.object({
+  precioCop: z
+    .number('Escribe el precio.')
+    .int('El precio debe ser un número entero.')
+    .min(1000, 'El precio mínimo es $1.000.')
+    .max(5_000_000, 'El precio máximo es $5.000.000.'),
+});
