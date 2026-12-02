@@ -134,7 +134,7 @@ export function BuscadorVehiculo({ marcas, valor, onCambio }: Props) {
                         onChange={() => elegir(paso, opcion)}
                         onClick={() => elegido && elegir(paso, opcion)}
                       />
-                      <span className="flex min-h-10 items-center rounded-full border border-linea-fuerte px-4 text-[15px] font-semibold transition-[background-color,border-color,color,scale] duration-150 peer-checked:border-accion peer-checked:bg-accion peer-checked:text-sobre-accion peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-senal hover:border-texto active:scale-[0.97]">
+                      <span className="flex min-h-10 items-center rounded-full border border-linea-fuerte px-4 text-[15px] font-semibold transition-[background-color,border-color,color,scale] duration-150 peer-checked:border-accion peer-checked:bg-accion peer-checked:text-sobre-accion peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco hover:border-texto active:scale-[0.97]">
                         {opcion}
                       </span>
                     </label>

@@ -6,6 +6,7 @@ import type {
   EventoAuditoria,
   MarcaVehiculo,
   Referencia,
+  ReferenciaInterna,
   SolicitudBandeja,
   UsuarioSesion,
 } from '@shared/tipos';
@@ -122,6 +123,14 @@ export async function responderSolicitud(codigo: string, mensaje: string): Promi
 export async function cerrarSolicitud(codigo: string, cierre: Cierre): Promise<DetalleBandeja> {
   return (await pedir<{ solicitud: DetalleBandeja }>(`/bandeja/${codigo}/cerrar`, conJson('POST', cierre))).solicitud;
 }
+
+export interface CatalogoInterno {
+  referencias: ReferenciaInterna[];
+  /** Solo llega para gerencia. */
+  margenMinimoPct?: number;
+}
+
+export const catalogoInterno = (): Promise<CatalogoInterno> => pedir('/interno/catalogo');
 
 // ---------- Gerencia ----------
 

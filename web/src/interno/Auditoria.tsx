@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { EventoAuditoria } from '@shared/tipos';
 import { mensajeDe, obtenerAuditoria } from '../api';
 import { fechaHora, pesos } from '../formato';
-import { Aviso, Encabezado, Vacio } from './piezas';
+import { Aviso, Encabezado, Pagina, Vacio } from './piezas';
 
 const ACCIONES: Record<string, string> = {
   responder: 'Respondió la solicitud',
@@ -43,7 +43,7 @@ export function Auditoria() {
   const eventos = registro.data ?? [];
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 p-5 pb-16 lg:p-8">
+    <Pagina>
       <Encabezado
         titulo="Auditoría"
         descripcion="Cada cambio de estado o de precio queda aquí con usuario y hora. El registro solo crece: la base rechaza modificarlo o borrarlo."
@@ -58,31 +58,31 @@ export function Auditoria() {
       )}
 
       {eventos.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-linea">
+          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-linea text-xs text-texto-suave">
-                <th scope="col" className="py-2.5 pr-4 font-semibold">Hora</th>
-                <th scope="col" className="py-2.5 pr-4 font-semibold">Usuario</th>
-                <th scope="col" className="py-2.5 pr-4 font-semibold">Acción</th>
-                <th scope="col" className="py-2.5 pr-4 font-semibold">Sobre</th>
-                <th scope="col" className="py-2.5 font-semibold">Cambio</th>
+              <tr className="border-b border-linea bg-superficie text-xs text-texto-suave">
+                <th scope="col" className="px-5 py-3 font-semibold">Hora</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Usuario</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Acción</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Sobre</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Cambio</th>
               </tr>
             </thead>
             <tbody>
               {eventos.map((evento) => (
-                <tr key={evento.id} className="border-b border-linea align-top">
-                  <td className="py-3 pr-4 font-mono text-xs whitespace-nowrap text-texto-suave">{fechaHora(evento.ocurridoEn)}</td>
-                  <td className="py-3 pr-4 font-semibold">{evento.usuario}</td>
-                  <td className="py-3 pr-4">{ACCIONES[evento.accion] ?? evento.accion}</td>
-                  <td className="py-3 pr-4 font-mono text-[13px]">{evento.entidadId}</td>
-                  <td className="py-3 text-texto-suave">{cambio(evento)}</td>
+                <tr key={evento.id} className="border-b border-linea align-top transition-colors duration-150 last:border-b-0 hover:bg-superficie/50">
+                  <td className="px-5 py-3.5 font-mono text-xs whitespace-nowrap text-texto-suave">{fechaHora(evento.ocurridoEn)}</td>
+                  <td className="px-4 py-3.5 font-semibold">{evento.usuario}</td>
+                  <td className="px-4 py-3.5">{ACCIONES[evento.accion] ?? evento.accion}</td>
+                  <td className="px-4 py-3.5 font-mono text-[13px]">{evento.entidadId}</td>
+                  <td className="px-4 py-3.5 text-texto-suave">{cambio(evento)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-    </div>
+    </Pagina>
   );
 }

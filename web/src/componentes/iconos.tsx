@@ -27,6 +27,14 @@ import { UserIcon } from '@phosphor-icons/react/dist/csr/User';
 import { WarningIcon } from '@phosphor-icons/react/dist/csr/Warning';
 import { XIcon } from '@phosphor-icons/react/dist/csr/X';
 import { XCircleIcon } from '@phosphor-icons/react/dist/csr/XCircle';
+import { ArrowUUpLeftIcon } from '@phosphor-icons/react/dist/csr/ArrowUUpLeft';
+import { ChatCircleTextIcon } from '@phosphor-icons/react/dist/csr/ChatCircleText';
+import { ListIcon } from '@phosphor-icons/react/dist/csr/List';
+import { MoonIcon } from '@phosphor-icons/react/dist/csr/Moon';
+import { PackageIcon } from '@phosphor-icons/react/dist/csr/Package';
+import { SidebarSimpleIcon } from '@phosphor-icons/react/dist/csr/SidebarSimple';
+import { StorefrontIcon } from '@phosphor-icons/react/dist/csr/Storefront';
+import { SunIcon } from '@phosphor-icons/react/dist/csr/Sun';
 
 // Iconos de Phosphor (licencia MIT). Todos pasan por aquí para que compartan tamaño y grosor,
 // y son decorativos: el texto de al lado dice lo mismo.
@@ -65,3 +73,11 @@ export const IconoEnviar = crear(PaperPlaneTiltIcon);
 export const IconoGanada = crear(TrophyIcon);
 export const IconoPerdida = crear(XCircleIcon);
 export const IconoEditar = crear(PencilSimpleIcon);
+export const IconoMenu = crear(ListIcon);
+export const IconoBarraLateral = crear(SidebarSimpleIcon);
+export const IconoSol = crear(SunIcon);
+export const IconoLuna = crear(MoonIcon);
+export const IconoTienda = crear(StorefrontIcon);
+export const IconoPaquete = crear(PackageIcon);
+export const IconoMensaje = crear(ChatCircleTextIcon);
+export const IconoDeshacer = crear(ArrowUUpLeftIcon);

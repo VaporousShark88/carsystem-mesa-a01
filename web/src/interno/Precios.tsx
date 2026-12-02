@@ -1,104 +1,239 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
-import type { Referencia, Rol } from '@shared/tipos';
-import { buscarReferencias, cambiarPrecio, ErrorDeApi, mensajeDe } from '../api';
+import { Fragment, useState, type FormEvent } from 'react';
+import type { ReferenciaInterna, Rol } from '@shared/tipos';
+import { cambiarPrecio, catalogoInterno, ErrorDeApi, mensajeDe } from '../api';
 import { IconoEditar } from '../componentes/iconos';
 import { pesos } from '../formato';
-import { Aviso, botonPrincipal, botonSecundario, claseCampoInterno, Encabezado } from './piezas';
+import { Aviso, botonIcono, botonPrincipal, botonSecundario, Cifra, claseCampoInterno, Encabezado, Etiqueta, Pagina } from './piezas';
 
-/**
- * Lista de precios. El botón de editar está a la vista de asesor y gerencia a propósito:
- * quien rechaza al asesor es la API, y aquí se ve su respuesta (control 2).
- */
-export function Precios({ rol }: { rol: Rol }) {
-  const catalogo = useQuery({ queryKey: ['catalogo'], queryFn: () => buscarReferencias() });
-  const [enEdicion, setEnEdicion] = useState<string | null>(null);
+const porcentaje = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
+const TOPE_MEDIDOR = 50;
 
+const margenDe = (precio: number, costo: number): number => Math.round(((precio - costo) / precio) * 1000) / 10;
+
+/** Medidor de margen: la barra es el margen actual y la marca vertical, el mínimo permitido. */
+function Margen({ margenPct, minimoPct }: { margenPct: number; minimoPct: number }) {
+  const holgado = margenPct >= minimoPct + 5;
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 p-5 pb-16 lg:p-8">
-      <Encabezado
-        titulo="Precios"
-        descripcion={
-          rol === 'gerencia'
-            ? 'Solo gerencia cambia precios. Cada cambio queda en el registro de auditoría y ninguno puede bajar del margen mínimo.'
-            : 'Puedes consultar los precios. Cambiarlos es una operación de gerencia: si lo intentas, la API la rechaza.'
-        }
-      />
-
-      {catalogo.isPending && <p className="text-sm text-texto-suave">Cargando precios…</p>}
-      {catalogo.isError && <Aviso>{mensajeDe(catalogo.error)}</Aviso>}
-
-      <ul className="m-0 flex list-none flex-col p-0">
-        {(catalogo.data ?? []).map((referencia) => (
-          <li key={referencia.sku} className="border-b border-linea py-3.5 first:border-t">
-            {enEdicion === referencia.sku ? (
-              <Edicion referencia={referencia} alTerminar={() => setEnEdicion(null)} />
-            ) : (
-              <div className="flex items-center gap-4">
-                <span className="w-16 shrink-0 font-mono text-[13px] text-texto-suave">{referencia.sku}</span>
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[15px] font-semibold">{referencia.producto}</span>
-                  <span className="text-xs text-texto-suave">
-                    {referencia.marca} · {referencia.existencias} en bodega
-                  </span>
-                </div>
-                <span className="text-lg font-bold tracking-[-0.02em] tabular-nums">{pesos(referencia.precioCop)}</span>
-                <button
-                  type="button"
-                  onClick={() => setEnEdicion(referencia.sku)}
-                  aria-label={`Cambiar el precio de ${referencia.producto}`}
-                  className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-texto-suave transition-[background-color,color,scale] duration-150 hover:bg-elevada hover:text-texto active:scale-95"
-                >
-                  <IconoEditar size={16} />
-                </button>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
+    <div className="flex items-center gap-3">
+      <div
+        role="img"
+        aria-label={`Margen de ${porcentaje.format(margenPct)} %; el mínimo es ${minimoPct} %`}
+        className="relative h-1.5 w-24 rounded-full bg-superficie"
+      >
+        <div
+          className={`h-full rounded-full ${holgado ? 'bg-disponible' : 'bg-atencion-texto'}`}
+          style={{ width: `${Math.min(100, (Math.max(0, margenPct) / TOPE_MEDIDOR) * 100)}%` }}
+        />
+        <span
+          aria-hidden="true"
+          className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-texto"
+          style={{ left: `${(minimoPct / TOPE_MEDIDOR) * 100}%` }}
+        />
+      </div>
+      <span className="w-14 text-right text-sm font-semibold tabular-nums">{porcentaje.format(margenPct)} %</span>
     </div>
   );
 }
 
-function Edicion({ referencia, alTerminar }: { referencia: Referencia; alTerminar: () => void }) {
+function Bodega({ referencia }: { referencia: ReferenciaInterna }) {
+  const bajo = referencia.existencias <= referencia.stockMinimo;
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-7 text-right text-sm font-semibold tabular-nums">{referencia.existencias}</span>
+      {bajo ? <Etiqueta tono="atencion">Mínimo {referencia.stockMinimo}</Etiqueta> : <span className="text-xs text-texto-suave">mín. {referencia.stockMinimo}</span>}
+    </div>
+  );
+}
+
+/**
+ * Lista de precios. El botón de editar está a la vista de asesor y gerencia a propósito:
+ * quien rechaza al asesor es la API, y aquí se ve su respuesta (control 2).
+ * Costo, piso y margen solo llegan de la API cuando quien consulta es gerencia.
+ */
+export function Precios({ rol }: { rol: Rol }) {
+  const catalogo = useQuery({ queryKey: ['catalogo-interno'], queryFn: catalogoInterno });
+  const [enEdicion, setEnEdicion] = useState<string | null>(null);
+
+  const referencias = catalogo.data?.referencias ?? [];
+  const minimoPct = catalogo.data?.margenMinimoPct;
+  const esGerencia = minimoPct !== undefined;
+  const columnas = esGerencia ? 8 : 5;
+
+  const unidades = referencias.reduce((suma, r) => suma + r.existencias, 0);
+  const bajoMinimo = referencias.filter((r) => r.existencias <= r.stockMinimo).length;
+  const conMargen = referencias.filter((r) => r.margenPct !== undefined);
+  const masAjustada = conMargen.reduce<ReferenciaInterna | null>(
+    (menor, r) => (menor === null || (r.margenPct ?? 0) < (menor.margenPct ?? 0) ? r : menor),
+    null,
+  );
+  const margenPromedio = conMargen.length > 0 ? conMargen.reduce((suma, r) => suma + (r.margenPct ?? 0), 0) / conMargen.length : null;
+
+  return (
+    <Pagina>
+      <Encabezado
+        titulo="Precios"
+        descripcion={
+          rol === 'gerencia'
+            ? 'Solo gerencia cambia precios. Cada cambio queda en auditoría y ninguno puede bajar del margen mínimo.'
+            : 'Puedes consultar los precios. Cambiarlos es una operación de gerencia: si lo intentas, la API la rechaza.'
+        }
+      />
+
+      {catalogo.isError && <Aviso>{mensajeDe(catalogo.error)}</Aviso>}
+      {catalogo.isPending && <p className="text-sm text-texto-suave">Cargando precios…</p>}
+
+      {catalogo.isSuccess && (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Cifra etiqueta="Referencias" valor={referencias.length} nota="en seis categorías" />
+            <Cifra etiqueta="Unidades en bodega" valor={unidades} nota="conteo físico" />
+            <Cifra etiqueta="En el mínimo o por debajo" valor={bajoMinimo} nota="para reordenar" />
+            {esGerencia && margenPromedio !== null ? (
+              <Cifra
+                etiqueta="Margen promedio"
+                valor={`${porcentaje.format(margenPromedio)} %`}
+                nota={masAjustada ? `el más ajustado: ${masAjustada.sku}, ${porcentaje.format(masAjustada.margenPct ?? 0)} %` : undefined}
+              />
+            ) : (
+              <Cifra etiqueta="Margen" valor="—" nota="solo lo ve gerencia" />
+            )}
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-linea">
+            <table className="w-full min-w-[760px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-linea bg-superficie text-xs text-texto-suave">
+                  <th scope="col" className="px-5 py-3 font-semibold">Referencia</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Categoría</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Bodega</th>
+                  {esGerencia && (
+                    <>
+                      <th scope="col" className="px-4 py-3 text-right font-semibold">Costo</th>
+                      <th scope="col" className="px-4 py-3 text-right font-semibold">Piso</th>
+                      <th scope="col" className="px-4 py-3 font-semibold">Margen</th>
+                    </>
+                  )}
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">Precio de lista</th>
+                  <th scope="col" className="w-14 px-3 py-3">
+                    <span className="sr-only">Acciones</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {referencias.map((referencia) => (
+                  <Fragment key={referencia.sku}>
+                    <tr className="border-b border-linea transition-colors duration-150 last:border-b-0 hover:bg-superficie/50">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3.5">
+                          <span className="w-14 shrink-0 font-mono text-[13px] text-texto-suave">{referencia.sku}</span>
+                          <div className="flex min-w-0 flex-col">
+                            <span className="truncate text-sm font-semibold">{referencia.producto}</span>
+                            <span className="text-xs text-texto-suave">{referencia.marca}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 text-sm text-texto-suave">{referencia.categoria}</td>
+                      <td className="px-4 py-3.5">
+                        <Bodega referencia={referencia} />
+                      </td>
+                      {esGerencia && (
+                        <>
+                          <td className="px-4 py-3.5 text-right text-sm text-texto-suave tabular-nums">{pesos(referencia.costoCop ?? 0)}</td>
+                          <td className="px-4 py-3.5 text-right text-sm text-texto-suave tabular-nums">{pesos(referencia.precioMinimoCop ?? 0)}</td>
+                          <td className="px-4 py-3.5">
+                            <Margen margenPct={referencia.margenPct ?? 0} minimoPct={minimoPct} />
+                          </td>
+                        </>
+                      )}
+                      <td className="px-4 py-3.5 text-right text-[15px] font-bold tracking-[-0.01em] tabular-nums">{pesos(referencia.precioCop)}</td>
+                      <td className="px-3 py-3.5">
+                        <button
+                          type="button"
+                          onClick={() => setEnEdicion(enEdicion === referencia.sku ? null : referencia.sku)}
+                          aria-label={`Cambiar el precio de ${referencia.producto}`}
+                          aria-expanded={enEdicion === referencia.sku}
+                          className={botonIcono}
+                        >
+                          <IconoEditar size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                    {enEdicion === referencia.sku && (
+                      <tr className="border-b border-linea bg-superficie/60 last:border-b-0">
+                        <td colSpan={columnas} className="px-5 py-4">
+                          <Edicion referencia={referencia} minimoPct={minimoPct} alTerminar={() => setEnEdicion(null)} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {esGerencia && (
+            <p className="text-[13px] text-texto-suave">
+              La marca vertical del medidor es el margen mínimo ({minimoPct} %). El piso es el precio más bajo que lo conserva.
+            </p>
+          )}
+        </>
+      )}
+    </Pagina>
+  );
+}
+
+function Edicion({ referencia, minimoPct, alTerminar }: { referencia: ReferenciaInterna; minimoPct: number | undefined; alTerminar: () => void }) {
   const cliente = useQueryClient();
   const [valor, setValor] = useState(String(referencia.precioCop));
+  const nuevo = Number(valor.replace(/\D/g, ''));
   const cambio = useMutation({
     mutationFn: (precio: number) => cambiarPrecio(referencia.sku, precio),
     onSuccess: async () => {
-      await cliente.invalidateQueries({ queryKey: ['catalogo'] });
+      await Promise.all([
+        cliente.invalidateQueries({ queryKey: ['catalogo-interno'] }),
+        cliente.invalidateQueries({ queryKey: ['auditoria'] }),
+      ]);
       alTerminar();
     },
   });
   const errorCampo = cambio.error instanceof ErrorDeApi ? cambio.error.campos.precioCop : undefined;
+  // Vista previa del margen para gerencia. La regla que cuenta la aplica la API al guardar.
+  const margenNuevo = referencia.costoCop !== undefined && nuevo > 0 ? margenDe(nuevo, referencia.costoCop) : null;
 
   function guardar(evento: FormEvent) {
     evento.preventDefault();
-    cambio.mutate(Number(valor.replace(/\D/g, '')));
+    cambio.mutate(nuevo);
   }
 
   return (
     <form onSubmit={guardar} className="aparecer flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-semibold">
-          <span>
-            Nuevo precio de {referencia.producto} <span className="font-mono text-xs font-normal text-texto-suave">{referencia.sku}</span>
-          </span>
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          Nuevo precio de lista
           <input
             value={valor}
             onChange={(e) => setValor(e.target.value)}
             inputMode="numeric"
             autoFocus
             aria-invalid={Boolean(errorCampo)}
-            className={`${claseCampoInterno} max-w-[220px] tabular-nums`}
+            className={`${claseCampoInterno} w-[200px] tabular-nums`}
           />
         </label>
-        <button type="submit" disabled={cambio.isPending} className={botonPrincipal}>
-          {cambio.isPending ? 'Guardando…' : 'Guardar precio'}
-        </button>
-        <button type="button" onClick={alTerminar} className={botonSecundario}>
-          Cancelar
-        </button>
+        {margenNuevo !== null && minimoPct !== undefined && (
+          <div className="flex flex-col gap-1.5 pb-2.5">
+            <span className="text-xs font-semibold text-texto-suave">Margen con ese precio</span>
+            <Margen margenPct={margenNuevo} minimoPct={minimoPct} />
+          </div>
+        )}
+        <div className="ml-auto flex gap-2">
+          <button type="button" onClick={alTerminar} className={botonSecundario}>
+            Cancelar
+          </button>
+          <button type="submit" disabled={cambio.isPending || nuevo === referencia.precioCop} className={botonPrincipal}>
+            {cambio.isPending ? 'Guardando…' : 'Guardar precio'}
+          </button>
+        </div>
       </div>
       {cambio.isError && (
         <Aviso>

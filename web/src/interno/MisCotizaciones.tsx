@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'wouter';
 import { mensajeDe, misCotizaciones } from '../api';
 import { fechaVigencia, haceCuanto, pesos } from '../formato';
-import { Aviso, botonPrincipal, Encabezado, EtiquetaEstado, Vacio } from './piezas';
+import { Aviso, botonPrincipal, Encabezado, EtiquetaEstado, Pagina, Vacio } from './piezas';
 
 /** El cliente con cuenta ve sus cotizaciones: las que se hicieron con el correo de su usuario. */
 export function MisCotizaciones() {
@@ -10,7 +10,7 @@ export function MisCotizaciones() {
   const cotizaciones = consulta.data ?? [];
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 p-5 pb-16 lg:p-8">
+    <Pagina>
       <Encabezado titulo="Mis cotizaciones" descripcion="Las cotizaciones hechas con el correo de tu cuenta, de la más reciente a la más antigua.">
         <Link href="/" className={botonPrincipal}>
           Cotizar otro repuesto
@@ -27,7 +27,7 @@ export function MisCotizaciones() {
 
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {cotizaciones.map((cotizacion) => (
-          <li key={cotizacion.codigo} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-superficie p-5">
+          <li key={cotizacion.codigo} className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-linea p-5 transition-colors duration-150 hover:bg-superficie/50">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <EtiquetaEstado estado={cotizacion.estado} />
@@ -52,6 +52,6 @@ export function MisCotizaciones() {
           </li>
         ))}
       </ul>
-    </div>
+    </Pagina>
   );
 }

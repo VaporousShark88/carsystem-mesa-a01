@@ -194,6 +194,22 @@ export interface DetalleBandeja extends SolicitudBandeja {
   historial: EventoAuditoria[];
 }
 
+/** Una referencia vista desde adentro. Costo, piso y margen solo llegan si quien consulta es gerencia. */
+export interface ReferenciaInterna {
+  sku: string;
+  producto: string;
+  categoria: Categoria;
+  marca: string;
+  existencias: number;
+  stockMinimo: number;
+  reposicionDias: number;
+  precioCop: number;
+  costoCop?: number;
+  /** Precio más bajo que conserva el margen mínimo. */
+  precioMinimoCop?: number;
+  margenPct?: number;
+}
+
 export interface RespuestaSalud {
   ok: true;
   referencias: number;

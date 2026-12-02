@@ -11,7 +11,7 @@ import { crearServicioCotizaciones } from './dominio/cotizaciones.js';
 import { crearTarifas } from './dominio/tarifas.js';
 import { ErrorHttp, manejarErrores } from './errores.js';
 import { rutasCotizaciones } from './rutas/cotizaciones.js';
-import { rutasBandeja, rutasCliente, rutasGerencia, rutasSesion } from './rutas/interno.js';
+import { rutasBandeja, rutasCatalogoInterno, rutasCliente, rutasGerencia, rutasSesion } from './rutas/interno.js';
 import { rutasReferencias } from './rutas/referencias.js';
 import { crearServicioSesiones } from './seguridad/sesiones.js';
 import { crearAuditoria } from './servicios/auditoria.js';
@@ -77,6 +77,7 @@ export function crearApp(db: BaseDatos, config: Config, opciones: OpcionesApp = 
   app.use('/api/bandeja', rutasBandeja(bandeja));
   app.use('/api/gerencia', rutasGerencia(db, tarifas, auditoria));
   app.use('/api/mis-cotizaciones', rutasCliente(db, cotizaciones));
+  app.use('/api/interno/catalogo', rutasCatalogoInterno(db, tarifas));
 
   // Cualquier otra ruta de la API responde con un error claro, no con la interfaz.
   app.use('/api', (_req, res) => {

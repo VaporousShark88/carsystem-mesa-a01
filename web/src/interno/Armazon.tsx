@@ -1,18 +1,24 @@
-import { lazy, Suspense } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, Redirect, Route, Switch, useLocation } from 'wouter';
 import type { Rol } from '@shared/tipos';
-import { salir } from '../api';
+import { listarBandeja, salir } from '../api';
 import {
   IconoBandeja,
-  IconoEnlace,
+  IconoBarraLateral,
   IconoHistorial,
+  IconoLuna,
+  IconoMenu,
   IconoPrecio,
   IconoRecibo,
   IconoSalir,
+  IconoSol,
+  IconoTienda,
   type ComponenteIcono,
 } from '../componentes/iconos';
-import { useTemaOscuro } from '../paginas/Ingreso';
+import { useMenuColapsado, useTema } from '../preferencias';
 import { INICIO_POR_ROL, NOMBRE_ROL, useGuardarSesion, useSesion } from '../sesion';
+import { botonIcono, iniciales } from './piezas';
 
 const Bandeja = lazy(() => import('./Bandeja').then((m) => ({ default: m.Bandeja })));
 const Precios = lazy(() => import('./Precios').then((m) => ({ default: m.Precios })));
@@ -22,35 +28,69 @@ const MisCotizaciones = lazy(() => import('./MisCotizaciones').then((m) => ({ de
 interface Seccion {
   ruta: string;
   etiqueta: string;
+  grupo: string;
   Icono: ComponenteIcono;
   roles: Rol[];
 }
 
 // El menú cambia con el rol. Es solo comodidad: quien decide qué puede hacer cada rol es la API.
 const SECCIONES: Seccion[] = [
-  { ruta: '/app/bandeja', etiqueta: 'Bandeja', Icono: IconoBandeja, roles: ['asesor', 'gerencia'] },
-  { ruta: '/app/precios', etiqueta: 'Precios', Icono: IconoPrecio, roles: ['asesor', 'gerencia'] },
-  { ruta: '/app/auditoria', etiqueta: 'Auditoría', Icono: IconoHistorial, roles: ['gerencia'] },
-  { ruta: '/app/mis-cotizaciones', etiqueta: 'Mis cotizaciones', Icono: IconoRecibo, roles: ['cliente'] },
+  { ruta: '/app/bandeja', etiqueta: 'Bandeja', grupo: 'Operación', Icono: IconoBandeja, roles: ['asesor', 'gerencia'] },
+  { ruta: '/app/precios', etiqueta: 'Precios', grupo: 'Operación', Icono: IconoPrecio, roles: ['asesor', 'gerencia'] },
+  { ruta: '/app/auditoria', etiqueta: 'Auditoría', grupo: 'Control', Icono: IconoHistorial, roles: ['gerencia'] },
+  { ruta: '/app/mis-cotizaciones', etiqueta: 'Mis cotizaciones', grupo: 'Mi cuenta', Icono: IconoRecibo, roles: ['cliente'] },
 ];
 
-/** Armazón de la aplicación interna: menú lateral por rol y el contenido de cada sección. */
+const esActiva = (ubicacion: string, ruta: string): boolean => ubicacion === ruta || ubicacion.startsWith(`${ruta}/`);
+
+/**
+ * Armazón de la aplicación interna. El menú descansa sobre el lienzo y el contenido vive en un
+ * panel aparte. El menú se colapsa a una franja de iconos (botón o Ctrl+B) y la elección se recuerda.
+ */
 export function Armazon() {
-  useTemaOscuro();
   const [ubicacion, navegar] = useLocation();
   const sesion = useSesion();
   const guardarSesion = useGuardarSesion();
+  const [tema, alternarTema] = useTema();
+  const [colapsado, alternarMenu] = useMenuColapsado();
+  const [abiertoEnMovil, setAbiertoEnMovil] = useState(false);
+
+  const usuario = sesion.data;
+  const esEquipo = usuario?.rol === 'asesor' || usuario?.rol === 'gerencia';
+
+  // Mismo dato que usa la bandeja: el contador del menú no hace una consulta aparte.
+  const abiertas = useQuery({
+    queryKey: ['bandeja', 'abiertas'],
+    queryFn: () => listarBandeja('abiertas'),
+    refetchInterval: 15_000,
+    enabled: esEquipo,
+  });
+  const pendientes = (abiertas.data ?? []).filter((s) => s.estado === 'pendiente_asesor').length;
+
+  useEffect(() => {
+    function alTeclear(evento: KeyboardEvent) {
+      if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === 'b') {
+        evento.preventDefault();
+        alternarMenu();
+      }
+    }
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [alternarMenu]);
+
+  useEffect(() => setAbiertoEnMovil(false), [ubicacion]);
 
   if (sesion.isPending) {
-    return <div className="flex min-h-dvh items-center justify-center bg-fondo text-sm text-texto-suave">Cargando…</div>;
+    return <div className="flex min-h-dvh items-center justify-center bg-lienzo text-sm text-texto-suave">Cargando…</div>;
   }
-  const usuario = sesion.data;
   if (!usuario) return <Redirect to="/ingresar" />;
 
   const secciones = SECCIONES.filter((s) => s.roles.includes(usuario.rol));
   const inicio = INICIO_POR_ROL[usuario.rol];
-  const permitida = secciones.some((s) => ubicacion === s.ruta || ubicacion.startsWith(`${s.ruta}/`));
-  if (!permitida) return <Redirect to={inicio} />;
+  const actual = secciones.find((s) => esActiva(ubicacion, s.ruta));
+  if (!actual) return <Redirect to={inicio} />;
+
+  const grupos = [...new Set(secciones.map((s) => s.grupo))];
 
   async function cerrarSesion() {
     await salir().catch(() => undefined);
@@ -58,78 +98,147 @@ export function Armazon() {
     navegar('/ingresar');
   }
 
-  return (
-    <div className="min-h-dvh bg-fondo text-texto lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="sticky top-0 z-20 flex flex-col gap-1 border-b border-linea bg-superficie px-3 py-2 lg:h-dvh lg:gap-6 lg:border-r lg:border-b-0 lg:px-3 lg:py-5">
-        <div className="hidden items-center gap-2 px-3 text-[15px] font-semibold tracking-[-0.01em] lg:flex">
-          <span aria-hidden="true" className="size-2 rounded-full bg-senal" />
-          Carsystem CONNECT
-        </div>
+  // En pantallas angostas el menú es un cajón y siempre se muestra completo.
+  const angosto = colapsado && !abiertoEnMovil;
+  const claseTexto = `truncate transition-opacity duration-150 ${angosto ? 'lg:hidden' : ''}`;
+  const claseEnlace = (activa: boolean) =>
+    `group relative flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-150 ${
+      angosto ? 'lg:justify-center lg:px-0' : ''
+    } ${activa ? 'bg-panel text-texto shadow-ficha' : 'text-texto-suave hover:bg-panel/60 hover:text-texto'}`;
 
-        <nav aria-label="Secciones" className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
-          {secciones.map(({ ruta, etiqueta, Icono }) => {
-            const activa = ubicacion === ruta || ubicacion.startsWith(`${ruta}/`);
-            return (
-              <Link
-                key={ruta}
-                href={ruta}
-                aria-current={activa ? 'page' : undefined}
-                className={`flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm font-semibold transition-colors duration-150 ${
-                  activa ? 'bg-elevada text-texto' : 'text-texto-suave hover:bg-elevada/60 hover:text-texto'
-                }`}
-              >
-                <Icono size={18} weight={activa ? 'fill' : 'bold'} className={activa ? 'text-senal' : ''} />
-                {etiqueta}
-              </Link>
-            );
-          })}
+  return (
+    <div className="flex min-h-dvh bg-lienzo text-texto">
+      {abiertoEnMovil && (
+        <button
+          type="button"
+          aria-label="Cerrar el menú"
+          onClick={() => setAbiertoEnMovil(false)}
+          className="fixed inset-0 z-30 cursor-default bg-[rgb(11_11_15/0.36)] lg:hidden"
+        />
+      )}
+
+      <aside
+        aria-label="Menú principal"
+        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] shrink-0 flex-col gap-6 bg-lienzo px-3 py-4 transition-[translate,width] duration-300 ease-salida lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 ${
+          abiertoEnMovil ? 'translate-x-0 shadow-flotante' : '-translate-x-full'
+        } ${angosto ? 'lg:w-[68px]' : 'lg:w-[248px]'}`}
+      >
+        <div className={`flex h-10 items-center gap-2 ${angosto ? 'lg:justify-center' : 'justify-between pl-3'}`}>
+          <Link href={inicio} className={`flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] ${angosto ? 'lg:hidden' : ''}`}>
+            <span aria-hidden="true" className="size-2 rounded-full bg-senal" />
+            Carsystem CONNECT
+          </Link>
           <button
             type="button"
-            onClick={cerrarSesion}
-            className="ml-auto flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-texto-suave transition-colors duration-150 hover:bg-elevada/60 hover:text-texto lg:hidden"
+            onClick={alternarMenu}
+            aria-label={colapsado ? 'Expandir el menú' : 'Colapsar el menú'}
+            aria-pressed={colapsado}
+            title={`${colapsado ? 'Expandir' : 'Colapsar'} el menú (Ctrl+B)`}
+            className={`${botonIcono} hidden hover:bg-panel lg:inline-flex`}
           >
-            <IconoSalir size={18} />
-            Salir
+            <IconoBarraLateral size={18} />
           </button>
+        </div>
+
+        <nav className="flex flex-1 flex-col gap-5 overflow-y-auto">
+          {grupos.map((grupo) => (
+            <div key={grupo} className="flex flex-col gap-1">
+              <p className={`px-3 pb-1 text-[11px] font-semibold tracking-[0.06em] text-texto-suave uppercase ${angosto ? 'lg:hidden' : ''}`}>
+                {grupo}
+              </p>
+              {secciones
+                .filter((s) => s.grupo === grupo)
+                .map(({ ruta, etiqueta, Icono }) => {
+                  const activa = esActiva(ubicacion, ruta);
+                  const contador = ruta === '/app/bandeja' && pendientes > 0 ? pendientes : null;
+                  return (
+                    <Link
+                      key={ruta}
+                      href={ruta}
+                      aria-current={activa ? 'page' : undefined}
+                      title={angosto ? etiqueta : undefined}
+                      className={claseEnlace(activa)}
+                    >
+                      <Icono size={18} weight={activa ? 'fill' : 'bold'} className={`shrink-0 ${activa ? 'text-senal' : ''}`} />
+                      <span className={`flex-1 ${claseTexto}`}>{etiqueta}</span>
+                      {contador !== null && (
+                        <span
+                          aria-label={`${contador} esperan respuesta`}
+                          className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-senal px-1.5 text-[11px] font-bold text-white tabular-nums ${
+                            angosto ? 'lg:absolute lg:top-0.5 lg:right-1.5' : ''
+                          }`}
+                        >
+                          {contador}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+            </div>
+          ))}
         </nav>
 
-        <div className="mt-auto hidden flex-col gap-1 lg:flex">
-          <a
-            href="/"
-            className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-semibold text-texto-suave transition-colors duration-150 hover:bg-elevada/60 hover:text-texto"
-          >
-            <IconoEnlace size={18} />
-            Ver el catálogo público
+        <div className="flex flex-col gap-1">
+          <a href="/" title={angosto ? 'Catálogo público' : undefined} className={claseEnlace(false)}>
+            <IconoTienda size={18} className="shrink-0" />
+            <span className={claseTexto}>Catálogo público</span>
           </a>
-          <div className="mt-2 flex items-center justify-between gap-2 border-t border-linea px-3 pt-4">
-            <div className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-semibold">{usuario.nombre}</span>
+          <button
+            type="button"
+            onClick={alternarTema}
+            title={angosto ? (tema === 'claro' ? 'Tema oscuro' : 'Tema claro') : undefined}
+            className={`${claseEnlace(false)} w-full cursor-pointer`}
+          >
+            {tema === 'claro' ? <IconoLuna size={18} className="shrink-0" /> : <IconoSol size={18} className="shrink-0" />}
+            <span className={claseTexto}>{tema === 'claro' ? 'Tema oscuro' : 'Tema claro'}</span>
+          </button>
+
+          <div className={`mt-2 flex items-center gap-3 rounded-xl bg-panel p-2 shadow-ficha ${angosto ? 'lg:flex-col lg:gap-1 lg:p-1.5' : ''}`}>
+            <span
+              aria-hidden="true"
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-texto text-xs font-bold text-fondo"
+            >
+              {iniciales(usuario.nombre)}
+            </span>
+            <div className={`flex min-w-0 flex-1 flex-col ${angosto ? 'lg:hidden' : ''}`}>
+              <span className="truncate text-[13px] leading-tight font-semibold">{usuario.nombre}</span>
               <span className="text-xs text-texto-suave">{NOMBRE_ROL[usuario.rol]}</span>
             </div>
-            <button
-              type="button"
-              onClick={cerrarSesion}
-              aria-label="Cerrar sesión"
-              title="Cerrar sesión"
-              className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-texto-suave transition-[background-color,color,scale] duration-150 hover:bg-elevada hover:text-texto active:scale-95"
-            >
+            <button type="button" onClick={cerrarSesion} aria-label="Cerrar sesión" title="Cerrar sesión" className={botonIcono}>
               <IconoSalir size={18} />
             </button>
           </div>
         </div>
       </aside>
 
-      <main className="min-w-0">
-        <Suspense fallback={<div className="p-8 text-sm text-texto-suave">Cargando…</div>}>
-          <Switch>
-            <Route path="/app/bandeja/:codigo?" component={Bandeja} />
-            <Route path="/app/precios">{() => <Precios rol={usuario.rol} />}</Route>
-            <Route path="/app/auditoria" component={Auditoria} />
-            <Route path="/app/mis-cotizaciones" component={MisCotizaciones} />
-            <Route>{() => <Redirect to={inicio} />}</Route>
-          </Switch>
-        </Suspense>
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col lg:p-2 lg:pl-0">
+        <div className="flex min-h-dvh flex-1 flex-col bg-panel lg:h-[calc(100dvh-16px)] lg:min-h-0 lg:rounded-2xl lg:shadow-panel">
+          <div className="flex h-13 shrink-0 items-center gap-2 border-b border-linea px-4 lg:px-5">
+            <button type="button" onClick={() => setAbiertoEnMovil(true)} aria-label="Abrir el menú" className={`${botonIcono} -ml-1.5 lg:hidden`}>
+              <IconoMenu size={20} />
+            </button>
+            <p className="flex items-center gap-2 text-sm">
+              <span className="text-texto-suave">{actual.grupo}</span>
+              <span aria-hidden="true" className="text-linea-fuerte">
+                /
+              </span>
+              <span className="font-semibold">{actual.etiqueta}</span>
+            </p>
+          </div>
+
+          <main className="min-h-0 flex-1 lg:overflow-y-auto">
+            <Suspense fallback={<div className="p-8 text-sm text-texto-suave">Cargando…</div>}>
+              <Switch>
+                <Route path="/app/bandeja/:codigo?" component={Bandeja} />
+                <Route path="/app/precios">{() => <Precios rol={usuario.rol} />}</Route>
+                <Route path="/app/auditoria" component={Auditoria} />
+                <Route path="/app/mis-cotizaciones" component={MisCotizaciones} />
+                <Route>{() => <Redirect to={inicio} />}</Route>
+              </Switch>
+            </Suspense>
+          </main>
+        </div>
+      </div>
     </div>
   );
 }

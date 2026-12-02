@@ -140,3 +140,52 @@ export function rutasCliente(db: BaseDatos, cotizaciones: ServicioCotizaciones):
 
   return router;
 }
+
+/** Catálogo para el equipo. Asesor y gerencia ven existencias y mínimos; solo gerencia ve costo y margen. */
+export function rutasCatalogoInterno(db: BaseDatos, tarifas: Tarifas): Router {
+  const router = Router();
+  router.use(exigirRol('asesor', 'gerencia'));
+  const listar = db.prepare(`
+    SELECT r.sku, r.producto, r.categoria, r.marca, r.precio_cop, i.existencias, i.stock_minimo,
+           i.tiempo_reposicion_dias, i.costo_promedio_cop
+    FROM referencias r JOIN inventario i ON i.sku = r.sku
+    ORDER BY r.categoria, r.sku
+  `);
+
+  router.get('/', (req, res) => {
+    const esGerencia = req.usuario!.rol === 'gerencia';
+    const margenMinimoPct = tarifas.margenMinimoPct();
+    const referencias = (
+      listar.all() as {
+        sku: string;
+        producto: string;
+        categoria: string;
+        marca: string;
+        precio_cop: number;
+        existencias: number;
+        stock_minimo: number;
+        tiempo_reposicion_dias: number;
+        costo_promedio_cop: number;
+      }[]
+    ).map((fila) => ({
+      sku: fila.sku,
+      producto: fila.producto,
+      categoria: fila.categoria,
+      marca: fila.marca,
+      existencias: fila.existencias,
+      stockMinimo: fila.stock_minimo,
+      reposicionDias: fila.tiempo_reposicion_dias,
+      precioCop: fila.precio_cop,
+      ...(esGerencia
+        ? {
+            costoCop: fila.costo_promedio_cop,
+            precioMinimoCop: tarifas.precioMinimo(fila.costo_promedio_cop),
+            margenPct: Math.round(((fila.precio_cop - fila.costo_promedio_cop) / fila.precio_cop) * 1000) / 10,
+          }
+        : {}),
+    }));
+    res.json({ referencias, ...(esGerencia ? { margenMinimoPct } : {}) });
+  });
+
+  return router;
+}
