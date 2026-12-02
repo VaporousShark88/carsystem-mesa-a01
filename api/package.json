@@ -7,12 +7,14 @@
   "scripts": {
     "dev": "tsx watch src/servidor.ts",
     "build": "tsup",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
     "csv-parse": "^7.0.3",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
     "zod": "^4.6.7"
   },
@@ -20,8 +22,11 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.7",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

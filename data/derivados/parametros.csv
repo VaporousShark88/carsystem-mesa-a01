@@ -1,0 +1,3 @@
+clave,valor,descripcion
+margen_minimo_pct,20,Margen bruto mínimo sobre el precio de venta. Ninguna regla ni oferta puede bajar de aquí.
+vigencia_cotizacion_horas,48,Horas de vigencia de una cotización desde que se responde.

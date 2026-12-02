@@ -32,7 +32,19 @@ El script instala las dependencias, compila, crea la base SQLite, carga los CSV 
 npm install
 npm run dev        # API en :3000 e interfaz con recarga en :5173
 npm run typecheck
+npm test           # pruebas de la API: reglas de precio, búsqueda, cotización y validación
 ```
+
+## Reglas de precio
+
+Las reglas viven en la API y en la base, no en la pantalla. Se cargan desde `data/derivados/`:
+
+| Archivo | Qué define |
+|---|---|
+| `reglas_precio.csv` | Descuento por segmento (taller 5 %, particular 0 %) y oferta de inauguración (8 %, del 1 al 12 de diciembre de 2026). |
+| `parametros.csv` | Margen mínimo (20 %) y vigencia de la cotización (48 horas). |
+
+Ninguna regla ni oferta baja del margen mínimo: si la suma de descuentos lo rompería, la API recorta el descuento. Los cinco casos de precio están en `api/test/precios.test.ts`.
 
 ## Variables de entorno
 
