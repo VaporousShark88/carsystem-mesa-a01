@@ -9,17 +9,20 @@
   },
   "workspaces": [
     "api",
-    "web"
+    "web",
+    "funcion"
   ],
   "scripts": {
     "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w api\" \"npm run dev -w web\"",
     "build": "npm run build -w web && npm run build -w api",
     "start": "node api/dist/servidor.js",
-    "typecheck": "npm run typecheck -w api && npm run typecheck -w web",
+    "typecheck": "npm run typecheck -w api && npm run typecheck -w web && npm run typecheck -w funcion",
     "test": "npm run test -w api --if-present",
     "auditar": "node e2e/auditoria.mjs",
     "make:generar": "node make/generar.mjs",
-    "make:muestras": "node make/muestras.mjs"
+    "make:muestras": "node make/muestras.mjs",
+    "build:nube": "npm run build -w web && npm run build -w funcion",
+    "desplegar": "npm run build:nube && npx -y firebase-tools@15.37.0 deploy --only functions:carsystem-connect,hosting"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

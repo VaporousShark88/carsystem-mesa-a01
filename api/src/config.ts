@@ -2,8 +2,9 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 // Raíz del repositorio. Este archivo vive en api/src (desarrollo) y se empaqueta en api/dist
-// (producción): en ambos casos la raíz queda dos niveles arriba.
-export const RAIZ = path.resolve(import.meta.dirname, '../..');
+// (producción): en ambos casos la raíz queda dos niveles arriba. La función de la nube vive en
+// otra carpeta y por eso indica la suya en CARSYSTEM_RAIZ.
+export const RAIZ = process.env.CARSYSTEM_RAIZ ?? path.resolve(import.meta.dirname, '../..');
 
 // Las claves viven solo en .env, fuera del repositorio (control 4).
 const rutaEnv = path.join(RAIZ, '.env');
@@ -43,6 +44,8 @@ export const config = {
     clave: texto('MAKE_WEBHOOK_CLAVE'),
   },
   seguimientoMinutos: entero('SEGUIMIENTO_MINUTOS', 2),
+  /** Cuántos servidores intermedios hay delante de la API; de ahí sale la IP real para los límites. */
+  proxies: entero('PROXIES_CONFIANZA', 1),
   correoPruebas: texto('CORREO_PRUEBAS'),
 } as const;
 

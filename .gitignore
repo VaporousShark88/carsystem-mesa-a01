@@ -32,3 +32,7 @@ Thumbs.db
 
 # Escenarios de Make con los identificadores de la cuenta
 make/local/
+
+# La función se empaqueta antes de desplegar
+funcion/lib/
+funcion/data/

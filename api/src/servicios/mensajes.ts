@@ -80,7 +80,12 @@ export function camposParaMake(mensaje: MensajeNuevo, urlApp: string): Record<st
   };
 }
 
-export function crearServicioMensajes(db: BaseDatos, config: Config, reloj: () => Date) {
+export function crearServicioMensajes(
+  db: BaseDatos,
+  config: Config,
+  reloj: () => Date,
+  enSegundoPlano: (tarea: Promise<unknown>) => void = (tarea) => void tarea,
+) {
   const insertar = db.prepare(`
     INSERT INTO mensajes (cotizacion_id, tipo, destinatario, asunto, cuerpo, estado, creado_en)
     VALUES (@cotizacionId, @tipo, @destinatario, @asunto, @cuerpo, @estado, @creadoEn)
@@ -135,7 +140,7 @@ export function crearServicioMensajes(db: BaseDatos, config: Config, reloj: () =
         creadoEn: reloj().toISOString(),
       });
       const id = Number(lastInsertRowid);
-      if (url) void entregar(id, url, mensaje);
+      if (url) enSegundoPlano(entregar(id, url, mensaje));
       return id;
     },
   };

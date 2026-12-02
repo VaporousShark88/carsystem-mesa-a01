@@ -109,7 +109,10 @@ async function enviar(url, cuerpo, nombre) {
   }
   const respuesta = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(process.env.MAKE_WEBHOOK_CLAVE ? { 'x-make-apikey': process.env.MAKE_WEBHOOK_CLAVE } : {}),
+    },
     body: JSON.stringify(cuerpo),
     signal: AbortSignal.timeout(15000),
   });
