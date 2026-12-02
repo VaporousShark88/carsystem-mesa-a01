@@ -44,6 +44,8 @@ export const config = {
     clave: texto('MAKE_WEBHOOK_CLAVE'),
   },
   seguimientoMinutos: entero('SEGUIMIENTO_MINUTOS', 2),
+  /** Clave con la que la tarea programada de la nube despierta al motor de seguimiento. */
+  tareasClave: texto('TAREAS_CLAVE'),
   /** Cuántos servidores intermedios hay delante de la API; de ahí sale la IP real para los límites. */
   proxies: entero('PROXIES_CONFIANZA', 1),
   correoPruebas: texto('CORREO_PRUEBAS'),

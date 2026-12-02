@@ -4,12 +4,17 @@ import { Inicio } from './paginas/Inicio';
 
 // El catálogo público carga de inmediato; el ingreso y la aplicación interna, solo si se visitan.
 const ZonaPrivada = lazy(() => import('./ZonaPrivada').then((m) => ({ default: m.ZonaPrivada })));
+// Las páginas a las que se llega desde un correo.
+const Cotizacion = lazy(() => import('./paginas/Cotizacion').then((m) => ({ default: m.Cotizacion })));
+const Baja = lazy(() => import('./paginas/Baja').then((m) => ({ default: m.Baja })));
 
 export function App() {
   return (
     <Suspense fallback={null}>
       <Switch>
         <Route path="/" component={Inicio} />
+        <Route path="/cotizacion/:codigo" component={Cotizacion} />
+        <Route path="/baja/:token" component={Baja} />
         <Route component={ZonaPrivada} />
       </Switch>
     </Suspense>

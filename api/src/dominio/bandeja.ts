@@ -7,6 +7,7 @@ import type {
   RamaCotizacion,
   ReglaAplicada,
   Segmento,
+  SeguimientoEnviado,
   SolicitudBandeja,
   Urgencia,
   UsuarioSesion,
@@ -44,6 +45,7 @@ interface Fila {
   vehiculo_anio: number | null;
   mensaje: string | null;
   autoriza_seguimiento: number;
+  baja_en: string | null;
   urgencia: Urgencia | null;
   urgencia_motivo: string | null;
   borrador: string | null;
@@ -64,7 +66,7 @@ interface Fila {
 const COLUMNAS = `
   c.id, c.codigo, c.creada_en, c.rama, c.estado, c.nombre, c.correo, c.tipo_cliente, c.canal, c.campana,
   c.sku, r.producto, c.cantidad, i.existencias, i.costo_promedio_cop, i.tiempo_reposicion_dias,
-  c.vehiculo_marca, c.vehiculo_linea, c.vehiculo_anio, c.mensaje, c.autoriza_seguimiento,
+  c.vehiculo_marca, c.vehiculo_linea, c.vehiculo_anio, c.mensaje, c.autoriza_seguimiento, c.baja_en,
   c.urgencia, c.urgencia_motivo, c.borrador, c.ia_origen, c.ia_version, c.respuesta_asesor,
   c.precio_lista_cop, c.precio_unitario_cop, c.total_cop, c.descuento_pct, c.reglas_aplicadas,
   c.vigente_hasta, c.respondida_en, c.cerrada_en, c.motivo_perdida
@@ -141,6 +143,9 @@ export function crearServicioBandeja(
     SET estado = @estado, motivo_perdida = @motivo, cerrada_en = @cerradaEn, cerrada_por = @usuarioId
     WHERE id = @id AND estado IN ('pendiente_asesor', 'respondida')
   `);
+  const seguimientosDe = db.prepare(`
+    SELECT tipo, version, enviado_en AS enviadoEn FROM seguimientos WHERE cotizacion_id = ? ORDER BY id
+  `);
   const descontar = db.prepare(`
     UPDATE inventario SET existencias = existencias - @cantidad
     WHERE sku = @sku AND existencias >= @cantidad
@@ -161,6 +166,8 @@ export function crearServicioBandeja(
       vehiculo: vehiculoDe(fila),
       mensaje: fila.mensaje,
       autorizaSeguimiento: fila.autoriza_seguimiento === 1,
+      deBaja: fila.baja_en !== null,
+      seguimientos: seguimientosDe.all(fila.id) as SeguimientoEnviado[],
       urgenciaMotivo: fila.urgencia_motivo,
       borrador: fila.borrador?.replaceAll('{nombre}', fila.nombre) ?? null,
       iaOrigen: fila.ia_origen,

@@ -57,11 +57,31 @@ export const esquemaSolicitud = z.object({
     .regex(/^[A-Z0-9]{2,6}-[A-Z0-9]{3,12}$/)
     .optional()
     .catch(undefined),
+  // Cotización de la que viene la persona cuando llega desde su encuesta (?desde=CS-…).
+  origen: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^CS-[A-Z2-9]{6}$/)
+    .optional()
+    .catch(undefined),
 });
 export type Solicitud = z.infer<typeof esquemaSolicitud>;
 export type SolicitudEntrada = z.input<typeof esquemaSolicitud>;
 
 export const esquemaCodigoCotizacion = z.string().regex(/^CS-[A-Z2-9]{6}$/);
+
+export const esquemaTokenBaja = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
+
+export const esquemaEncuesta = z.object({
+  calificacion: z
+    .number('Elige una calificación de 1 a 5.')
+    .int('Elige una calificación de 1 a 5.')
+    .min(1, 'Elige una calificación de 1 a 5.')
+    .max(5, 'Elige una calificación de 1 a 5.'),
+  comentario: z.string().trim().max(500, 'El comentario no puede pasar de 500 caracteres.').optional(),
+});
+export type RespuestaEncuesta = z.infer<typeof esquemaEncuesta>;
 
 export const esquemaIngreso = z.object({
   usuario: z.string('Escribe tu usuario.').trim().toLowerCase().min(1, 'Escribe tu usuario.').max(30),

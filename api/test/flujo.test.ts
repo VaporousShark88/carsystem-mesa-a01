@@ -20,6 +20,7 @@ const config: Config = {
   gemini: { clave: null, modelo: null },
   make: { cotizacion: null, seguimiento: null, alertas: null, clave: null },
   seguimientoMinutos: 2,
+  tareasClave: null,
   proxies: 1,
   correoPruebas: 'equipo@example.com',
 };
@@ -181,9 +182,9 @@ describe('Validación y Ley 1581', () => {
   it('la base también la rechaza aunque no pase por la API', () => {
     const insertar = db.prepare(`
       INSERT INTO cotizaciones (codigo, creada_en, nombre, correo, tipo_cliente, canal, sku, cantidad,
-                                acepta_tratamiento, rama, estado, precio_lista_cop)
+                                acepta_tratamiento, rama, estado, precio_lista_cop, baja_token)
       VALUES ('CS-ABCDEF', '2026-12-05T20:00:00.000Z', 'Sin permiso', 'a@b.co', 'Taller', 'WhatsApp', 'FR-101', 1,
-              0, 'asesor', 'pendiente_asesor', 128000)
+              0, 'asesor', 'pendiente_asesor', 128000, 'AAAAAAAAAAAAAAAAAAAAAA')
     `);
     expect(() => insertar.run()).toThrow(/CHECK constraint failed/);
   });

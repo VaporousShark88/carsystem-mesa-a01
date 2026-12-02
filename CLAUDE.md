@@ -30,7 +30,7 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 
 | Carpeta | Qué hay |
 |---|---|
-| `api/src/dominio/` | Reglas de negocio: `precios.ts`, `tarifas.ts`, `cotizaciones.ts`, `bandeja.ts`, `tablero.ts` |
+| `api/src/dominio/` | Reglas de negocio: `precios.ts`, `tarifas.ts`, `cotizaciones.ts`, `bandeja.ts`, `seguimiento.ts`, `tablero.ts` |
 | `api/src/servicios/` | `ia.ts` (Gemini con respaldo por reglas), `mensajes.ts` (contrato con Make), `auditoria.ts` |
 | `api/src/seguridad/` | Contraseñas con scrypt, sesiones en la cookie `__session`, verificación de rol |
 | `api/src/db/` | `esquema.ts`, `carga.ts` (CSV), `conexion.ts` (`VERSION_ESQUEMA`) |
@@ -38,7 +38,7 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 | `web/src/` | React 19, Tailwind 4, wouter, TanStack Query, Phosphor, MUI X Charts. Tokens en `estilos.css` |
 | `make/` | Plantillas de correo y escenarios importables de Make |
 | `funcion/` | La API empaquetada como función de Firebase y el guardado de la base |
-| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 44 escenas |
+| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 56 escenas |
 
 Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Inter para todo y IBM Plex Mono solo para códigos y SKU.
 
@@ -50,7 +50,7 @@ Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranj
 - **Las claves** están en el secreto `CARSYSTEM_ENV` (formato `.env`). `npm run secreto:subir` lo actualiza desde el `.env` local y `npm run env:traer` reconstruye el `.env` en otro equipo. Después de subir el secreto hay que desplegar para que la función lo tome.
 - **Desplegar:** `npm run desplegar`.
 - **Cuidado:** si cambia `VERSION_ESQUEMA`, la base de producción se crea de nuevo desde los CSV. No cambiar tablas después de la entrega.
-- **La función no tiene reloj propio:** cuando nadie la usa, se apaga. El motor de seguimiento necesita una tarea programada que la despierte cada minuto.
+- **La función no tiene reloj propio:** cuando nadie la usa, se apaga. La tarea programada `carsystemReloj` (mismo grupo de funciones) llama cada minuto a `POST /api/tareas/reloj` con la clave `TAREAS_CLAVE`; sin esa clave en el secreto, el seguimiento no corre en la nube. En local el servidor lleva su propio reloj (cada 15 segundos).
 
 ## Make
 
@@ -63,16 +63,17 @@ Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranj
 
 Búsqueda por vehículo o texto, solicitud con autorización de datos, respuesta automática con precio y vigencia, rama del asesor con urgencia y borrador de Gemini, cierre con motivo y descuento de existencias, auditoría, cambio de precios solo para gerencia, tablero con los indicadores frente a línea base y meta, correos por Make y publicación.
 
+Motor de seguimiento (`api/src/dominio/seguimiento.ts`): recordatorio con prueba A/B (A insiste en la vigencia, B en la disponibilidad; se alternan), oferta tras perder por precio (parámetro `oferta_recuperacion_pct`, nunca bajo el margen mínimo) y encuesta con fecha de recompra y referencias sugeridas. Solo con autorización separada, máximo dos mensajes y enlace de baja; las mismas reglas están como disparadores en la base. Páginas públicas `/cotizacion/CÓDIGO` (consultar, aceptar la oferta, responder la encuesta) y `/baja/TOKEN`. Los tres indicadores de seguimiento del tablero ya se miden.
+
 ## Lo que falta, en orden
 
-1. **Motor de seguimiento** en la API: recordatorio si el cliente no decide, oferta si se perdió por precio, encuesta con fecha de recompra si compró. Solo con autorización separada (sin marcar por defecto), máximo dos mensajes y enlace de baja en cada uno. Espera de 2 minutos para el jurado (`SEGUIMIENTO_MINUTOS`). A/B del recordatorio con dos versiones medidas. Llena los tres indicadores del tablero que hoy dicen «Sin datos todavía». En la nube necesita la tarea programada.
-2. **Página para consultar una cotización por código** (`/cotizacion/CÓDIGO`): el botón de los correos ya apunta ahí. Y la página de baja.
-3. **Contenidos:** base de conocimiento con 12 preguntas o más en la base de datos; instrucciones de Gemini versionadas con ocho casos; precisión medida sobre las 10 PQR del expediente; tres ataques de manipulación resistidos, contra el modelo real.
-4. **Marketing:** código de campaña capturado desde el enlace (`?c=WA-CMP01`), incluida la campaña de lanzamiento; panel con ROAS y embudo; costo máximo por venta; escenario con 20 % menos de inversión; que la API dispare la alerta de ROAS (el escenario de Make ya existe).
-5. **E-Commerce:** puntaje RFM de la cartera (CSV), regla por segmento visible solo para gerencia, punto de reorden.
-6. **Nube:** comprobar si el límite de solicitudes cuenta por persona (`PROXIES_CONFIANZA`; la función anota al arrancar cuántos servidores trae `X-Forwarded-For`), alerta de presupuesto y borrar las cotizaciones de prueba de producción antes de entregar.
-7. **Documentos:** `docs/despliegue.md` con la evidencia de los ocho controles (el 7 pide borrar y restaurar la base, con el procedimiento también en el README), `docs/negocio.md` (dos páginas, con recomendación por disciplina), tabla de aportes, nota de uso de IA con tres ejemplos reales, `integrantes.txt` con los integrantes y las URL, y el README final con las instrucciones de prueba para el jurado: qué hacer, con qué usuario y qué debe pasar, incluida la rama sin existencias (pedir más unidades de las que hay).
-8. **Prototipo y piezas:** exportar del artefacto la guía de estilo, tres pantallas y las piezas del lanzamiento.
+1. **Publicar el seguimiento:** agregar `TAREAS_CLAVE` al `.env`, `npm run secreto:subir` y `npm run desplegar`. Como `VERSION_ESQUEMA` subió a 5, la base de producción se crea de nuevo.
+2. **Contenidos:** base de conocimiento con 12 preguntas o más en la base de datos; instrucciones de Gemini versionadas con ocho casos; precisión medida sobre las 10 PQR del expediente; tres ataques de manipulación resistidos, contra el modelo real.
+3. **Marketing:** código de campaña capturado desde el enlace (`?c=WA-CMP01`), incluida la campaña de lanzamiento; panel con ROAS y embudo; costo máximo por venta; escenario con 20 % menos de inversión; que la API dispare la alerta de ROAS (el escenario de Make ya existe).
+4. **E-Commerce:** puntaje RFM de la cartera (CSV), regla por segmento visible solo para gerencia, punto de reorden.
+5. **Nube:** comprobar si el límite de solicitudes cuenta por persona (`PROXIES_CONFIANZA`; la función anota al arrancar cuántos servidores trae `X-Forwarded-For`), alerta de presupuesto y borrar las cotizaciones de prueba de producción antes de entregar.
+6. **Documentos:** `docs/despliegue.md` con la evidencia de los ocho controles (el 7 pide borrar y restaurar la base, con el procedimiento también en el README), `docs/negocio.md` (dos páginas, con recomendación por disciplina), tabla de aportes, nota de uso de IA con tres ejemplos reales, `integrantes.txt` con los integrantes y las URL, y el README final con las instrucciones de prueba para el jurado: qué hacer, con qué usuario y qué debe pasar, incluida la rama sin existencias (pedir más unidades de las que hay).
+7. **Prototipo y piezas:** exportar del artefacto la guía de estilo, tres pantallas y las piezas del lanzamiento.
 
 Los ocho controles que el jurado sortea: acceso autenticado, permisos por rol, validación de entradas, protección de secretos, uso exclusivo de datos del caso, trazabilidad, respaldo y restauración, límites de la IA.
 

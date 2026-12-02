@@ -25,6 +25,17 @@ function campanaDelEnlace(): string | null {
   return codigo && /^[A-Z0-9]{2,6}-[A-Z0-9]{3,12}$/.test(codigo) ? codigo : null;
 }
 
+/** Quien llega desde su encuesta trae la referencia sugerida (?ref=) y su cotización de origen (?desde=). */
+function llegadaDesdeEncuesta(): { referencia: string; origen: string | null } {
+  const parametros = new URLSearchParams(window.location.search);
+  const referencia = parametros.get('ref')?.trim().toUpperCase() ?? '';
+  const origen = parametros.get('desde')?.trim().toUpperCase() ?? '';
+  return {
+    referencia: /^[A-Z]{2}-\d{3}$/.test(referencia) ? referencia : '',
+    origen: /^CS-[A-Z2-9]{6}$/.test(origen) ? origen : null,
+  };
+}
+
 function tituloResultados(vehiculo: Vehiculo, texto: string, total: number): string {
   const cuenta = total === 1 ? '1 repuesto' : `${total} repuestos`;
   if (vehiculo.marca) {
@@ -41,10 +52,11 @@ const MODOS: { modo: Modo; etiqueta: string; Icono: typeof IconoVehiculo }[] = [
 
 export function Inicio() {
   const [marcas, setMarcas] = useState<MarcaVehiculo[]>([]);
-  const [modo, setModo] = useState<Modo>('vehiculo');
+  const llegada = useMemo(llegadaDesdeEncuesta, []);
+  const [modo, setModo] = useState<Modo>(llegada.referencia ? 'texto' : 'vehiculo');
   const [vehiculo, setVehiculo] = useState<Vehiculo>({});
-  const [texto, setTexto] = useState('');
-  const [textoBuscado, setTextoBuscado] = useState('');
+  const [texto, setTexto] = useState(llegada.referencia);
+  const [textoBuscado, setTextoBuscado] = useState(llegada.referencia);
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [intento, setIntento] = useState(0);
   const [enCotizacion, setEnCotizacion] = useState<Referencia | null>(null);
@@ -270,6 +282,7 @@ export function Inicio() {
             referencia={enCotizacion}
             vehiculo={vehiculo}
             campana={campana}
+            origen={llegada.origen}
             onCerrar={cerrarCotizacion}
           />
         </Suspense>

@@ -5,6 +5,8 @@ import type { BaseDatos } from '../db/conexion.js';
 
 interface Evento {
   usuario: UsuarioSesion | null;
+  /** Quién actuó cuando no hay sesión: «cliente» (por su enlace) o, por defecto, «sistema». */
+  actor?: string;
   accion: string;
   entidad: string;
   entidadId: string;
@@ -53,7 +55,7 @@ export function crearAuditoria(db: BaseDatos, reloj: () => Date) {
       insertar.run({
         ocurridoEn: reloj().toISOString(),
         usuarioId: evento.usuario?.id ?? null,
-        usuario: evento.usuario?.usuario ?? 'sistema',
+        usuario: evento.usuario?.usuario ?? evento.actor ?? 'sistema',
         accion: evento.accion,
         entidad: evento.entidad,
         entidadId: evento.entidadId,

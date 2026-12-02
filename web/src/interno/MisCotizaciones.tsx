@@ -31,7 +31,12 @@ export function MisCotizaciones() {
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <EtiquetaEstado estado={cotizacion.estado} />
-                <span className="font-mono text-xs text-texto-suave">{cotizacion.codigo}</span>
+                <Link
+                  href={`/cotizacion/${cotizacion.codigo}`}
+                  className="-my-3 inline-flex min-h-6 items-center py-3 font-mono text-xs font-medium underline underline-offset-2 hover:text-texto-suave pointer-coarse:min-h-11"
+                >
+                  {cotizacion.codigo}
+                </Link>
                 <span className="text-xs text-texto-suave">· {haceCuanto(cotizacion.creadaEn)}</span>
               </div>
               <p className="text-base leading-snug font-semibold tracking-[-0.01em]">

@@ -5,3 +5,12 @@ meta_tiempo_respuesta_horas,0.25,Meta de la mediana de tiempo de respuesta en ho
 meta_automaticas_pct,70,Meta de cotizaciones respondidas automáticamente. La línea base es 0 %.
 meta_cierre_pct,45.8,Meta de tasa de cierre: igual o mayor que la línea base.
 meta_roas,1,Meta de ROAS de la pauta: recuperar al menos lo invertido.
+oferta_recuperacion_pct,5,Descuento adicional de la oferta a una cotización perdida por precio. Nunca baja del margen mínimo.
+meta_recuperadas_pct,10,Meta del equipo: cotizaciones sin decisión que se ganan después del recordatorio. El expediente no lo medía.
+meta_venta_cruzada_pct,10,Meta del equipo: compras que suman una segunda referencia después de la encuesta. El expediente no lo medía.
+recompra_meses_frenos,12,Supuesto del equipo: meses hasta el próximo cambio sugerido de una referencia de frenos.
+recompra_meses_motor,6,Supuesto del equipo: meses hasta el próximo cambio sugerido de una referencia de motor.
+recompra_meses_suspension,24,Supuesto del equipo: meses hasta el próximo cambio sugerido de una referencia de suspensión.
+recompra_meses_electrico,24,Supuesto del equipo: meses hasta el próximo cambio sugerido de una referencia eléctrica.
+recompra_meses_refrigeracion,24,Supuesto del equipo: meses hasta el próximo cambio sugerido de una referencia de refrigeración.
+recompra_meses_filtros,6,Supuesto del equipo: meses hasta el próximo cambio sugerido de un filtro.

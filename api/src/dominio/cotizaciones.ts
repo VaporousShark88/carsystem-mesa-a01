@@ -1,6 +1,6 @@
-import { randomInt } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import type { Solicitud } from '@shared/esquemas';
-import type { CotizacionPublica, EstadoCotizacion, RamaCotizacion, ReglaAplicada, Segmento } from '@shared/tipos';
+import type { CotizacionPublica, EncuestaPublica, EstadoCotizacion, RamaCotizacion, ReglaAplicada, Segmento } from '@shared/tipos';
 import type { Config } from '../config.js';
 import type { BaseDatos } from '../db/conexion.js';
 import { ErrorHttp } from '../errores.js';
@@ -37,14 +37,30 @@ interface FilaCotizacion {
   vigente_hasta: string | null;
   segundos_respuesta: number | null;
   nota: string | null;
+  oferta_unitario: number | null;
+  oferta_total: number | null;
+  oferta_vigente_hasta: string | null;
+  oferta_aceptada_como: string | null;
+  encuesta_enviada: number;
+  encuesta_calificacion: number | null;
+  encuesta_recompra: string | null;
 }
 
 // Sin 0, 1, I ni O: el código se dicta por teléfono sin confusiones.
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-function nuevoCodigo(): string {
+export function nuevoCodigo(): string {
   let sufijo = '';
   for (let i = 0; i < 6; i += 1) sufijo += ALFABETO[randomInt(ALFABETO.length)];
   return `CS-${sufijo}`;
+}
+
+/** El enlace de baja de cada cotización: 22 caracteres que no se pueden adivinar. */
+export const nuevoTokenBaja = (): string => randomBytes(16).toString('base64url');
+
+const mesLargo = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric', timeZone: 'America/Bogota' });
+/** «2027-06-05» → «junio de 2027». */
+export function mesDeRecompra(fecha: string): string {
+  return mesLargo.format(new Date(`${fecha}T12:00:00-05:00`));
 }
 
 const pesos = new Intl.NumberFormat('es-CO');
@@ -54,7 +70,7 @@ const fechaLarga = new Intl.DateTimeFormat('es-CO', {
   timeZone: 'America/Bogota',
 });
 
-function aPublica(fila: FilaCotizacion): CotizacionPublica {
+function aPublica(fila: FilaCotizacion, sugeridas: EncuestaPublica['sugeridas']): CotizacionPublica {
   const conPrecio = fila.precio_unitario_cop !== null && fila.total_cop !== null && fila.vigente_hasta !== null;
   return {
     codigo: fila.codigo,
@@ -78,6 +94,22 @@ function aPublica(fila: FilaCotizacion): CotizacionPublica {
       : null,
     segundosRespuesta: fila.segundos_respuesta,
     nota: fila.nota,
+    oferta:
+      fila.oferta_unitario !== null && fila.oferta_total !== null && fila.oferta_vigente_hasta !== null
+        ? {
+            unitario: fila.oferta_unitario,
+            total: fila.oferta_total,
+            vigenteHasta: fila.oferta_vigente_hasta,
+            aceptadaComo: fila.oferta_aceptada_como,
+          }
+        : null,
+    encuesta: fila.encuesta_enviada
+      ? {
+          calificacion: fila.encuesta_calificacion,
+          fechaRecompra: fila.encuesta_recompra ? mesDeRecompra(fila.encuesta_recompra) : null,
+          sugeridas,
+        }
+      : null,
   };
 }
 
@@ -100,21 +132,40 @@ export function crearServicioCotizaciones(
       codigo, creada_en, nombre, correo, tipo_cliente, canal, campana, sku, cantidad,
       vehiculo_marca, vehiculo_linea, vehiculo_anio, mensaje, acepta_tratamiento, autoriza_seguimiento,
       rama, estado, precio_lista_cop, precio_unitario_cop, total_cop, descuento_pct, reglas_aplicadas,
-      vigente_hasta, respondida_en, segundos_respuesta
+      vigente_hasta, respondida_en, segundos_respuesta, baja_token, origen_codigo, origen_tipo
     ) VALUES (
       @codigo, @creadaEn, @nombre, @correo, @tipoCliente, @canal, @campana, @sku, @cantidad,
       @vehiculoMarca, @vehiculoLinea, @vehiculoAnio, @mensaje, @aceptaTratamiento, @autorizaSeguimiento,
       @rama, @estado, @precioLista, @precioUnitario, @total, @descuentoPct, @reglasAplicadas,
-      @vigenteHasta, @respondidaEn, @segundosRespuesta
+      @vigenteHasta, @respondidaEn, @segundosRespuesta, @bajaToken, @origenCodigo, @origenTipo
     )
   `);
   const porCodigo = db.prepare(`
     SELECT c.id, c.codigo, c.creada_en, c.nombre, c.tipo_cliente, c.sku, r.producto, c.cantidad, c.rama,
            c.estado, c.precio_lista_cop, c.precio_unitario_cop, c.total_cop, c.descuento_pct,
            c.reglas_aplicadas, c.vigente_hasta, c.segundos_respuesta,
-           (SELECT nota FROM compatibilidades k WHERE k.sku = c.sku AND k.tipo = 'universal' LIMIT 1) AS nota
+           (SELECT nota FROM compatibilidades k WHERE k.sku = c.sku AND k.tipo = 'universal' LIMIT 1) AS nota,
+           o.precio_unitario_cop AS oferta_unitario, o.total_cop AS oferta_total, o.vigente_hasta AS oferta_vigente_hasta,
+           (SELECT d.codigo FROM cotizaciones d WHERE d.origen_codigo = c.codigo AND d.origen_tipo = 'oferta') AS oferta_aceptada_como,
+           (e.id IS NOT NULL) AS encuesta_enviada, e.calificacion AS encuesta_calificacion, e.fecha_recompra AS encuesta_recompra
     FROM cotizaciones c JOIN referencias r ON r.sku = c.sku
+    LEFT JOIN seguimientos o ON o.cotizacion_id = c.id AND o.tipo = 'oferta'
+    LEFT JOIN seguimientos e ON e.cotizacion_id = c.id AND e.tipo = 'encuesta'
     WHERE c.codigo = ?
+  `);
+  // Venta cruzada: referencias con existencias que sirven al mismo vehículo que la que compró.
+  const sugeridasPara = db.prepare(`
+    SELECT DISTINCT r.sku, r.producto, r.precio_cop AS precioCop
+    FROM compatibilidades a
+    JOIN compatibilidades b ON b.marca = a.marca AND b.linea = a.linea AND b.sku <> a.sku
+    JOIN referencias r ON r.sku = b.sku
+    JOIN inventario i ON i.sku = r.sku
+    WHERE a.sku = ? AND a.tipo = 'modelo' AND i.existencias > 0
+    ORDER BY r.sku LIMIT 3
+  `);
+  const origenValido = db.prepare(`
+    SELECT 1 FROM cotizaciones c JOIN seguimientos s ON s.cotizacion_id = c.id AND s.tipo = 'encuesta'
+    WHERE c.codigo = ? AND c.sku <> ?
   `);
 
   const codigosPorCorreo = db.prepare(
@@ -130,7 +181,8 @@ export function crearServicioCotizaciones(
 
   function obtener(codigo: string): CotizacionPublica | null {
     const fila = porCodigo.get(codigo) as FilaCotizacion | undefined;
-    return fila ? aPublica(fila) : null;
+    if (!fila) return null;
+    return aPublica(fila, fila.encuesta_enviada ? (sugeridasPara.all(fila.sku) as EncuestaPublica['sugeridas']) : []);
   }
 
   /**
@@ -142,6 +194,9 @@ export function crearServicioCotizaciones(
     if (!referencia) {
       throw new ErrorHttp(404, 'referencia_no_encontrada', 'Esa referencia no existe en el catálogo.');
     }
+
+    // Solo cuenta como venta cruzada si viene de una encuesta real y pide otra referencia.
+    const origen = solicitud.origen && origenValido.get(solicitud.origen, referencia.sku) ? solicitud.origen : null;
 
     const ahora = reloj();
     const hayExistencias = referencia.existencias >= solicitud.cantidad;
@@ -186,6 +241,9 @@ export function crearServicioCotizaciones(
           vigenteHasta: precio?.vigenteHasta.toISOString() ?? null,
           respondidaEn: precio ? new Date(ahora.getTime() + segundos * 1000).toISOString() : null,
           segundosRespuesta: precio ? segundos : null,
+          bajaToken: nuevoTokenBaja(),
+          origenCodigo: origen,
+          origenTipo: origen ? 'encuesta' : null,
         });
         return { id: Number(lastInsertRowid), codigo };
       }

@@ -1,8 +1,9 @@
-import type { Cierre, SolicitudEntrada } from '@shared/esquemas';
+import type { Cierre, RespuestaEncuesta, SolicitudEntrada } from '@shared/esquemas';
 import type {
   CotizacionPublica,
   DetalleBandeja,
   ErrorApi,
+  EstadoBaja,
   EventoAuditoria,
   MarcaVehiculo,
   Referencia,
@@ -87,6 +88,29 @@ export async function obtenerVehiculos(): Promise<MarcaVehiculo[]> {
 
 export async function crearCotizacion(solicitud: SolicitudEntrada): Promise<CotizacionPublica> {
   return (await pedir<{ cotizacion: CotizacionPublica }>('/cotizaciones', conJson('POST', solicitud))).cotizacion;
+}
+
+// ---------- Lo que llega por correo: consultar la cotización, la oferta, la encuesta y la baja ----------
+
+export async function obtenerCotizacion(codigo: string, signal?: AbortSignal): Promise<CotizacionPublica> {
+  return (await pedir<{ cotizacion: CotizacionPublica }>(`/cotizaciones/${encodeURIComponent(codigo)}`, { signal })).cotizacion;
+}
+
+/** Devuelve la cotización nueva, con el precio de la oferta. */
+export async function aceptarOferta(codigo: string): Promise<CotizacionPublica> {
+  return (await pedir<{ cotizacion: CotizacionPublica }>(`/cotizaciones/${codigo}/oferta`, { method: 'POST' })).cotizacion;
+}
+
+export async function responderEncuesta(codigo: string, respuesta: RespuestaEncuesta): Promise<CotizacionPublica> {
+  return (await pedir<{ cotizacion: CotizacionPublica }>(`/cotizaciones/${codigo}/encuesta`, conJson('POST', respuesta))).cotizacion;
+}
+
+export async function consultarBaja(token: string): Promise<EstadoBaja> {
+  return (await pedir<{ baja: EstadoBaja }>(`/bajas/${encodeURIComponent(token)}`)).baja;
+}
+
+export async function confirmarBaja(token: string): Promise<EstadoBaja> {
+  return (await pedir<{ baja: EstadoBaja }>(`/bajas/${encodeURIComponent(token)}`, { method: 'POST' })).baja;
 }
 
 // ---------- Sesión ----------

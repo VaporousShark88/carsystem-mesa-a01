@@ -9,6 +9,11 @@ const ACCIONES: Record<string, string> = {
   cerrar_ganada: 'Cerró como ganada',
   cerrar_perdida: 'Cerró como perdida',
   cambiar_precio: 'Cambió el precio',
+  seguimiento_recordatorio: 'Envió el recordatorio',
+  seguimiento_oferta: 'Envió la oferta por precio',
+  seguimiento_encuesta: 'Envió la encuesta',
+  baja_seguimiento: 'Se dio de baja del seguimiento',
+  aceptar_oferta: 'Aceptó la oferta',
 };
 
 const ESTADOS: Record<string, string> = {
@@ -33,6 +38,9 @@ function cambio(evento: EventoAuditoria): string {
     partes.push(`bodega ${antes.existencias} → ${despues.existencias}`);
   }
   if (typeof despues.motivo === 'string') partes.push(`motivo: ${despues.motivo}`);
+  if (typeof despues.version === 'string') partes.push(`versión ${despues.version}`);
+  if (typeof antes.origen === 'string') partes.push(`desde ${antes.origen}`);
+  if (typeof despues.seguimiento === 'string') partes.push(`seguimiento: ${despues.seguimiento}`);
   if (typeof despues.total === 'number') partes.push(`total ${pesos(despues.total)}`);
   return partes.join(' · ');
 }
