@@ -19,6 +19,8 @@ Carsystem CONNECT ataca esas tres causas: responde en segundos cuando hay existe
 
 ## 2. Recorrido por segmento
 
+El diagrama del recorrido y el del embudo están en [diagramas.md](diagramas.md); la guía de estilo, las plantillas y las tres piezas del lanzamiento, en [prototipo/](prototipo/README.md).
+
 | Paso | Taller (B2B) | Particular (B2C) |
 |---|---|---|
 | Llega | Enlace de la lista de difusión de WhatsApp (`?c=WA-CMP03`) | Enlace de Instagram o búsqueda en Google |

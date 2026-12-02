@@ -73,10 +73,11 @@ Frente de negocio (rama `negocio`):
 
 ## Lo que falta, en orden
 
-1. **Fusionar los PR en orden:** #8 (`seguimiento`), #9 (`negocio`) y #10 (`documentos`). Van uno sobre otro.
-2. **Datos del equipo:** integrantes y disciplinas en `integrantes.txt` y `docs/aportes.md`, y las firmas de `docs/negocio.md`.
-3. **Alerta de presupuesto:** no está creada; la API de presupuestos no está habilitada en el proyecto y el monto lo decide el dueño (consola de facturación → Presupuestos y alertas).
-4. **Adjuntar a la entrega** las imágenes de `docs/prototipo/` (salen del lienzo https://claude.ai/artifact/T94fzkfvxh4fJXQiAsahkc; `node e2e/exportar-piezas.mjs CARPETA_DEL_LIENZO` las vuelve a generar).
+1. **Datos del equipo:** integrantes y disciplinas en `integrantes.txt` y `docs/aportes.md`, y las firmas de `docs/negocio.md`. Es lo único que falta de la rúbrica y solo lo puede dar el equipo.
+2. **Formulario docente:** enlace del repositorio, URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
+3. **Compartir el repositorio con el jurado** si sigue privado.
+
+Hecho el 2 de diciembre: PR #8 a #10 fusionados; alerta de presupuesto de $50.000 COP al mes en `portafolio-sjm` (avisos al 50, 90 y 100 %); arranque desde una copia limpia comprobado con `./iniciar.sh`; diagramas en `docs/diagramas.md`; plantillas y piezas en `docs/prototipo/` (`node e2e/exportar-piezas.mjs CARPETA_DEL_LIENZO` las regenera desde el lienzo https://claude.ai/artifact/T94fzkfvxh4fJXQiAsahkc).
 
 Publicado el 2 de diciembre con el esquema 6 y `TAREAS_CLAVE` en el secreto: `carsystemReloj` corre cada minuto, la función confía en los 2 servidores de `X-Forwarded-For`, la prueba de borrar y restaurar está anotada en `docs/despliegue.md` (control 7) y la base quedó sin cotizaciones de prueba. `MAKE_HOOK_ALERTAS` vacío en el `.env` es normal: solo sirve para generar las plantillas locales de Make.
 
