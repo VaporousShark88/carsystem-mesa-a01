@@ -73,10 +73,12 @@ Frente de negocio (rama `negocio`):
 
 ## Lo que falta, en orden
 
-1. **Publicar:** agregar `TAREAS_CLAVE` al `.env`, `npm run secreto:subir` y `npm run desplegar`. Como `VERSION_ESQUEMA` subió a 6, la base de producción se crea de nuevo.
-2. **Nube:** comprobar si el límite de solicitudes cuenta por persona (`PROXIES_CONFIANZA`; la función anota al arrancar cuántos servidores trae `X-Forwarded-For`), alerta de presupuesto y borrar las cotizaciones de prueba de producción antes de entregar.
-3. **Documentos:** `docs/despliegue.md` con la evidencia de los ocho controles (el 7 pide borrar y restaurar la base, con el procedimiento también en el README), `docs/negocio.md` (dos páginas, con recomendación por disciplina), tabla de aportes, nota de uso de IA con tres ejemplos reales, `integrantes.txt` con los integrantes y las URL, y el README final con las instrucciones de prueba para el jurado: qué hacer, con qué usuario y qué debe pasar, incluida la rama sin existencias (pedir más unidades de las que hay).
-4. **Prototipo y piezas:** exportar del artefacto la guía de estilo, tres pantallas y las piezas del lanzamiento.
+1. **Fusionar los PR en orden:** #8 (`seguimiento`), #9 (`negocio`) y #10 (`documentos`). Van uno sobre otro.
+2. **Datos del equipo:** integrantes y disciplinas en `integrantes.txt` y `docs/aportes.md`, y las firmas de `docs/negocio.md`.
+3. **Alerta de presupuesto:** no está creada; la API de presupuestos no está habilitada en el proyecto y el monto lo decide el dueño (consola de facturación → Presupuestos y alertas).
+4. **Adjuntar a la entrega** las imágenes de `docs/prototipo/` (salen del lienzo https://claude.ai/artifact/T94fzkfvxh4fJXQiAsahkc; `node e2e/exportar-piezas.mjs CARPETA_DEL_LIENZO` las vuelve a generar).
+
+Publicado el 2 de diciembre con el esquema 6 y `TAREAS_CLAVE` en el secreto: `carsystemReloj` corre cada minuto, la función confía en los 2 servidores de `X-Forwarded-For`, la prueba de borrar y restaurar está anotada en `docs/despliegue.md` (control 7) y la base quedó sin cotizaciones de prueba. `MAKE_HOOK_ALERTAS` vacío en el `.env` es normal: solo sirve para generar las plantillas locales de Make.
 
 Los ocho controles que el jurado sortea: acceso autenticado, permisos por rol, validación de entradas, protección de secretos, uso exclusivo de datos del caso, trazabilidad, respaldo y restauración, límites de la IA.
 

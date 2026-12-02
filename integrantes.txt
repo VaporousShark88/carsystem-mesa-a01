@@ -1,0 +1,28 @@
+Carsystem CONNECT
+Bootcamp 2 «Carsystem 360» · nivel alto · mesa A-01 · ESUMER
+
+INTEGRANTES
+(Por completar: nombre completo, documento o código y disciplina de cada integrante.)
+
+1. Sebastián Jiménez ·
+2.
+3.
+4.
+
+DIRECCIONES
+Aplicación publicada:  https://carsystem-connect.web.app
+Repositorio:           https://github.com/VaporousShark88/carsystem-mesa-a01
+Preguntas frecuentes:  https://carsystem-connect.web.app/ayuda
+Ingreso del equipo:    https://carsystem-connect.web.app/ingresar
+
+USUARIOS DE PRUEBA
+Tres usuarios, uno por rol: cliente, asesor y gerencia.
+Las contraseñas se entregan en el formulario docente, no en este archivo ni en el repositorio.
+
+DOCUMENTOS
+README.md               Instrucciones de prueba para el jurado
+docs/despliegue.md      Arquitectura, publicación y evidencia de los ocho controles
+docs/negocio.md         Informe de negocio con la recomendación por disciplina
+docs/aportes.md         Tabla de aportes
+docs/uso-de-ia.md       Nota de uso responsable de la IA, con tres ejemplos
+docs/evidencia/         Evaluación de la IA contra el modelo real
