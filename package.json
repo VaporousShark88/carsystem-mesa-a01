@@ -17,7 +17,9 @@
     "start": "node api/dist/servidor.js",
     "typecheck": "npm run typecheck -w api && npm run typecheck -w web",
     "test": "npm run test -w api --if-present",
-    "auditar": "node e2e/auditoria.mjs"
+    "auditar": "node e2e/auditoria.mjs",
+    "make:generar": "node make/generar.mjs",
+    "make:muestras": "node make/muestras.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

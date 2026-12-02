@@ -1,0 +1,302 @@
+{
+  "name": "Carsystem CONNECT · Alerta de ROAS",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": 0,
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Aviso de la API"
+        },
+        "restore": {
+          "parameters": {
+            "hook": {
+              "label": "Carsystem CONNECT · Alerta de ROAS",
+              "data": {
+                "editable": "true"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "hook",
+            "type": "hook:gateway-webhook",
+            "label": "Webhook",
+            "required": true
+          },
+          {
+            "name": "maxResults",
+            "type": "number",
+            "label": "Maximum number of results"
+          }
+        ],
+        "interface": [
+          {
+            "name": "plantilla",
+            "type": "text"
+          },
+          {
+            "name": "destinatario",
+            "type": "text"
+          },
+          {
+            "name": "asunto",
+            "type": "text"
+          },
+          {
+            "name": "campana",
+            "type": "text"
+          },
+          {
+            "name": "nombre_campana",
+            "type": "text"
+          },
+          {
+            "name": "canal",
+            "type": "text"
+          },
+          {
+            "name": "roas",
+            "type": "text"
+          },
+          {
+            "name": "umbral",
+            "type": "text"
+          },
+          {
+            "name": "inversion",
+            "type": "text"
+          },
+          {
+            "name": "ventas",
+            "type": "text"
+          },
+          {
+            "name": "costo_por_venta",
+            "type": "text"
+          },
+          {
+            "name": "costo_maximo",
+            "type": "text"
+          },
+          {
+            "name": "recomendacion",
+            "type": "text"
+          },
+          {
+            "name": "enlace",
+            "type": "text"
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "module": "google-email:sendAnEmail",
+      "version": 4,
+      "parameters": {
+        "__IMTCONN__": 0
+      },
+      "mapper": {
+        "to": [
+          "{{1.destinatario}}"
+        ],
+        "subject": "{{1.asunto}}",
+        "bodyType": "rawHtml",
+        "content": "<!doctype html>\n<html lang=\"es\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"color-scheme\" content=\"light only\">\n<title>Carsystem CONNECT</title>\n</head>\n<body style=\"margin:0;padding:0;background:#F4F4F1;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;\">\n<div style=\"display:none;max-height:0;overflow:hidden;opacity:0;color:#F4F4F1;font-size:1px;line-height:1px;\">{{1.nombre_campana}} recupera {{1.roas}} por cada peso invertido. El umbral es {{1.umbral}}.</div>\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background:#F4F4F1;\">\n  <tr>\n    <td align=\"center\" style=\"padding:32px 12px;\">\n      <table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;max-width:600px;background:#FFFFFF;border:1px solid #E6E6E1;border-radius:16px;border-collapse:separate;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;\">\n      <tr>\n        <td style=\"padding:32px 36px 0;\">\n          <table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n            <tr>\n              <td width=\"28\" height=\"28\" align=\"center\" valign=\"middle\" bgcolor=\"#0B0B0F\" style=\"width:28px;height:28px;border-radius:8px;font-size:0;line-height:0;\">\n                <span style=\"display:inline-block;width:10px;height:10px;border-radius:50%;background:#F04A00;\"></span>\n              </td>\n              <td style=\"padding-left:10px;font-size:15px;line-height:20px;font-weight:700;letter-spacing:-0.01em;color:#0B0B0F;\">Carsystem <span style=\"font-weight:500;color:#62626C;\">CONNECT</span></td>\n            </tr>\n          </table>\n        </td>\n      </tr>\n      <tr>\n        <td style=\"padding:32px 36px 0;font-size:11px;line-height:16px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#62626C;\">Alerta de campaña · <span style=\"font-family:'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;letter-spacing:0;\">{{1.campana}}</span></td>\n      </tr>\n      <tr>\n        <td style=\"padding:8px 36px 0;font-size:26px;line-height:32px;font-weight:700;letter-spacing:-0.02em;color:#0B0B0F;\">El ROAS de {{1.nombre_campana}} cayó bajo el umbral</td>\n      </tr>\n      <tr>\n        <td style=\"padding:16px 36px 0;font-size:15px;line-height:24px;color:#34343C;\">La campaña de {{1.canal}} recupera <strong style=\"color:#0B0B0F;\">{{1.roas}}</strong> pesos en ventas por cada peso invertido. Para sostenerla debe recuperar al menos {{1.umbral}}.</td>\n      </tr>\n      <tr><td style=\"height:16px;line-height:16px;font-size:0;\">&nbsp;</td></tr>\n      <tr>\n        <td style=\"padding:8px 36px 0;\">\n          <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border:1px solid #E6E6E1;border-radius:12px;border-collapse:separate;\">\n          <tr>\n            <td style=\"padding:14px 20px;border-bottom:1px solid #E6E6E1;font-size:13px;line-height:20px;color:#62626C;white-space:nowrap;\" valign=\"middle\">Inversión</td>\n            <td style=\"padding:14px 20px;border-bottom:1px solid #E6E6E1;font-size:14px;line-height:20px;font-weight:600;color:#0B0B0F;\" align=\"right\" valign=\"middle\">{{1.inversion}}</td>\n          </tr>\n          <tr>\n            <td style=\"padding:14px 20px;border-bottom:1px solid #E6E6E1;font-size:13px;line-height:20px;color:#62626C;white-space:nowrap;\" valign=\"middle\">Ventas atribuidas</td>\n            <td style=\"padding:14px 20px;border-bottom:1px solid #E6E6E1;font-size:14px;line-height:20px;font-weight:600;color:#0B0B0F;\" align=\"right\" valign=\"middle\">{{1.ventas}}</td>\n          </tr>\n          <tr>\n            <td style=\"padding:14px 20px;border-bottom:1px solid #E6E6E1;font-size:13px;line-height:20px;color:#62626C;white-space:nowrap;\" valign=\"middle\">Costo por venta</td>\n            <td style=\"padding:14px 20px;border-bottom:1px solid #E6E6E1;font-size:14px;line-height:20px;font-weight:600;color:#0B0B0F;\" align=\"right\" valign=\"middle\">{{1.costo_por_venta}}</td>\n          </tr>\n          <tr>\n            <td style=\"padding:14px 20px;border-bottom:1px solid #E6E6E1;font-size:13px;line-height:20px;color:#62626C;white-space:nowrap;\" valign=\"middle\">Costo máximo por venta</td>\n            <td style=\"padding:14px 20px;border-bottom:1px solid #E6E6E1;font-size:14px;line-height:20px;font-weight:600;color:#0B0B0F;\" align=\"right\" valign=\"middle\">{{1.costo_maximo}}</td>\n          </tr>\n          <tr>\n            <td style=\"padding:14px 20px;font-size:13px;line-height:20px;color:#62626C;white-space:nowrap;\" valign=\"middle\">ROAS</td>\n            <td style=\"padding:14px 20px;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.02em;color:#0B0B0F;\" align=\"right\" valign=\"middle\">{{1.roas}}</td>\n          </tr>\n          </table>\n        </td>\n      </tr>\n      <tr>\n        <td style=\"padding:16px 36px 0;font-size:13px;line-height:20px;color:#62626C;\"><span style=\"display:inline-block;width:8px;height:8px;border-radius:50%;background:#F04A00;margin-right:8px;vertical-align:1px;\"></span>{{1.recomendacion}}</td>\n      </tr>\n      <tr>\n        <td style=\"padding:28px 36px 0;\">\n          <table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n            <tr>\n              <td bgcolor=\"#0B0B0F\" style=\"border-radius:12px;\">\n                <a href=\"{{1.enlace}}\" target=\"_blank\" style=\"display:inline-block;padding:14px 24px;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:15px;line-height:20px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:12px;\">Abrir el tablero</a>\n              </td>\n            </tr>\n          </table>\n        </td>\n      </tr>\n      <tr>\n        <td style=\"padding:14px 36px 0;font-size:12px;line-height:18px;color:#62626C;\">\n          Si el botón no abre, copia este enlace en tu navegador:<br>\n          <a href=\"{{1.enlace}}\" target=\"_blank\" style=\"color:#62626C;text-decoration:underline;word-break:break-all;\">{{1.enlace}}</a>\n        </td>\n      </tr>\n      <tr>\n        <td style=\"padding:32px 36px 0;\">\n          <div style=\"height:1px;line-height:1px;font-size:1px;background:#E6E6E1;\">&nbsp;</div>\n        </td>\n      </tr>\n      <tr>\n        <td style=\"padding:20px 36px 32px;font-size:12px;line-height:18px;color:#62626C;\">Alerta automática para gerencia y mercadeo. Se envía una sola vez por campaña mientras el ROAS siga bajo el umbral.</td>\n      </tr>\n      </table>\n      <table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;max-width:600px;\">\n        <tr>\n          <td align=\"center\" style=\"padding:16px 12px 0;font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:11px;line-height:16px;color:#62626C;\">Carsystem CONNECT · Repuestos para talleres y particulares</td>\n        </tr>\n      </table>\n    </td>\n  </tr>\n</table>\n</body>\n</html>"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0,
+          "name": "Alerta a gerencia"
+        },
+        "restore": {
+          "parameters": {
+            "__IMTCONN__": {
+              "label": "Gmail de Carsystem CONNECT",
+              "data": {
+                "scoped": "true",
+                "connection": "google-email"
+              }
+            }
+          },
+          "expect": {
+            "to": {
+              "mode": "chose",
+              "items": [
+                null
+              ]
+            },
+            "bodyType": {
+              "label": "Raw HTML"
+            },
+            "attachments": {
+              "mode": "chose"
+            },
+            "from": {
+              "mode": "chose",
+              "label": "Empty"
+            },
+            "cc": {
+              "mode": "chose"
+            },
+            "bcc": {
+              "mode": "chose"
+            },
+            "emailHeaders": {
+              "mode": "chose"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "__IMTCONN__",
+            "type": "account:google-email",
+            "label": "Connection",
+            "required": true
+          }
+        ],
+        "expect": [
+          {
+            "name": "to",
+            "type": "array",
+            "label": "To",
+            "required": true,
+            "spec": {
+              "type": "email",
+              "label": "Recipient email address",
+              "required": true,
+              "validate": true,
+              "name": "value"
+            }
+          },
+          {
+            "name": "subject",
+            "type": "text",
+            "label": "Subject"
+          },
+          {
+            "name": "bodyType",
+            "type": "select",
+            "label": "Body type",
+            "required": true,
+            "validate": {
+              "enum": [
+                "rawHtml",
+                "collection"
+              ]
+            }
+          },
+          {
+            "name": "attachments",
+            "type": "array",
+            "label": "Attachments",
+            "spec": {
+              "spec": [
+                {
+                  "name": "filename",
+                  "type": "filename",
+                  "label": "File name",
+                  "required": true,
+                  "semantic": "file:name"
+                },
+                {
+                  "name": "data",
+                  "type": "buffer",
+                  "label": "Data",
+                  "required": true,
+                  "semantic": "file:data"
+                }
+              ],
+              "type": "collection",
+              "label": "Attachment",
+              "name": "value"
+            }
+          },
+          {
+            "name": "from",
+            "type": "select",
+            "label": "From"
+          },
+          {
+            "name": "cc",
+            "type": "array",
+            "label": "CC recipients",
+            "spec": {
+              "type": "email",
+              "label": "Recipient email address",
+              "name": "value"
+            }
+          },
+          {
+            "name": "bcc",
+            "type": "array",
+            "label": "BCC recipients",
+            "spec": {
+              "type": "email",
+              "label": "Recipient email address",
+              "name": "value"
+            }
+          },
+          {
+            "name": "emailHeaders",
+            "type": "array",
+            "label": "Additional email headers",
+            "spec": {
+              "spec": [
+                {
+                  "name": "key",
+                  "type": "text",
+                  "label": "Key",
+                  "required": true
+                },
+                {
+                  "name": "value",
+                  "type": "text",
+                  "label": "Value"
+                }
+              ],
+              "type": "collection",
+              "label": "Email header",
+              "name": "value"
+            }
+          },
+          {
+            "name": "content",
+            "type": "text",
+            "label": "Content"
+          }
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

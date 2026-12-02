@@ -18,7 +18,7 @@ const config: Config = {
   rutaWeb: path.join(RAIZ, 'web', 'no-existe'),
   claves: { cliente: null, asesor: null, gerencia: null },
   gemini: { clave: null, modelo: null },
-  make: { cotizacion: null, seguimiento: null, alertas: null },
+  make: { cotizacion: null, seguimiento: null, alertas: null, clave: null },
   seguimientoMinutos: 2,
   correoPruebas: 'equipo@example.com',
 };

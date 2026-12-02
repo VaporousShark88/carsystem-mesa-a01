@@ -29,3 +29,6 @@ test-results/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Escenarios de Make con los identificadores de la cuenta
+make/local/

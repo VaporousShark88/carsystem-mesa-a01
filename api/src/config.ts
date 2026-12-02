@@ -40,6 +40,7 @@ export const config = {
     cotizacion: texto('MAKE_WEBHOOK_COTIZACION'),
     seguimiento: texto('MAKE_WEBHOOK_SEGUIMIENTO'),
     alertas: texto('MAKE_WEBHOOK_ALERTAS'),
+    clave: texto('MAKE_WEBHOOK_CLAVE'),
   },
   seguimientoMinutos: entero('SEGUIMIENTO_MINUTOS', 2),
   correoPruebas: texto('CORREO_PRUEBAS'),
