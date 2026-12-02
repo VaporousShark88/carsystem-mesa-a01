@@ -1,0 +1,31 @@
+# Dependencias y compilados
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Secretos: nunca van al repositorio (control 4)
+.env
+.env.*
+!.env.example
+
+# Base de datos y respaldos: se recrean desde data/ (control 5 y 7)
+*.db
+*.db-wal
+*.db-shm
+respaldos/
+
+# Firebase y herramientas locales
+.firebase/
+firebase-debug.log
+*.log
+.claude/
+.taste-skill/
+
+# Pruebas
+coverage/
+playwright-report/
+test-results/
+
+# Sistema
+.DS_Store
+Thumbs.db

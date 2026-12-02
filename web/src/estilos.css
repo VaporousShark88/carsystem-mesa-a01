@@ -1,0 +1,114 @@
+@import 'tailwindcss';
+/* Fuentes servidas por la propia aplicación: no dependen de servicios externos. */
+@import '@fontsource-variable/inter';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+/*
+  Sistema de diseño de Carsystem CONNECT.
+  Un solo sistema con dos temas: claro para clientes (búsqueda y solicitud) y oscuro para
+  asesor y gerencia (bandeja y tablero). Los componentes solo usan los tokens semánticos.
+*/
+
+:root {
+  color-scheme: light;
+  --fondo: #ffffff;
+  --superficie: #f5f5f7;
+  --elevada: #ffffff;
+  --linea: #e5e5ea;
+  --linea-fuerte: #d1d1d6;
+  --texto: #0b0b0f;
+  --texto-suave: #636369;
+  --accion: #0b0b0f;
+  --sobre-accion: #ffffff;
+  --senal: #f04a00;
+  --senal-texto: #b93800;
+  --senal-fondo: #ffede3;
+  --disponible: #00875a;
+  --disponible-texto: #00704a;
+  --disponible-fondo: #e3f5ec;
+  --atencion-texto: #8a5a00;
+  --atencion-fondo: #fff4d6;
+  --dato: #0a6cff;
+}
+
+[data-tema='oscuro'] {
+  color-scheme: dark;
+  /* Fondo Ónix. Variantes probadas: Carbón #0c1113, Medianoche #0a0d12, Grafito cálido #100f0e. */
+  --fondo: #0a0a0b;
+  --superficie: #141416;
+  --elevada: #1c1c1f;
+  --linea: #2a2a2e;
+  --linea-fuerte: #3a3a40;
+  --texto: #f2f4f5;
+  --texto-suave: #9a9aa1;
+  --accion: #ff5b1f;
+  --sobre-accion: #0a0a0b;
+  --senal: #ff5b1f;
+  --senal-texto: #ff8a5c;
+  --senal-fondo: #2b1509;
+  --disponible: #2dd4bf;
+  --disponible-texto: #2dd4bf;
+  --disponible-fondo: #0c2a27;
+  --atencion-texto: #fbbf24;
+  --atencion-fondo: #2b2209;
+  --dato: #5b9dff;
+}
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-elevada: var(--elevada);
+  --color-linea: var(--linea);
+  --color-linea-fuerte: var(--linea-fuerte);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-accion: var(--accion);
+  --color-sobre-accion: var(--sobre-accion);
+  --color-senal: var(--senal);
+  --color-senal-texto: var(--senal-texto);
+  --color-senal-fondo: var(--senal-fondo);
+  --color-disponible: var(--disponible);
+  --color-disponible-texto: var(--disponible-texto);
+  --color-disponible-fondo: var(--disponible-fondo);
+  --color-atencion-texto: var(--atencion-texto);
+  --color-atencion-fondo: var(--atencion-fondo);
+  --color-dato: var(--dato);
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --radius-campo: 14px;
+  --radius-tarjeta: 28px;
+
+  --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html {
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--senal);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

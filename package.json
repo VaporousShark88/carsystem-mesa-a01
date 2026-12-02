@@ -1,0 +1,24 @@
+{
+  "name": "carsystem-mesa-a01",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Carsystem CONNECT · MVP de cotización de repuestos (Bootcamp 2 Carsystem 360, mesa A-01)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w api\" \"npm run dev -w web\"",
+    "build": "npm run build -w web && npm run build -w api",
+    "start": "node api/dist/servidor.js",
+    "typecheck": "npm run typecheck -w api && npm run typecheck -w web",
+    "test": "npm run test -w api --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}
