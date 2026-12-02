@@ -8,6 +8,7 @@ import type {
   Referencia,
   ReferenciaInterna,
   SolicitudBandeja,
+  Tablero,
   UsuarioSesion,
 } from '@shared/tipos';
 
@@ -136,6 +137,10 @@ export const catalogoInterno = (): Promise<CatalogoInterno> => pedir('/interno/c
 
 export const cambiarPrecio = (sku: string, precioCop: number): Promise<{ sku: string; precioCop: number }> =>
   pedir(`/gerencia/precios/${sku}`, conJson('PUT', { precioCop }));
+
+export async function obtenerTablero(): Promise<Tablero> {
+  return (await pedir<{ tablero: Tablero }>('/gerencia/tablero')).tablero;
+}
 
 export async function obtenerAuditoria(): Promise<EventoAuditoria[]> {
   return (await pedir<{ eventos: EventoAuditoria[] }>('/gerencia/auditoria')).eventos;

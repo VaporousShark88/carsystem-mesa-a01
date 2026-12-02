@@ -210,6 +210,70 @@ export interface ReferenciaInterna {
   margenPct?: number;
 }
 
+/** Un indicador del tablero frente a su línea base y su meta. */
+export interface Indicador {
+  clave: string;
+  nombre: string;
+  detalle: string;
+  unidad: 'horas' | 'pct' | 'veces';
+  /** true en el tiempo de respuesta: cumplir la meta es quedar por debajo. */
+  mejorSiBaja: boolean;
+  /** null cuando el expediente no registraba ese dato. */
+  lineaBase: number | null;
+  /** null mientras el MVP no tenga datos para calcularlo. */
+  actual: number | null;
+  meta: number | null;
+  /** Cuántas cotizaciones del MVP entran en el cálculo. */
+  muestra: number;
+  /** Por qué todavía no se puede medir, si es el caso. */
+  pendiente?: string;
+}
+
+export interface Tablero {
+  actualizadoEn: string;
+  indicadores: Indicador[];
+  /** Horas hasta el precio: cada cotización del expediente y cada una del MVP. */
+  tiempos: {
+    historico: number[];
+    mvp: { codigo: string; horas: number; rama: RamaCotizacion }[];
+    medianaHistorica: number;
+    medianaMvp: number | null;
+  };
+  motivos: { motivo: string; historico: number; mvp: number }[];
+  campanas: {
+    id: string;
+    nombre: string;
+    canal: string;
+    inversionCop: number;
+    cotizaciones: number;
+    ventas: number;
+    valorCop: number;
+    /** null cuando la campaña no tuvo inversión. */
+    roas: number | null;
+    cotizacionesMvp: number;
+  }[];
+  /** Filas sin datos personales, para que la interfaz filtre y agrupe por segmento. */
+  filas: {
+    historico: { fecha: string; segmento: Segmento; canal: string; horas: number; ganada: boolean; motivo: string | null }[];
+    mvp: {
+      codigo: string;
+      creadaEn: string;
+      segmento: Segmento;
+      canal: string;
+      horas: number | null;
+      rama: RamaCotizacion;
+      estado: EstadoCotizacion;
+      motivo: string | null;
+    }[];
+  };
+  totales: {
+    /** Contactos entrantes del trimestre (INT-01): la boca del embudo histórico. */
+    contactosHistoricos: number;
+    historico: { cotizaciones: number; ganadas: number };
+    mvp: { cotizaciones: number; automaticas: number; enEspera: number; cerradas: number; ganadas: number };
+  };
+}
+
 export interface RespuestaSalud {
   ok: true;
   referencias: number;
