@@ -21,6 +21,8 @@ const NECESARIAS = [
   'MAKE_WEBHOOK_ALERTAS',
   'MAKE_WEBHOOK_CLAVE',
   'SEGUIMIENTO_MINUTOS',
+  // Sin esta clave, la tarea programada no puede despertar al motor de seguimiento.
+  'TAREAS_CLAVE',
   'CORREO_PRUEBAS',
   // La función no los usa: viajan para poder reconstruir el .env en otro equipo (traer-env.mjs).
   'MAKE_CONEXION_GMAIL',
