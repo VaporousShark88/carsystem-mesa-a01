@@ -304,3 +304,46 @@ describe('Cierre con motivo y trazabilidad', () => {
     expect(() => db.prepare('DELETE FROM auditoria').run()).toThrow(/no se borra/);
   });
 });
+
+describe('Tablero de gerencia', () => {
+  it('solo gerencia lo consulta', async () => {
+    await request(app).get('/api/gerencia/tablero').expect(401);
+    const asesor = await ingresar('asesor');
+    await asesor.get('/api/gerencia/tablero').expect(403);
+  });
+
+  it('trae la línea base del expediente y el tiempo cambia con una cotización nueva', async () => {
+    const gerencia = await ingresar('gerencia');
+    const antes = (await gerencia.get('/api/gerencia/tablero').expect(200)).body.tablero;
+    const tiempo = (tablero: typeof antes) => tablero.indicadores.find((i: { clave: string }) => i.clave === 'tiempo');
+    const de = (tablero: typeof antes, clave: string) => tablero.indicadores.find((i: { clave: string }) => i.clave === clave);
+
+    // Línea base: 96 cotizaciones, 44 ganadas, mediana de 4 horas, 73 de 96 con origen registrado.
+    expect(antes.totales.historico).toEqual({ cotizaciones: 96, ganadas: 44 });
+    expect(tiempo(antes)).toMatchObject({ lineaBase: 4, actual: null, meta: 0.25 });
+    expect(de(antes, 'cierre').lineaBase).toBe(45.8);
+    expect(de(antes, 'canal').lineaBase).toBe(76);
+    expect(de(antes, 'segmento_taller').lineaBase).toBe(48.1);
+    expect(de(antes, 'segmento_particular').lineaBase).toBe(42.9);
+    expect(de(antes, 'roas').lineaBase).toBe(1.07);
+    expect(antes.tiempos.historico).toHaveLength(96);
+
+    await request(app).post('/api/cotizaciones').send(solicitud).expect(201);
+    const despues = (await gerencia.get('/api/gerencia/tablero').expect(200)).body.tablero;
+    expect(tiempo(despues).actual).toBeGreaterThan(0);
+    expect(tiempo(despues).actual).toBeLessThan(0.01);
+    expect(de(despues, 'automaticas')).toMatchObject({ lineaBase: 0, actual: 100, muestra: 1 });
+    expect(de(despues, 'canal').actual).toBe(100);
+    expect(despues.totales.mvp).toMatchObject({ cotizaciones: 1, automaticas: 1, enEspera: 0 });
+  });
+
+  it('la tasa de cierre y los motivos salen de los cierres del MVP', async () => {
+    const creada = await request(app).post('/api/cotizaciones').send(solicitud).expect(201);
+    const asesor = await ingresar('asesor');
+    await asesor.post(`/api/bandeja/${creada.body.cotizacion.codigo}/cerrar`).send({ resultado: 'perdida', motivo: 'Precio' }).expect(200);
+    const gerencia = await ingresar('gerencia');
+    const tablero = (await gerencia.get('/api/gerencia/tablero').expect(200)).body.tablero;
+    expect(tablero.indicadores.find((i: { clave: string }) => i.clave === 'cierre')).toMatchObject({ actual: 0, muestra: 1 });
+    expect(tablero.motivos.find((m: { motivo: string }) => m.motivo === 'Precio')).toEqual({ motivo: 'Precio', historico: 13, mvp: 1 });
+  });
+});

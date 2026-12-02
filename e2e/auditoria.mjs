@@ -100,6 +100,7 @@ const ESCENAS = [
     },
   },
   { nombre: 'precios-asesor', rol: 'asesor', preparar: async (p) => { await p.goto(`${BASE}/app/precios`); await p.getByRole('table').waitFor(); } },
+  { nombre: 'tablero', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/tablero`); await p.getByRole('heading', { name: 'Indicadores frente a línea base y meta' }).waitFor(); } },
   { nombre: 'auditoria', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/auditoria`); await p.getByRole('heading', { name: 'Auditoría' }).waitFor(); await p.waitForTimeout(400); } },
   { nombre: 'mis-cotizaciones', rol: 'cliente', preparar: async (p) => { await p.goto(`${BASE}/app/mis-cotizaciones`); await p.getByRole('heading', { name: 'Mis cotizaciones' }).waitFor(); await p.waitForTimeout(400); } },
 ];

@@ -20,7 +20,7 @@ export function useGuardarSesion() {
 /** A dónde entra cada rol después de iniciar sesión. */
 export const INICIO_POR_ROL: Record<Rol, string> = {
   asesor: '/app/bandeja',
-  gerencia: '/app/bandeja',
+  gerencia: '/app/tablero',
   cliente: '/app/mis-cotizaciones',
 };
 

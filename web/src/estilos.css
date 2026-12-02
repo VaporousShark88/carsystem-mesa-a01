@@ -108,6 +108,9 @@
   --color-atencion-fondo: var(--atencion-fondo);
   --color-dato: var(--dato);
   --color-velo: var(--velo);
+  /* Series del tablero: la pareja azul y naranja está validada para daltonismo en los dos temas. */
+  --color-serie-historico: var(--dato);
+  --color-serie-mvp: var(--senal);
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;

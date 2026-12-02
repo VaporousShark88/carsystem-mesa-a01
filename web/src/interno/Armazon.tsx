@@ -13,6 +13,7 @@ import {
   IconoRecibo,
   IconoSalir,
   IconoSol,
+  IconoTablero,
   IconoTienda,
   type ComponenteIcono,
 } from '../componentes/iconos';
@@ -21,6 +22,7 @@ import { INICIO_POR_ROL, NOMBRE_ROL, useGuardarSesion, useSesion } from '../sesi
 import { botonIcono, iniciales } from './piezas';
 
 const Bandeja = lazy(() => import('./Bandeja').then((m) => ({ default: m.Bandeja })));
+const Tablero = lazy(() => import('./Tablero').then((m) => ({ default: m.Tablero })));
 const Precios = lazy(() => import('./Precios').then((m) => ({ default: m.Precios })));
 const Auditoria = lazy(() => import('./Auditoria').then((m) => ({ default: m.Auditoria })));
 const MisCotizaciones = lazy(() => import('./MisCotizaciones').then((m) => ({ default: m.MisCotizaciones })));
@@ -35,6 +37,7 @@ interface Seccion {
 
 // El menú cambia con el rol. Es solo comodidad: quien decide qué puede hacer cada rol es la API.
 const SECCIONES: Seccion[] = [
+  { ruta: '/app/tablero', etiqueta: 'Tablero', grupo: 'Dirección', Icono: IconoTablero, roles: ['gerencia'] },
   { ruta: '/app/bandeja', etiqueta: 'Bandeja', grupo: 'Operación', Icono: IconoBandeja, roles: ['asesor', 'gerencia'] },
   { ruta: '/app/precios', etiqueta: 'Precios', grupo: 'Operación', Icono: IconoPrecio, roles: ['asesor', 'gerencia'] },
   { ruta: '/app/auditoria', etiqueta: 'Auditoría', grupo: 'Control', Icono: IconoHistorial, roles: ['gerencia'] },
@@ -243,6 +246,7 @@ export function Armazon() {
             <Suspense fallback={<div className="p-8 text-sm text-texto-suave">Cargando…</div>}>
               <Switch>
                 <Route path="/app/bandeja/:codigo?" component={Bandeja} />
+                <Route path="/app/tablero" component={Tablero} />
                 <Route path="/app/precios">{() => <Precios rol={usuario.rol} />}</Route>
                 <Route path="/app/auditoria" component={Auditoria} />
                 <Route path="/app/mis-cotizaciones" component={MisCotizaciones} />

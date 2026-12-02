@@ -1,3 +1,7 @@
 clave,valor,descripcion
 margen_minimo_pct,20,Margen bruto mínimo sobre el precio de venta. Ninguna regla ni oferta puede bajar de aquí.
 vigencia_cotizacion_horas,48,Horas de vigencia de una cotización desde que se responde.
+meta_tiempo_respuesta_horas,0.25,Meta de la mediana de tiempo de respuesta en horas (15 minutos). La línea base es de 4 horas.
+meta_automaticas_pct,70,Meta de cotizaciones respondidas automáticamente. La línea base es 0 %.
+meta_cierre_pct,45.8,Meta de tasa de cierre: igual o mayor que la línea base.
+meta_roas,1,Meta de ROAS de la pauta: recuperar al menos lo invertido.

@@ -8,17 +8,18 @@ import type { Config } from './config.js';
 import type { BaseDatos } from './db/conexion.js';
 import { crearServicioBandeja } from './dominio/bandeja.js';
 import { crearServicioCotizaciones } from './dominio/cotizaciones.js';
+import { crearTablero } from './dominio/tablero.js';
 import { crearTarifas } from './dominio/tarifas.js';
 import { ErrorHttp, manejarErrores } from './errores.js';
 import { rutasCotizaciones } from './rutas/cotizaciones.js';
 import { rutasBandeja, rutasCatalogoInterno, rutasCliente, rutasGerencia, rutasSesion } from './rutas/interno.js';
 import { rutasReferencias } from './rutas/referencias.js';
-import { crearServicioSesiones } from './seguridad/sesiones.js';
+import { crearServicioSesiones, exigirRol } from './seguridad/sesiones.js';
 import { crearAuditoria } from './servicios/auditoria.js';
 import { crearServicioIA } from './servicios/ia.js';
 import { crearServicioMensajes } from './servicios/mensajes.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 export interface OpcionesApp {
   /** Reloj inyectable para probar vigencias y ofertas. */
@@ -75,6 +76,11 @@ export function crearApp(db: BaseDatos, config: Config, opciones: OpcionesApp = 
   app.use('/api/cotizaciones', rutasCotizaciones(cotizaciones, limiteSolicitudes));
   app.use('/api/sesion', rutasSesion(sesiones, config, limiteIngreso));
   app.use('/api/bandeja', rutasBandeja(bandeja));
+  // Tablero de solo lectura: lo consulta la interfaz y solo responde a gerencia.
+  const tablero = crearTablero(db, reloj);
+  app.get('/api/gerencia/tablero', exigirRol('gerencia'), (_req, res) => {
+    res.json({ tablero: tablero() });
+  });
   app.use('/api/gerencia', rutasGerencia(db, tarifas, auditoria));
   app.use('/api/mis-cotizaciones', rutasCliente(db, cotizaciones));
   app.use('/api/interno/catalogo', rutasCatalogoInterno(db, tarifas));
