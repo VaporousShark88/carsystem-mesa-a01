@@ -26,15 +26,21 @@ export interface OpcionesApp {
   reloj?: () => Date;
   /** Las pruebas apagan el límite de solicitudes. */
   limitarSolicitudes?: boolean;
+  /**
+   * Recibe el trabajo que sigue después de responder (el aviso a Make, el borrador de la IA).
+   * En la nube sirve para no cerrar la petición mientras ese trabajo siga en curso.
+   */
+  enSegundoPlano?: (tarea: Promise<unknown>) => void;
 }
 
 /** Arma la aplicación: la API bajo /api y, en el mismo proceso, la interfaz compilada. */
 export function crearApp(db: BaseDatos, config: Config, opciones: OpcionesApp = {}): Express {
   const reloj = opciones.reloj ?? (() => new Date());
+  const enSegundoPlano = opciones.enSegundoPlano ?? ((tarea: Promise<unknown>) => void tarea);
   const app = express();
   app.disable('x-powered-by');
   // Detrás de Firebase Hosting la IP real del cliente llega en X-Forwarded-For.
-  app.set('trust proxy', 1);
+  app.set('trust proxy', config.proxies);
   app.use(helmet());
   app.use(express.json({ limit: '100kb' }));
 
@@ -53,14 +59,20 @@ export function crearApp(db: BaseDatos, config: Config, opciones: OpcionesApp = 
   // Frena los intentos de adivinar contraseñas.
   const limiteIngreso = limitar(8, 'Demasiados intentos de ingreso. Espera un minuto e intenta de nuevo.');
 
-  const mensajes = crearServicioMensajes(db, config, reloj);
+  const mensajes = crearServicioMensajes(db, config, reloj, enSegundoPlano);
   const auditoria = crearAuditoria(db, reloj);
   const tarifas = crearTarifas(db);
   const sesiones = crearServicioSesiones(db, config, reloj);
   const bandeja = crearServicioBandeja(db, config, tarifas, crearServicioIA(config), mensajes, auditoria, reloj);
   const cotizaciones = crearServicioCotizaciones(db, config, mensajes, tarifas, reloj, (id) => {
     // La IA trabaja en segundo plano: el cliente no espera por ella.
-    void bandeja.prepararBorrador(id).catch((error: unknown) => console.error(error));
+    enSegundoPlano(bandeja.prepararBorrador(id).catch((error: unknown) => console.error(error)));
+  });
+
+  // Las respuestas de la API llevan datos de cada persona: ningún intermediario las guarda.
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
   });
 
   app.use(sesiones.cargarSesion);

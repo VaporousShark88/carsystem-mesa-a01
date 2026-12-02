@@ -257,7 +257,19 @@ export function crearServicioBandeja(
         `El precio se mantiene hasta el ${fechaLarga.format(precio.vigenteHasta)}.`,
         `Consulta tu cotización: ${config.urlApp}/cotizacion/${fila.codigo}`,
       ].join('\n'),
-      datos: { codigo: fila.codigo, rama: 'asesor', total: precio.total },
+      plantilla: {
+        plantilla: 'cotizacion',
+        titular: 'Ya tenemos respuesta para ti',
+        mensaje,
+        nombre: fila.nombre,
+        codigo: fila.codigo,
+        producto: fila.producto,
+        sku: fila.sku,
+        cantidad: fila.cantidad,
+        precioUnitario: precio.precioUnitario,
+        total: precio.total,
+        vigenteHasta: precio.vigenteHasta,
+      },
     });
 
     return detalle(codigo);

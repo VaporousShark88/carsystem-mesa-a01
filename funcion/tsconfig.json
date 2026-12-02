@@ -1,0 +1,9 @@
+{
+  "extends": "../api/tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@shared/*": ["../shared/src/*"]
+    }
+  },
+  "include": ["src", "../api/src", "../shared/src"]
+}

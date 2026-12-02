@@ -195,6 +195,13 @@ export function crearServicioCotizaciones(
     const { id, codigo } = guardar();
     const enlace = `${config.urlApp}/cotizacion/${codigo}`;
     const detalle = `${solicitud.cantidad} × ${referencia.producto} (${referencia.sku})`;
+    const ficha = {
+      nombre: solicitud.nombre,
+      codigo,
+      producto: referencia.producto,
+      sku: referencia.sku,
+      cantidad: solicitud.cantidad,
+    };
 
     if (precio) {
       mensajes.registrar({
@@ -209,7 +216,15 @@ export function crearServicioCotizaciones(
           `El precio se mantiene hasta el ${fechaLarga.format(precio.vigenteHasta)}.`,
           `Consulta tu cotización: ${enlace}`,
         ].join('\n'),
-        datos: { codigo, enlace, rama: 'automatica', total: precio.total },
+        plantilla: {
+          ...ficha,
+          plantilla: 'cotizacion',
+          titular: 'Tu precio está listo',
+          mensaje: `Hola, ${solicitud.nombre}. Tenemos en bodega lo que pediste y este es tu precio de hoy.`,
+          precioUnitario: precio.precioUnitario,
+          total: precio.total,
+          vigenteHasta: precio.vigenteHasta,
+        },
       });
     } else {
       mensajes.registrar({
@@ -223,7 +238,12 @@ export function crearServicioCotizaciones(
           'En este momento no tenemos esa cantidad en bodega. Un asesor revisa alternativas y te responde.',
           `Sigue tu solicitud: ${enlace}`,
         ].join('\n'),
-        datos: { codigo, enlace, rama: 'asesor' },
+        plantilla: {
+          ...ficha,
+          plantilla: 'en_revision',
+          titular: 'Recibimos tu solicitud',
+          mensaje: `Hola, ${solicitud.nombre}. En este momento no tenemos esa cantidad en bodega. Un asesor revisa alternativas y te responde por este medio.`,
+        },
       });
       if (config.correoPruebas) {
         mensajes.registrar({
@@ -234,9 +254,17 @@ export function crearServicioCotizaciones(
           cuerpo: [
             `${solicitud.nombre} (${solicitud.tipoCliente}) pidió ${detalle}.`,
             `En bodega hay ${referencia.existencias}.`,
-            `Ábrela en la bandeja: ${config.urlApp}/bandeja`,
+            `Ábrela en la bandeja: ${config.urlApp}/app/bandeja`,
           ].join('\n'),
-          datos: { codigo, rama: 'asesor' },
+          plantilla: {
+            ...ficha,
+            plantilla: 'aviso_asesor',
+            titular: 'Una solicitud espera tu respuesta',
+            mensaje:
+              'No hay existencias suficientes para responder con precio automático. La bandeja ya tiene la urgencia y un borrador para que confirmes la respuesta.',
+            segmento: solicitud.tipoCliente,
+            existencias: referencia.existencias,
+          },
         });
       }
       alPasarAAsesor?.(id);

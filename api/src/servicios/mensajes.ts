@@ -2,21 +2,90 @@ import type { Config } from '../config.js';
 import type { BaseDatos } from '../db/conexion.js';
 
 // Todo mensaje que la API decide enviar queda registrado en la tabla mensajes.
-// Si hay webhook de Make configurado, Make lo entrega; si no, queda como evidencia sin enviarse.
+// La API decide a quién, cuándo y con qué datos; Make elige la plantilla y entrega el correo.
+// Si no hay webhook configurado, el mensaje queda como evidencia sin enviarse.
 
 export type TipoMensaje = 'cotizacion' | 'aviso_asesor' | 'recordatorio' | 'oferta' | 'encuesta';
+
+/** Las plantillas que existen en el escenario de Make (make/generar.mjs). */
+export type Plantilla = 'cotizacion' | 'en_revision' | 'aviso_asesor' | 'recordatorio' | 'oferta' | 'encuesta';
+
+/** Los datos con los que Make llena la plantilla. Van en limpio: escapar es tarea de este servicio. */
+export interface DatosPlantilla {
+  plantilla: Plantilla;
+  titular: string;
+  mensaje: string;
+  nombre: string;
+  codigo: string;
+  producto: string;
+  sku: string;
+  cantidad: number;
+  precioUnitario?: number;
+  total?: number;
+  vigenteHasta?: Date;
+  segmento?: string;
+  existencias?: number;
+  enlaceBaja?: string;
+  version?: 'A' | 'B';
+  fechaRecompra?: string;
+}
 
 export interface MensajeNuevo {
   cotizacionId: number;
   tipo: TipoMensaje;
   destinatario: string;
   asunto: string;
+  /** Versión en texto plano: es la que queda en la base como evidencia. */
   cuerpo: string;
-  /** Datos estructurados para que Make arme la plantilla. */
-  datos: Record<string, unknown>;
+  plantilla: DatosPlantilla;
 }
 
-export function crearServicioMensajes(db: BaseDatos, config: Config, reloj: () => Date) {
+const pesos = new Intl.NumberFormat('es-CO');
+const fechaLarga = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Bogota' });
+
+const ENTIDADES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+/** Las plantillas de Make son HTML: nada de lo que escribe un cliente o un asesor llega como marcado. */
+export function escaparHtml(texto: string): string {
+  return texto.replace(/[&<>"']/g, (caracter) => ENTIDADES[caracter] as string);
+}
+
+const dinero = (valor: number | undefined): string => (valor === undefined ? '' : `$${pesos.format(valor)}`);
+
+/** El cuerpo que recibe el webhook: los mismos campos que declara el escenario de Make. */
+export function camposParaMake(mensaje: MensajeNuevo, urlApp: string): Record<string, string | number> {
+  const datos = mensaje.plantilla;
+  return {
+    plantilla: datos.plantilla,
+    tipo: mensaje.tipo,
+    destinatario: mensaje.destinatario,
+    asunto: mensaje.asunto,
+    titular: escaparHtml(datos.titular),
+    mensaje: escaparHtml(datos.mensaje).replace(/\r?\n/g, '<br>'),
+    nombre: escaparHtml(datos.nombre),
+    codigo: datos.codigo,
+    enlace: `${urlApp}/cotizacion/${datos.codigo}`,
+    enlace_baja: datos.enlaceBaja ?? '',
+    enlace_bandeja: `${urlApp}/app/bandeja`,
+    producto: escaparHtml(datos.producto),
+    sku: datos.sku,
+    cantidad: datos.cantidad,
+    precio_unitario: dinero(datos.precioUnitario),
+    total: dinero(datos.total),
+    vigencia: datos.vigenteHasta ? fechaLarga.format(datos.vigenteHasta) : '',
+    segmento: datos.segmento ?? '',
+    existencias: datos.existencias ?? '',
+    version: datos.version ?? '',
+    fecha_recompra: datos.fechaRecompra ?? '',
+  };
+}
+
+export function crearServicioMensajes(
+  db: BaseDatos,
+  config: Config,
+  reloj: () => Date,
+  enSegundoPlano: (tarea: Promise<unknown>) => void = (tarea) => void tarea,
+) {
   const insertar = db.prepare(`
     INSERT INTO mensajes (cotizacion_id, tipo, destinatario, asunto, cuerpo, estado, creado_en)
     VALUES (@cotizacionId, @tipo, @destinatario, @asunto, @cuerpo, @estado, @creadoEn)
@@ -33,14 +102,12 @@ export function crearServicioMensajes(db: BaseDatos, config: Config, reloj: () =
     try {
       const respuesta = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tipo: mensaje.tipo,
-          destinatario: mensaje.destinatario,
-          asunto: mensaje.asunto,
-          cuerpo: mensaje.cuerpo,
-          ...mensaje.datos,
-        }),
+        headers: {
+          'Content-Type': 'application/json',
+          // Si el webhook de Make exige clave, viaja en la cabecera que Make revisa.
+          ...(config.make.clave ? { 'x-make-apikey': config.make.clave } : {}),
+        },
+        body: JSON.stringify(camposParaMake(mensaje, config.urlApp)),
         signal: AbortSignal.timeout(8000),
       });
       marcar.run({
@@ -73,7 +140,7 @@ export function crearServicioMensajes(db: BaseDatos, config: Config, reloj: () =
         creadoEn: reloj().toISOString(),
       });
       const id = Number(lastInsertRowid);
-      if (url) void entregar(id, url, mensaje);
+      if (url) enSegundoPlano(entregar(id, url, mensaje));
       return id;
     },
   };
