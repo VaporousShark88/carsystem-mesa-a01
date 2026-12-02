@@ -1,5 +1,14 @@
-import type { SolicitudEntrada } from '@shared/esquemas';
-import type { CotizacionPublica, ErrorApi, MarcaVehiculo, Referencia } from '@shared/tipos';
+import type { Cierre, SolicitudEntrada } from '@shared/esquemas';
+import type {
+  CotizacionPublica,
+  DetalleBandeja,
+  ErrorApi,
+  EventoAuditoria,
+  MarcaVehiculo,
+  Referencia,
+  SolicitudBandeja,
+  UsuarioSesion,
+} from '@shared/tipos';
 
 /** Error con el mensaje que la API preparó para mostrar al usuario. */
 export class ErrorDeApi extends Error {
@@ -37,8 +46,20 @@ async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
       cuerpo?.error.campos,
     );
   }
-  return (await respuesta.json()) as T;
+  return (respuesta.status === 204 ? undefined : await respuesta.json()) as T;
 }
+
+const conJson = (metodo: string, cuerpo: unknown): RequestInit => ({
+  method: metodo,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(cuerpo),
+});
+
+/** El mensaje para mostrar, venga de la API o de un fallo inesperado. */
+export const mensajeDe = (error: unknown): string =>
+  error instanceof Error ? error.message : 'Ocurrió un error inesperado. Intenta de nuevo.';
+
+// ---------- Catálogo y cotización (público) ----------
 
 export interface FiltroBusqueda {
   marca?: string;
@@ -47,7 +68,7 @@ export interface FiltroBusqueda {
   q?: string;
 }
 
-export async function buscarReferencias(filtro: FiltroBusqueda, signal?: AbortSignal): Promise<Referencia[]> {
+export async function buscarReferencias(filtro: FiltroBusqueda = {}, signal?: AbortSignal): Promise<Referencia[]> {
   const parametros = new URLSearchParams();
   if (filtro.marca) parametros.set('marca', filtro.marca);
   if (filtro.linea) parametros.set('linea', filtro.linea);
@@ -59,15 +80,60 @@ export async function buscarReferencias(filtro: FiltroBusqueda, signal?: AbortSi
 }
 
 export async function obtenerVehiculos(): Promise<MarcaVehiculo[]> {
-  const { marcas } = await pedir<{ marcas: MarcaVehiculo[] }>('/referencias/vehiculos');
-  return marcas;
+  return (await pedir<{ marcas: MarcaVehiculo[] }>('/referencias/vehiculos')).marcas;
 }
 
 export async function crearCotizacion(solicitud: SolicitudEntrada): Promise<CotizacionPublica> {
-  const { cotizacion } = await pedir<{ cotizacion: CotizacionPublica }>('/cotizaciones', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(solicitud),
-  });
-  return cotizacion;
+  return (await pedir<{ cotizacion: CotizacionPublica }>('/cotizaciones', conJson('POST', solicitud))).cotizacion;
+}
+
+// ---------- Sesión ----------
+
+/** null cuando no hay sesión: no es un error, es que nadie ha ingresado. */
+export async function obtenerSesion(): Promise<UsuarioSesion | null> {
+  try {
+    return (await pedir<{ usuario: UsuarioSesion }>('/sesion')).usuario;
+  } catch (error) {
+    if (error instanceof ErrorDeApi && error.estado === 401) return null;
+    throw error;
+  }
+}
+
+export async function ingresar(usuario: string, clave: string): Promise<UsuarioSesion> {
+  return (await pedir<{ usuario: UsuarioSesion }>('/sesion', conJson('POST', { usuario, clave }))).usuario;
+}
+
+export const salir = (): Promise<void> => pedir<void>('/sesion', { method: 'DELETE' });
+
+// ---------- Bandeja (asesor y gerencia) ----------
+
+export async function listarBandeja(vista: 'abiertas' | 'cerradas'): Promise<SolicitudBandeja[]> {
+  return (await pedir<{ solicitudes: SolicitudBandeja[] }>(`/bandeja?vista=${vista}`)).solicitudes;
+}
+
+export async function detalleBandeja(codigo: string): Promise<DetalleBandeja> {
+  return (await pedir<{ solicitud: DetalleBandeja }>(`/bandeja/${codigo}`)).solicitud;
+}
+
+export async function responderSolicitud(codigo: string, mensaje: string): Promise<DetalleBandeja> {
+  return (await pedir<{ solicitud: DetalleBandeja }>(`/bandeja/${codigo}/responder`, conJson('POST', { mensaje }))).solicitud;
+}
+
+export async function cerrarSolicitud(codigo: string, cierre: Cierre): Promise<DetalleBandeja> {
+  return (await pedir<{ solicitud: DetalleBandeja }>(`/bandeja/${codigo}/cerrar`, conJson('POST', cierre))).solicitud;
+}
+
+// ---------- Gerencia ----------
+
+export const cambiarPrecio = (sku: string, precioCop: number): Promise<{ sku: string; precioCop: number }> =>
+  pedir(`/gerencia/precios/${sku}`, conJson('PUT', { precioCop }));
+
+export async function obtenerAuditoria(): Promise<EventoAuditoria[]> {
+  return (await pedir<{ eventos: EventoAuditoria[] }>('/gerencia/auditoria')).eventos;
+}
+
+// ---------- Cliente con cuenta ----------
+
+export async function misCotizaciones(): Promise<CotizacionPublica[]> {
+  return (await pedir<{ cotizaciones: CotizacionPublica[] }>('/mis-cotizaciones')).cotizaciones;
 }

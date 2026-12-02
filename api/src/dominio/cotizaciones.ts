@@ -117,6 +117,17 @@ export function crearServicioCotizaciones(
     WHERE c.codigo = ?
   `);
 
+  const codigosPorCorreo = db.prepare(
+    'SELECT codigo FROM cotizaciones WHERE correo = ? ORDER BY creada_en DESC LIMIT 50',
+  );
+
+  /** Las cotizaciones de un cliente con cuenta, de la más reciente a la más antigua. */
+  function listarPorCorreo(correo: string): CotizacionPublica[] {
+    return (codigosPorCorreo.all(correo.toLowerCase()) as { codigo: string }[])
+      .map((fila) => obtener(fila.codigo))
+      .filter((cotizacion): cotizacion is CotizacionPublica => cotizacion !== null);
+  }
+
   function obtener(codigo: string): CotizacionPublica | null {
     const fila = porCodigo.get(codigo) as FilaCotizacion | undefined;
     return fila ? aPublica(fila) : null;
@@ -236,7 +247,7 @@ export function crearServicioCotizaciones(
     return creada;
   }
 
-  return { crear, obtener };
+  return { crear, obtener, listarPorCorreo };
 }
 
 export type ServicioCotizaciones = ReturnType<typeof crearServicioCotizaciones>;

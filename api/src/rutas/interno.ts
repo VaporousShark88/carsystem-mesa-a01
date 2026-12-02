@@ -10,6 +10,7 @@ import {
 import type { Config } from '../config.js';
 import type { BaseDatos } from '../db/conexion.js';
 import type { ServicioBandeja } from '../dominio/bandeja.js';
+import type { ServicioCotizaciones } from '../dominio/cotizaciones.js';
 import type { Tarifas } from '../dominio/tarifas.js';
 import { ErrorHttp } from '../errores.js';
 import { COOKIE_SESION, DURACION_SESION_MS, exigirRol, exigirSesion, type ServicioSesiones } from '../seguridad/sesiones.js';
@@ -121,6 +122,20 @@ export function rutasGerencia(db: BaseDatos, tarifas: Tarifas, auditoria: Audito
 
   router.get('/auditoria', (_req, res) => {
     res.json({ eventos: auditoria.recientes(200) });
+  });
+
+  return router;
+}
+
+/** El cliente con cuenta ve solo las cotizaciones hechas con su correo. */
+export function rutasCliente(db: BaseDatos, cotizaciones: ServicioCotizaciones): Router {
+  const router = Router();
+  router.use(exigirRol('cliente'));
+  const correoDe = db.prepare('SELECT correo FROM usuarios WHERE id = ?');
+
+  router.get('/', (req, res) => {
+    const fila = correoDe.get(req.usuario!.id) as { correo: string | null } | undefined;
+    res.json({ cotizaciones: fila?.correo ? cotizaciones.listarPorCorreo(fila.correo) : [] });
   });
 
   return router;
