@@ -81,7 +81,7 @@ Propuestas del equipo (rama `ajustes-equipo`, PR #14). Cada commit nombra a quie
 - **Ganancias y pérdidas.** Ruta `GET /api/gerencia/resultados`; pestaña en `/app/auditoria?vista=resultados` y bloque en el tablero.
 - **Llegadas por campaña.** `POST /api/llegadas` público y bloque en vivo en el tablero. Usa la tabla `llegadas`, que se crea sola sin subir `VERSION_ESQUEMA`.
 
-Vitrina 3D (rama `repuesto-3d`, que sale de `ajustes-equipo`). La idea fue de Eliana Orozco; Sebastián Jiménez la implementa:
+Vitrina 3D (rama `repuesto-3d`, PR #15, que sale de `ajustes-equipo`). La idea fue de Eliana Orozco; Sebastián Jiménez la implementa:
 
 - **Qué hace:** los doce repuestos del catálogo están modelados con código, sin archivos de modelo. Se giran y se acercan, y cada parte se elige en el modelo o en la lista. El interruptor de la ficha cambia según el repuesto: por dentro, en corte, capas separadas, caliente o montado en el motor.
 - **Rendimiento:** three.js va en un paquete aparte y cada modelo en el suyo. Se descargan solo al abrir la vitrina, y la escena dibuja solo cuando algo cambia.
@@ -120,13 +120,13 @@ Asistente del catálogo (rama `repuesto-3d`, pedido de Sebastián Jiménez):
 
 ## Lo que falta, en orden
 
-**Orden de fusión:** primero el PR #14 y después el de `repuesto-3d`, que lo contiene.
+**Orden de fusión:** primero el PR #14 (`ajustes-equipo`) y después el #15 (`repuesto-3d`), que lo contiene. Los dos con commit de fusión, no squash.
 
 **Producción va adelante de `main`.** El 2 de diciembre se desplegó desde la rama `ajustes-equipo`, con el PR #14 sin fusionar. No desplegar desde `main` hasta fusionarlo, o se pierden las propuestas del equipo en la publicación.
 
 1. **Importar la plantilla de Make:** `make/local/mensajes.blueprint.json` en el escenario «Carsystem CONNECT · Mensajes». Si falta en un clon, se genera con `npm run make:generar -- --local`. Sin esto, los correos no muestran el enlace de baja.
 2. **Datos del equipo:** integrantes, disciplinas y aportes ya están en `integrantes.txt` y `docs/aportes.md` (2 de diciembre). El equipo seguirá aportando: cada propuesta nueva entra con su nombre en el commit y en la tabla. Al final, cada integrante confirma su fila, escribe su documento y firma `docs/negocio.md`. Lo ideal es que cada quien lo haga con un commit propio: es la evidencia más fuerte del criterio de aportes. «Diego» es Felipe Carrillo (confirmado el 3 de diciembre).
-3. **Fusionar el PR #14** cuando todo esté listo, con commit de fusión y no squash: `docs/aportes.md` cita los hashes. Después, desplegar desde `main`. El dueño decide cuándo; mientras tanto, los cambios nuevos se suman a la rama `ajustes-equipo`.
+3. **Fusionar el PR #14 y después el #15** cuando todo esté listo, con commit de fusión y no squash: `docs/aportes.md` cita los hashes. Después, `npm install` (el #15 suma three.js) y desplegar desde `main`. El dueño decide cuándo; mientras tanto, los cambios nuevos se suman a la rama `repuesto-3d`.
 4. **Formulario docente:** enlace del repositorio, URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
 5. **Compartir el repositorio con el jurado** si sigue privado.
 
