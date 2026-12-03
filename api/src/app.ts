@@ -4,13 +4,15 @@ import path from 'node:path';
 import express, { type Express, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
-import { esquemaLlegada } from '@shared/esquemas';
+import { esquemaConversacion, esquemaLlegada } from '@shared/esquemas';
 import type { ErrorApi, RespuestaSalud } from '@shared/tipos';
 import type { Config } from './config.js';
 import type { BaseDatos } from './db/conexion.js';
 import { crearServicioBandeja } from './dominio/bandeja.js';
 import { crearServicioCampanas } from './dominio/campanas.js';
 import { crearCartera } from './dominio/cartera.js';
+import { crearCatalogo } from './dominio/catalogo.js';
+import { crearInventario } from './dominio/inventario.js';
 import { crearServicioCotizaciones } from './dominio/cotizaciones.js';
 import { crearServicioLlegadas } from './dominio/llegadas.js';
 import { crearServicioSeguimiento, type ResultadoSeguimiento } from './dominio/seguimiento.js';
@@ -22,6 +24,7 @@ import { rutasBajas, rutasCotizaciones } from './rutas/cotizaciones.js';
 import { rutasBandeja, rutasCatalogoInterno, rutasCliente, rutasGerencia, rutasSesion } from './rutas/interno.js';
 import { rutasReferencias } from './rutas/referencias.js';
 import { crearServicioSesiones, exigirRol } from './seguridad/sesiones.js';
+import { crearAsistente } from './servicios/asistente.js';
 import { crearAuditoria } from './servicios/auditoria.js';
 import { crearConocimiento } from './servicios/conocimiento.js';
 import { crearServicioIA } from './servicios/ia.js';
@@ -76,6 +79,7 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
         });
   const limiteSolicitudes = limitar(20, 'Recibimos muchas solicitudes seguidas. Espera un minuto e intenta de nuevo.');
   const limiteLlegadas = limitar(30, 'Demasiadas visitas seguidas desde la misma conexión.');
+  const limiteAsistente = limitar(12, 'Hiciste muchas preguntas seguidas. Espera un minuto y vuelve a escribir.');
   // Frena los intentos de adivinar contraseñas.
   const limiteIngreso = limitar(8, 'Demasiados intentos de ingreso. Espera un minuto e intenta de nuevo.');
 
@@ -86,6 +90,7 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
   const conocimiento = crearConocimiento(db);
   const campanas = crearServicioCampanas(db, config, reloj);
   const cartera = crearCartera(db, tarifas);
+  const inventario = crearInventario(db, reloj, auditoria);
   const bandeja = crearServicioBandeja(db, config, tarifas, crearServicioIA(config, conocimiento.paraIA), mensajes, auditoria, reloj);
   const cotizaciones = crearServicioCotizaciones(db, config, mensajes, tarifas, reloj, (id) => {
     // La IA trabaja en segundo plano: el cliente no espera por ella.
@@ -114,11 +119,19 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
     res.json(cuerpo);
   });
 
-  app.use('/api/referencias', rutasReferencias(db));
+  const catalogo = crearCatalogo(db);
+  app.use('/api/referencias', rutasReferencias(catalogo));
   // Preguntas frecuentes: la base de conocimiento, pública y de solo lectura.
   app.get('/api/conocimiento', (req, res) => {
     const texto = typeof req.query.q === 'string' ? req.query.q.slice(0, 60) : undefined;
     res.json({ entradas: conocimiento.listar(texto) });
+  });
+  // Asistente del catálogo: público, con su propio límite y sin guardar la conversación. Responde con
+  // Gemini y, si no está o su respuesta no pasa los controles, con reglas (control 8).
+  const asistente = crearAsistente(config, catalogo, conocimiento, reloj);
+  app.post('/api/asistente', limiteAsistente, async (req, res) => {
+    const { mensajes } = esquemaConversacion.parse(req.body ?? {});
+    res.json({ respuesta: await asistente.responder(mensajes) });
   });
   app.use('/api/cotizaciones', rutasCotizaciones(cotizaciones, seguimiento, limiteSolicitudes));
   app.use('/api/bajas', rutasBajas(seguimiento, limiteSolicitudes));
@@ -161,11 +174,11 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
     res.json({ panel: campanas.panel() });
   });
   app.get('/api/gerencia/cartera', exigirRol('gerencia'), (_req, res) => {
-    res.json({ cartera: cartera.cartera(), reorden: cartera.reorden() });
+    res.json({ cartera: cartera.cartera(), reorden: inventario.estado() });
   });
-  app.use('/api/gerencia', rutasGerencia(db, tarifas, auditoria));
+  app.use('/api/gerencia', rutasGerencia(db, tarifas, auditoria, inventario));
   app.use('/api/mis-cotizaciones', rutasCliente(db, cotizaciones));
-  app.use('/api/interno/catalogo', rutasCatalogoInterno(db, tarifas));
+  app.use('/api/interno/catalogo', rutasCatalogoInterno(db, tarifas, inventario));
 
   // Cualquier otra ruta de la API responde con un error claro, no con la interfaz.
   app.use('/api', (_req, res) => {

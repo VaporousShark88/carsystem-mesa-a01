@@ -395,4 +395,20 @@ CREATE TABLE IF NOT EXISTS llegadas (
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS idx_llegadas_fecha ON llegadas (llegada_en);
+
+-- Pedidos al proveedor: gerencia pide cuando una referencia llega a su punto de reorden y registra la
+-- llegada, que suma a las existencias. Un solo pedido en camino por referencia.
+-- Tabla nueva sin cambiar VERSION_ESQUEMA: se crea sola en el arranque y no toca las demás.
+CREATE TABLE IF NOT EXISTS pedidos_proveedor (
+  id          INTEGER PRIMARY KEY,
+  sku         TEXT NOT NULL REFERENCES referencias(sku),
+  unidades    INTEGER NOT NULL CHECK (unidades BETWEEN 1 AND 500),
+  pedido_en   TEXT NOT NULL,
+  llega_en    TEXT NOT NULL CHECK (llega_en GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  recibido_en TEXT,
+  recibidas   INTEGER CHECK (recibidas IS NULL OR recibidas BETWEEN 1 AND 500),
+  CHECK ((recibido_en IS NULL) = (recibidas IS NULL))
+) STRICT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_pedidos_en_camino ON pedidos_proveedor (sku) WHERE recibido_en IS NULL;
 `;

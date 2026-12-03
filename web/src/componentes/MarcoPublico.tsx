@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'wouter';
 import { useTema } from '../preferencias';
 import { IconoLuna, IconoSol } from './iconos';
+import { Marca } from './Marca';
 import { botonIcono } from './ui';
 
 /** Marco de las páginas a las que se llega desde un correo: la marca, el tema y el pie del catálogo. */
@@ -15,8 +16,7 @@ export function MarcoPublico({ children }: { children: ReactNode }) {
             href="/"
             className="-ml-2 inline-flex min-h-10 items-center gap-2 rounded-full px-2 text-[15px] font-semibold tracking-[-0.01em] transition-colors duration-150 hover:bg-superficie pointer-coarse:min-h-11"
           >
-            <span aria-hidden="true" className="size-2 rounded-full bg-senal" />
-            Carsystem CONNECT
+            <Marca tamano={26} />
           </Link>
           <button
             type="button"
@@ -39,7 +39,10 @@ export function MarcoPublico({ children }: { children: ReactNode }) {
               Preguntas frecuentes
             </a>
           </p>
-          <p>Caso educativo de los Bootcamps Estud-IA: la empresa, los clientes y los registros son ficticios.</p>
+          <p>
+            Caso educativo de los Bootcamps Estud-IA: la empresa, los clientes y los registros son ficticios. Las fotos se
+            generaron con IA y las personas no existen.
+          </p>
         </div>
       </footer>
     </div>

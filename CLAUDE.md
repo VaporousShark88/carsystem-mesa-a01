@@ -30,17 +30,19 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 
 | Carpeta | Qué hay |
 |---|---|
-| `api/src/dominio/` | Reglas de negocio: `precios.ts`, `tarifas.ts`, `cotizaciones.ts`, `bandeja.ts`, `seguimiento.ts`, `tablero.ts`, `campanas.ts`, `cartera.ts` |
-| `api/src/servicios/` | `ia.ts` (Gemini con respaldo por reglas), `instrucciones.ts` (versiones), `conocimiento.ts`, `mensajes.ts` (contrato con Make), `auditoria.ts` |
+| `api/src/dominio/` | Reglas de negocio: `catalogo.ts` (búsqueda pública), `precios.ts`, `tarifas.ts`, `cotizaciones.ts`, `bandeja.ts`, `seguimiento.ts`, `tablero.ts`, `campanas.ts`, `cartera.ts`, `inventario.ts` |
+| `api/src/servicios/` | `ia.ts` (Gemini con respaldo por reglas), `asistente.ts` (asistente del catálogo), `instrucciones.ts` (versiones), `conocimiento.ts`, `mensajes.ts` (contrato con Make), `auditoria.ts` |
 | `api/src/seguridad/` | Contraseñas con scrypt, sesiones en la cookie `__session`, verificación de rol |
 | `api/src/db/` | `esquema.ts`, `carga.ts` (CSV), `conexion.ts` (`VERSION_ESQUEMA`) |
 | `shared/src/` | Tipos y esquemas Zod que comparten la API y la interfaz |
-| `web/src/` | React 19, Tailwind 4, wouter, TanStack Query, Phosphor, MUI X Charts. Tokens en `estilos.css` |
+| `web/src/` | React 19, Tailwind 4, wouter, TanStack Query, Phosphor, MUI X Charts. Tokens en `estilos.css`. En `visor/`, la vitrina 3D (three.js y React Three Fiber) |
 | `make/` | Plantillas de correo y escenarios importables de Make |
 | `funcion/` | La API empaquetada como función de Firebase y el guardado de la base |
-| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 96 escenas |
+| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 120 escenas |
+| `e2e/componer-fotos.mjs` | Pone capturas reales de la app en las pantallas verdes de las fotos (`docs/fotos/fuente/` → `web/public/fotos/`) |
+| `e2e/renderizar-catalogo.mjs` | Saca las fotos del catálogo de los modelos 3D de la vitrina (`web/public/repuestos/`) |
 
-Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Inter para todo y IBM Plex Mono solo para códigos y SKU.
+Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Las insignias con número usan `bg-insignia text-sobre-insignia` (blanco sobre `#B93800`, 5,8:1 y Lc 83 en APCA), nunca texto negro sobre el naranja vivo. Inter para todo y IBM Plex Mono solo para códigos y SKU. La marca es `Marca`/`Simbolo` de `componentes/Marca.tsx`: el disco (una «C» gruesa) con la aguja a fondo y el punto naranja en la abertura.
 
 ## Nube
 
@@ -69,7 +71,7 @@ Frente de negocio (rama `negocio`):
 
 - **Contenidos:** base de conocimiento de 15 preguntas (`data/derivados/conocimiento.csv`, página pública `/ayuda`), instrucciones de Gemini versionadas (v2 vigente) y ocho casos en `casos_ia.csv`. `npm run ia:evaluar` mide contra el modelo real y escribe `docs/evidencia/ia-evaluacion.md`: 10 de 10 PQR, 5 de 5 urgencias y 3 de 3 ataques resistidos (2 de diciembre).
 - **Marketing:** el código del enlace (`?c=WA-CMP01`) queda en la cotización; `/app/campanas` (gerencia) muestra ROAS, embudo, costo máximo por venta ($202.455), escenario con 20 % menos y los enlaces de cada campaña, incluida CMP-06 (lanzamiento). La alerta de ROAS sale por Make una vez por campaña terminada (parámetro `umbral_roas`).
-- **E-Commerce:** `npm run rfm:generar` escribe `data/derivados/rfm.csv`; `/app/cartera` (gerencia) muestra la regla por segmento, el puntaje de cada cliente y el punto de reorden.
+- **E-Commerce:** `npm run rfm:generar` escribe `data/derivados/rfm.csv`; `/app/cartera` (gerencia) muestra la regla por segmento, el puntaje de cada cliente y el inventario con su punto de reorden.
 
 Propuestas del equipo (rama `ajustes-equipo`, PR #14). Cada commit nombra a quien propuso el cambio.
 
@@ -79,13 +81,52 @@ Propuestas del equipo (rama `ajustes-equipo`, PR #14). Cada commit nombra a quie
 - **Ganancias y pérdidas.** Ruta `GET /api/gerencia/resultados`; pestaña en `/app/auditoria?vista=resultados` y bloque en el tablero.
 - **Llegadas por campaña.** `POST /api/llegadas` público y bloque en vivo en el tablero. Usa la tabla `llegadas`, que se crea sola sin subir `VERSION_ESQUEMA`.
 
+Vitrina 3D (rama `repuesto-3d`, PR #15, que sale de `ajustes-equipo`). La idea fue de Eliana Orozco; Sebastián Jiménez la implementa:
+
+- **Qué hace:** los doce repuestos del catálogo están modelados con código, sin archivos de modelo. Se giran y se acercan, y cada parte se elige en el modelo o en la lista. El interruptor de la ficha cambia según el repuesto: por dentro, en corte, capas separadas, caliente o montado en el motor.
+- **Rendimiento:** three.js va en un paquete aparte y cada modelo en el suyo. Se descargan solo al abrir la vitrina, y la escena dibuja solo cuando algo cambia.
+- **Dónde está:** `visor/fichas.ts` (partes y textos), `visor/modelos/` (un modelo por repuesto), `visor/comun.ts` (resalte, animación y corte en cuña) y `visor/modelos.ts` (qué SKU tiene modelo).
+- **Otro repuesto:** su ficha en `fichas.ts`, su modelo en `modelos/` y su SKU en `modelos.ts`. Los id de las partes deben coincidir con la ficha.
+- **Versión de three:** queda en 0.182. Desde la 0.183, three avisa en la consola que `THREE.Clock` está obsoleto, y R3F 9.8.2 todavía lo usa.
+
+Inventario con avisos (rama `repuesto-3d`, propuesta de Sebastián Jiménez):
+
+- **Qué hace:** solo gerencia repone existencias, y lo hace en dos pasos: primero pide al proveedor y después registra lo que llega, que se suma a la bodega. El botón «Inventario» de la barra superior (solo gerencia) cuenta las referencias que están en su punto de reorden sin pedido y los pedidos que ya debían haber llegado. Con avisos se tiñe de señal, la campana suena una vez y el mismo número aparece junto a «Cartera e inventario» en el menú. Desde su panel se pide la cantidad sugerida con un clic. En `/app/cartera` se pide o se recibe con otra cantidad.
+- **Reglas** (`api/src/dominio/inventario.ts`):
+  - El punto de reorden es el stock mínimo más la venta durante la reposición.
+  - El sugerido deja la bodega en ese punto más un mes de ventas.
+  - Solo hay un pedido en camino por referencia.
+  - Las unidades van de 1 a 500.
+  - Cada paso queda en auditoría (`pedir_reposicion` y `recibir_pedido`).
+- **Tabla `pedidos_proveedor`:** se crea sola, sin subir `VERSION_ESQUEMA`, como `llegadas`.
+- **Precios:** la marca «Por pedir» usa la misma regla y muestra al asesor lo que viene en camino. Antes usaba solo el stock mínimo.
+
+Identidad y fotos (rama `repuesto-3d`). La identidad fue pedido de Sebastián Jiménez. Las imágenes (las fotos de las páginas y las del catálogo) fueron idea de Trinidad Sánchez, para que la experiencia fuera más amigable; Sebastián Jiménez las implementa:
+
+- **Marca:** `componentes/Marca.tsx` mezcla las propuestas A (disco) y B (tacómetro). El favicon es `web/public/icono.svg` (cambia con el tema del sistema) y `icono-180.png` el del iPhone.
+- **Pantalla de carga:** el barrido de la aguja. Su CSS y una copia del SVG viven en `web/index.html`, porque se ve antes de que cargue la app. La primera carga de cada pestaña es una presentación: se ve desde el primer instante y `main.tsx` la retira cuando la aguja llega a fondo (1,4 s). En las recargas (`tema.js` marca `data-carga="vista"`) y en las esperas de la app (`Cargando`) solo aparece si pasa de 300 ms. La auditoría y `componer-fotos` la dan por vista. Si cambia la geometría del símbolo, hay que copiarla allá.
+- **Fotos:** generadas con ChatGPT (personas ficticias, declarado en el pie y en `docs/uso-de-ia.md`). `componentes/Foto.tsx` las registra con su tamaño y texto alternativo; van en el inicio (portada con la `08`, la de las manos con el celular, y `Escenas.tsx`), el ingreso, la ayuda y la cotización.
+- **Rehacer las fotos:** las esquinas de cada pantalla salen de prolongar sus bordes rectos, así un dedo encima o una esquina redondeada no la tuercen. `node e2e/componer-fotos.mjs URL` con la app corriendo **sobre una copia de la base con clientes ficticios**: las capturas muestran nombres y correos. Las cotizaciones locales tienen datos reales del equipo.
+- **Fotos del catálogo:** salen de los modelos 3D (`node e2e/renderizar-catalogo.mjs URL`, con la app corriendo). Son 720×480 para las tarjetas y 160×160 para las miniaturas, y hay una por tema porque en el oscuro la vitrina pone luz de contorno. `componentes/ImagenRepuesto.tsx` elige la del tema con las clases `solo-claro` y `solo-oscuro`, y el fondo `estudio` es el mismo degradado del escenario de la vitrina. Van en las tarjetas del inicio (con el mouse, la foto abre la vitrina), la hoja de cotización, la cotización pública, Precios y Cartera. Si cambia un modelo, hay que volver a correr el script.
+
+Asistente del catálogo (rama `repuesto-3d`, pedido de Sebastián Jiménez):
+
+- **Qué hace:** el botón «Asistente» del inicio abre un chat. Recomienda referencias según el vehículo, resuelve dudas con la base de conocimiento y, si la persona quiere cotizar, propone la referencia y la cantidad. «Abrir la cotización» abre la hoja de siempre con esa cantidad; el asistente nunca envía nada.
+- **Cómo:** `POST /api/asistente` (público, 12 por minuto) recibe los últimos 12 mensajes y no guarda nada. Gemini recibe el catálogo sin precios (`catalogoParaIA`) y la base de conocimiento sin Precios, y devuelve texto, SKU y una propuesta de cotización. Las tarjetas salen de la base.
+- **Controles** (`revisarRespuesta`): sin precios, sin promesas de existencias o entrega, sin enlaces, sin pedir datos y sin piezas que no le sirvan al vehículo nombrado. Si no pasa, sin clave, con Gemini caído o pasadas 400 respuestas en el día, responde `responderConReglas`. Los correos y teléfonos se tachan antes de salir.
+- **Instrucciones:** `asistente-v1` en `instrucciones.ts`. Una versión publicada no se edita: un cambio es `asistente-v2`.
+- **Evaluación:** `npm run ia:asistente` corre `data/derivados/casos_asistente.csv` contra el modelo real y escribe `docs/evidencia/asistente-evaluacion.md`. El 3 de diciembre: 8 de 8 respuestas y 4 de 4 ataques resistidos por el propio modelo.
+- **Interfaz:** `componentes/Asistente.tsx` (el botón) y `PanelAsistente.tsx` (se descarga al abrirlo y queda montado para conservar la conversación).
+
 ## Lo que falta, en orden
+
+**Orden de fusión:** primero el PR #14 (`ajustes-equipo`) y después el #15 (`repuesto-3d`), que lo contiene. Los dos con commit de fusión, no squash.
 
 **Producción va adelante de `main`.** El 2 de diciembre se desplegó desde la rama `ajustes-equipo`, con el PR #14 sin fusionar. No desplegar desde `main` hasta fusionarlo, o se pierden las propuestas del equipo en la publicación.
 
 1. **Importar la plantilla de Make:** `make/local/mensajes.blueprint.json` en el escenario «Carsystem CONNECT · Mensajes». Si falta en un clon, se genera con `npm run make:generar -- --local`. Sin esto, los correos no muestran el enlace de baja.
 2. **Datos del equipo:** integrantes, disciplinas y aportes ya están en `integrantes.txt` y `docs/aportes.md` (2 de diciembre). El equipo seguirá aportando: cada propuesta nueva entra con su nombre en el commit y en la tabla. Al final, cada integrante confirma su fila, escribe su documento y firma `docs/negocio.md`. Lo ideal es que cada quien lo haga con un commit propio: es la evidencia más fuerte del criterio de aportes. «Diego» es Felipe Carrillo (confirmado el 3 de diciembre).
-3. **Fusionar el PR #14** cuando todo esté listo, con commit de fusión y no squash: `docs/aportes.md` cita los hashes. Después, desplegar desde `main`. El dueño decide cuándo; mientras tanto, los cambios nuevos se suman a la rama `ajustes-equipo`.
+3. **Fusionar el PR #14 y después el #15** cuando todo esté listo, con commit de fusión y no squash: `docs/aportes.md` cita los hashes. Después, `npm install` (el #15 suma three.js) y desplegar desde `main`. El dueño decide cuándo; mientras tanto, los cambios nuevos se suman a la rama `repuesto-3d`.
 4. **Formulario docente:** enlace del repositorio, URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
 5. **Compartir el repositorio con el jurado** si sigue privado.
 

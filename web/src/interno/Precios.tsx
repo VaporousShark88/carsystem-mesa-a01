@@ -3,8 +3,9 @@ import { Fragment, useState, type FormEvent } from 'react';
 import type { ReferenciaInterna, Rol } from '@shared/tipos';
 import { cambiarPrecio, catalogoInterno, ErrorDeApi, mensajeDe } from '../api';
 import { IconoEditar } from '../componentes/iconos';
-import { pesos } from '../formato';
+import { fechaCorta, pesos } from '../formato';
 import { Aviso, botonIcono, botonPrincipal, botonSecundario, claseCampoInterno, Encabezado, Esqueleto, Etiqueta, Pagina, Resumen } from './piezas';
+import { MiniaturaRepuesto } from '../componentes/ImagenRepuesto';
 
 const porcentaje = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 const TOPE_MEDIDOR = 50;
@@ -36,13 +37,18 @@ function Margen({ margenPct, minimoPct }: { margenPct: number; minimoPct: number
   );
 }
 
+/** Bodega con la misma regla del inventario de gerencia: el punto de reorden y el pedido en camino. */
 function Bodega({ referencia }: { referencia: ReferenciaInterna }) {
-  const bajo = referencia.existencias <= referencia.stockMinimo;
   return (
     <div className="flex items-center gap-2.5 whitespace-nowrap">
-      <span className={`text-sm font-semibold tabular-nums ${bajo ? 'text-atencion-texto' : ''}`}>{referencia.existencias}</span>
+      <span className={`text-sm font-semibold tabular-nums ${referencia.pedir ? 'text-atencion-texto' : ''}`}>{referencia.existencias}</span>
       <span className="text-xs text-texto-suave">mín. {referencia.stockMinimo}</span>
-      {bajo && <Etiqueta tono="atencion">Reordenar</Etiqueta>}
+      {referencia.pedir && <Etiqueta tono="atencion">Por pedir</Etiqueta>}
+      {referencia.pedido && (
+        <Etiqueta>
+          {referencia.pedido.unidades} en camino · {fechaCorta(referencia.pedido.llegaEn)}
+        </Etiqueta>
+      )}
     </div>
   );
 }
@@ -62,7 +68,8 @@ export function Precios({ rol }: { rol: Rol }) {
   const columnas = esGerencia ? 7 : 4;
 
   const unidades = referencias.reduce((suma, r) => suma + r.existencias, 0);
-  const bajoMinimo = referencias.filter((r) => r.existencias <= r.stockMinimo).length;
+  const porPedir = referencias.filter((r) => r.pedir).length;
+  const enCamino = referencias.filter((r) => r.pedido !== null).length;
   const conMargen = referencias.filter((r) => r.margenPct !== undefined);
   const masAjustada = conMargen.reduce<ReferenciaInterna | null>(
     (menor, r) => (menor === null || (r.margenPct ?? 0) < (menor.margenPct ?? 0) ? r : menor),
@@ -90,7 +97,11 @@ export function Precios({ rol }: { rol: Rol }) {
             datos={[
               { etiqueta: 'Referencias', valor: referencias.length },
               { etiqueta: 'Unidades en bodega', valor: unidades, nota: 'conteo físico' },
-              { etiqueta: 'En el mínimo o por debajo', valor: bajoMinimo, nota: 'para reordenar' },
+              {
+                etiqueta: 'Por pedir',
+                valor: porPedir,
+                nota: enCamino > 0 ? `en su punto de reorden; ${enCamino} en camino` : 'en su punto de reorden o por debajo',
+              },
               ...(esGerencia && margenPromedio !== null
                 ? [
                     {
@@ -127,11 +138,14 @@ export function Precios({ rol }: { rol: Rol }) {
                   <Fragment key={referencia.sku}>
                     <tr className="border-b border-linea transition-colors duration-150 last:border-b-0 hover:bg-superficie/50">
                       <td className="px-5 py-3.5">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-sm font-semibold">{referencia.producto}</span>
-                          <span className="text-xs text-texto-suave">
-                            <span className="font-mono">{referencia.sku}</span> · {referencia.marca} · {referencia.categoria}
-                          </span>
+                        <div className="flex items-center gap-3">
+                          <MiniaturaRepuesto sku={referencia.sku} />
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-sm font-semibold">{referencia.producto}</span>
+                            <span className="text-xs text-texto-suave">
+                              <span className="font-mono">{referencia.sku}</span> · {referencia.marca} · {referencia.categoria}
+                            </span>
+                          </div>
                         </div>
                       </td>
                       <td className="px-4 py-3.5">

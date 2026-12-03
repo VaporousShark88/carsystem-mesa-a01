@@ -51,6 +51,15 @@ async function sesionDe(navegador, rol) {
   return estado;
 }
 
+/** Abre la vitrina 3D de un repuesto y espera el lienzo (o el aviso de que no hay WebGL). */
+async function abrirVitrina(p, producto = 'Batería 12V 60Ah') {
+  await p.goto(BASE);
+  await p.getByRole('button', { name: `Ver en 3D: ${producto}` }).click();
+  await p.getByRole('heading', { level: 2, name: producto }).waitFor();
+  await p.locator('dialog canvas').or(p.getByText('Este navegador no puede mostrar el modelo 3D.')).first().waitFor();
+  await p.waitForTimeout(1200);
+}
+
 // Cada escena deja la página en un estado que vale la pena revisar.
 const ESCENAS = [
   { nombre: 'catalogo', preparar: async (p) => { await p.goto(BASE); await p.getByRole('heading', { level: 3 }).first().waitFor(); } },
@@ -82,6 +91,49 @@ const ESCENAS = [
       const agregar = p.getByRole('button', { name: 'Agregar una unidad' });
       while (!(await asesor.isVisible()) && (await agregar.isEnabled())) await agregar.click();
       await p.getByLabel(/Mensaje para el asesor/).fill('La necesito para hoy, tengo un carro varado.');
+    },
+  },
+  {
+    nombre: 'asistente',
+    preparar: async (p) => {
+      await p.goto(BASE);
+      await p.getByRole('button', { name: 'Asistente' }).click();
+      await p.getByRole('dialog', { name: 'Asistente de Carsystem' }).waitFor();
+      await p.getByLabel('Escribe tu pregunta').fill('Quiero cotizar 2 filtros de aceite');
+      await p.keyboard.press('Enter');
+      await p.getByRole('button', { name: 'Abrir la cotización' }).waitFor();
+      await p.waitForTimeout(500);
+    },
+  },
+  {
+    nombre: 'vitrina-3d',
+    preparar: async (p) => {
+      await abrirVitrina(p);
+    },
+  },
+  {
+    nombre: 'vitrina-3d-por-dentro',
+    preparar: async (p) => {
+      await abrirVitrina(p);
+      const interruptor = p.getByRole('switch', { name: /Ver por dentro/ });
+      // Sin WebGL el visor muestra la ficha sola y el interruptor queda deshabilitado.
+      if (await interruptor.isEnabled()) {
+        await p.getByRole('button', { name: 'Seis celdas' }).click();
+        await p.waitForTimeout(1500);
+      }
+    },
+  },
+  {
+    // Otro repuesto, con el interruptor de otra clase: los textos de cada ficha cambian de largo.
+    nombre: 'vitrina-3d-distribucion',
+    preparar: async (p) => {
+      await abrirVitrina(p, 'Kit de distribución');
+      const interruptor = p.getByRole('switch', { name: /Ver en el motor/ });
+      if (await interruptor.isEnabled()) {
+        await interruptor.click();
+        await p.getByRole('button', { name: 'Tensor' }).click();
+        await p.waitForTimeout(1500);
+      }
     },
   },
   {
@@ -198,7 +250,30 @@ const ESCENAS = [
     },
   },
   { nombre: 'campanas', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/campanas`); await p.getByRole('heading', { name: 'Enlaces con código' }).waitFor(); } },
-  { nombre: 'cartera', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/cartera`); await p.getByRole('heading', { name: 'Punto de reorden' }).waitFor(); } },
+  { nombre: 'cartera', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/cartera`); await p.getByRole('heading', { name: 'Inventario y pedidos' }).waitFor(); } },
+  // Pedido al proveedor: el formulario de la fila más urgente, abierto sin enviarlo.
+  {
+    nombre: 'cartera-pedido',
+    rol: 'gerencia',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/app/cartera#inventario`);
+      await p.getByRole('heading', { name: 'Inventario y pedidos' }).waitFor();
+      await p.getByRole('region', { name: 'Inventario y pedidos' }).getByRole('button').first().click();
+      await p.getByRole('button', { name: /^Registrar (pedido|llegada)$/ }).waitFor();
+      await p.waitForTimeout(400);
+    },
+  },
+  // La campana de gerencia con el panel de lo que toca pedir.
+  {
+    nombre: 'avisos-inventario',
+    rol: 'gerencia',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/app/tablero`);
+      await p.getByRole('button', { name: /^Inventario (\d+ avisos?|sin avisos)$/ }).click();
+      await p.getByRole('dialog', { name: 'Inventario' }).getByRole('link', { name: 'Ver todo el inventario' }).waitFor();
+      await p.waitForTimeout(400);
+    },
+  },
   {
     nombre: 'ayuda',
     preparar: async (p) => {
@@ -277,7 +352,11 @@ for (const tamano of TAMANOS) {
           locale: 'es-CO',
           storageState: escena.rol ? SESIONES[escena.rol] : undefined,
         });
-        await contexto.addInitScript((elegido) => localStorage.setItem('carsystem-tema', elegido), tema);
+        // La presentación del loader (primera carga de la pestaña) taparía la página: se da por vista.
+        await contexto.addInitScript((elegido) => {
+          localStorage.setItem('carsystem-tema', elegido);
+          sessionStorage.setItem('carsystem-carga', 'vista');
+        }, tema);
         const pagina = await contexto.newPage();
         pagina.setDefaultTimeout(12_000);
         sesiones.set(clave, { contexto, pagina });

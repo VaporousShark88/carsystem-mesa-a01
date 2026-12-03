@@ -41,6 +41,16 @@ import { CopyIcon } from '@phosphor-icons/react/dist/csr/Copy';
 import { MegaphoneIcon } from '@phosphor-icons/react/dist/csr/Megaphone';
 import { QuestionIcon } from '@phosphor-icons/react/dist/csr/Question';
 import { UsersThreeIcon } from '@phosphor-icons/react/dist/csr/UsersThree';
+import { ArrowClockwiseIcon } from '@phosphor-icons/react/dist/csr/ArrowClockwise';
+import { CubeIcon } from '@phosphor-icons/react/dist/csr/Cube';
+import { CubeTransparentIcon } from '@phosphor-icons/react/dist/csr/CubeTransparent';
+import { MagnifyingGlassMinusIcon } from '@phosphor-icons/react/dist/csr/MagnifyingGlassMinus';
+import { MagnifyingGlassPlusIcon } from '@phosphor-icons/react/dist/csr/MagnifyingGlassPlus';
+import { EngineIcon } from '@phosphor-icons/react/dist/csr/Engine';
+import { ThermometerHotIcon } from '@phosphor-icons/react/dist/csr/ThermometerHot';
+import { BellIcon } from '@phosphor-icons/react/dist/csr/Bell';
+import { TruckIcon } from '@phosphor-icons/react/dist/csr/Truck';
+import { ChatCircleDotsIcon } from '@phosphor-icons/react/dist/csr/ChatCircleDots';
 
 // Iconos de Phosphor (licencia MIT). Todos pasan por aquí para que compartan tamaño y grosor,
 // y son decorativos: el texto de al lado dice lo mismo.
@@ -93,3 +103,13 @@ export const IconoCartera = /* @__PURE__ */ crear(UsersThreeIcon);
 export const IconoAyuda = /* @__PURE__ */ crear(QuestionIcon);
 export const IconoCopiar = /* @__PURE__ */ crear(CopyIcon);
 export const IconoWhatsApp = /* @__PURE__ */ crear(WhatsappLogoIcon);
+export const IconoCubo = /* @__PURE__ */ crear(CubeIcon);
+export const IconoPorDentro = /* @__PURE__ */ crear(CubeTransparentIcon);
+export const IconoGirar = /* @__PURE__ */ crear(ArrowClockwiseIcon);
+export const IconoAcercar = /* @__PURE__ */ crear(MagnifyingGlassPlusIcon);
+export const IconoCalor = /* @__PURE__ */ crear(ThermometerHotIcon);
+export const IconoMotor = /* @__PURE__ */ crear(EngineIcon);
+export const IconoAlejar = /* @__PURE__ */ crear(MagnifyingGlassMinusIcon);
+export const IconoCampana = /* @__PURE__ */ crear(BellIcon);
+export const IconoCamion = /* @__PURE__ */ crear(TruckIcon);
+export const IconoAsistente = /* @__PURE__ */ crear(ChatCircleDotsIcon, 'fill');

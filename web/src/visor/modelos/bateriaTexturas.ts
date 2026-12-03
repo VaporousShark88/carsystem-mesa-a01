@@ -1,0 +1,215 @@
+// Texturas de la batería: etiquetas, relieve de la tapa y rejilla de las placas. La marca Voltara es
+// ficticia, como el caso.
+
+import type { CanvasTexture } from 'three';
+import { conFuentes, crearRuido, letra, lienzo, MONO, redondeado, repetir, SANS, texturaDeColor, type Pincel } from '../texturas';
+
+/** Azul de la marca del fabricante. Es arte del producto, no un color de la interfaz. */
+const AZUL = '#1f6bff';
+
+/** Cifra grande con su unidad pequeña al lado, reducida si no cabe en la columna. */
+function cifra(ctx: Pincel, valor: string, unidad: string, nombre: string, x: number, base: number, ancho: number) {
+  letra(ctx, `760 230px ${SANS}`, -8);
+  const anchoValor = ctx.measureText(valor).width;
+  letra(ctx, `640 100px ${SANS}`, -2);
+  const anchoUnidad = ctx.measureText(unidad).width;
+  const escala = Math.min(1, ancho / (anchoValor + 18 + anchoUnidad));
+
+  ctx.save();
+  ctx.translate(x, base);
+  ctx.scale(escala, escala);
+  ctx.fillStyle = '#ffffff';
+  letra(ctx, `760 230px ${SANS}`, -8);
+  ctx.fillText(valor, 0, 0);
+  ctx.fillStyle = '#c3c9d2';
+  letra(ctx, `640 100px ${SANS}`, -2);
+  ctx.fillText(unidad, anchoValor + 18, 0);
+  ctx.restore();
+
+  ctx.fillStyle = '#8b929c';
+  letra(ctx, `600 46px ${SANS}`, 6);
+  ctx.fillText(nombre, x + 4, base + 92);
+}
+
+function rayo(ctx: Pincel, x: number, y: number, lado: number) {
+  ctx.fillStyle = AZUL;
+  redondeado(ctx, x, y, lado, lado, lado * 0.24);
+  ctx.fill();
+  const puntos: [number, number][] = [
+    [0.58, 0.12],
+    [0.27, 0.56],
+    [0.47, 0.56],
+    [0.4, 0.88],
+    [0.74, 0.42],
+    [0.53, 0.42],
+    [0.62, 0.12],
+  ];
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  for (const [u, v] of puntos) ctx.lineTo(x + u * lado, y + v * lado);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function dibujarFrontal(ctx: Pincel, ancho: number, alto: number) {
+  ctx.clearRect(0, 0, ancho, alto);
+  ctx.save();
+  redondeado(ctx, 0, 0, ancho, alto, 46);
+  ctx.clip();
+  const fondo = ctx.createLinearGradient(0, 0, ancho * 0.3, alto);
+  fondo.addColorStop(0, '#1b1e22');
+  fondo.addColorStop(1, '#0d0e10');
+  ctx.fillStyle = fondo;
+  ctx.fillRect(0, 0, ancho, alto);
+  ctx.fillStyle = AZUL;
+  ctx.fillRect(0, alto - 236, ancho, 236);
+  ctx.restore();
+
+  const margen = 124;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#ffffff';
+  letra(ctx, `820 200px ${SANS}`, -6);
+  ctx.fillText('VOLTARA', margen, 318);
+  rayo(ctx, ancho - margen - 184, 150, 184);
+
+  ctx.fillStyle = '#2c3036';
+  ctx.fillRect(margen, 424, ancho - margen * 2, 4);
+
+  const columnas: [string, string, string][] = [
+    ['12', 'V', 'VOLTAJE'],
+    ['60', 'Ah', 'CAPACIDAD'],
+    ['500', 'CCA', 'ARRANQUE EN FRÍO'],
+  ];
+  const anchoColumna = (ancho - margen * 2) / 3;
+  columnas.forEach(([valor, unidad, nombre], indice) => {
+    const x = margen + indice * anchoColumna + (indice > 0 ? 48 : 0);
+    cifra(ctx, valor, unidad, nombre, x, 726, anchoColumna - 84);
+    if (indice > 0) {
+      ctx.fillStyle = '#2c3036';
+      ctx.fillRect(x - 48, 520, 4, 310);
+    }
+  });
+
+  ctx.fillStyle = '#ffffff';
+  letra(ctx, `720 62px ${SANS}`, 9);
+  ctx.fillText('LIBRE DE MANTENIMIENTO', margen, alto - 96);
+  ctx.textAlign = 'right';
+  letra(ctx, `500 62px ${MONO}`, 2);
+  ctx.fillText('VT-60-NS', ancho - margen, alto - 96);
+  ctx.textAlign = 'left';
+}
+
+function dibujarTrasera(ctx: Pincel, ancho: number, alto: number) {
+  ctx.clearRect(0, 0, ancho, alto);
+  ctx.fillStyle = '#ebeae5';
+  redondeado(ctx, 0, 0, ancho, alto, 40);
+  ctx.fill();
+
+  const margen = 112;
+  ctx.fillStyle = '#16171a';
+  letra(ctx, `760 74px ${SANS}`, 7);
+  ctx.fillText('PRECAUCIONES', margen, 176);
+
+  const lineas = [
+    'Usa gafas y guantes: contiene ácido sulfúrico.',
+    'Sin chispas ni llamas cerca: libera gases inflamables.',
+    'Mantenla fuera del alcance de los niños.',
+    'Contiene plomo: entrégala usada para reciclarla.',
+  ];
+  letra(ctx, `520 50px ${SANS}`, 0);
+  lineas.forEach((linea, indice) => {
+    const y = 300 + indice * 104;
+    ctx.fillStyle = '#16171a';
+    ctx.fillRect(margen, y - 30, 16, 16);
+    ctx.fillStyle = '#2b2d31';
+    ctx.fillText(linea, margen + 44, y, 1300);
+  });
+
+  const cx = ancho - 290;
+  const cy = 430;
+  ctx.strokeStyle = '#16171a';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 168, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#16171a';
+  ctx.textAlign = 'center';
+  letra(ctx, `760 150px ${SANS}`, -2);
+  ctx.fillText('Pb', cx, cy + 54);
+  letra(ctx, `640 42px ${SANS}`, 6);
+  ctx.fillText('RECICLABLE', cx, cy + 262);
+  ctx.textAlign = 'left';
+
+  ctx.fillStyle = '#c9c7c0';
+  ctx.fillRect(margen, alto - 160, ancho - margen * 2, 3);
+  ctx.fillStyle = '#5f6268';
+  letra(ctx, `500 40px ${MONO}`, 1);
+  ctx.fillText('VOLTARA · VT-60-NS · 12V 60Ah 500CCA', margen, alto - 88);
+}
+
+/** «VOLTARA» moldeado en la tapa: una sombra corrida debajo y el texto un tono más claro que el plástico. */
+function dibujarRelieve(ctx: Pincel, ancho: number, alto: number) {
+  ctx.clearRect(0, 0, ancho, alto);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  letra(ctx, `820 150px ${SANS}`, 10);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+  ctx.fillText('VOLTARA', ancho / 2, alto / 2 + 6);
+  ctx.fillStyle = '#3d4148';
+  ctx.fillText('VOLTARA', ancho / 2, alto / 2);
+}
+
+/** Rejilla de plomo con pasta activa: se multiplica por el color de cada placa. */
+function dibujarRejilla(ctx: Pincel, lado: number) {
+  ctx.fillStyle = '#cfcfcf';
+  ctx.fillRect(0, 0, lado, lado);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3;
+  for (let x = 0; x <= lado; x += 32) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + 10, lado);
+    ctx.stroke();
+  }
+  for (let y = 0; y <= lado; y += 22) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(lado, y);
+    ctx.stroke();
+  }
+}
+
+export interface Texturas {
+  frontal: CanvasTexture;
+  trasera: CanvasTexture;
+  relieve: CanvasTexture;
+  ruido: CanvasTexture;
+  rejilla: CanvasTexture;
+  /** Se cumple cuando las etiquetas quedaron dibujadas con las fuentes de la aplicación. */
+  listas: Promise<void>;
+}
+
+export function crearTexturas(anisotropia: number): Texturas {
+  const frontal = lienzo(2048, 1280);
+  const trasera = lienzo(2048, 1024);
+  const relieve = lienzo(1024, 256);
+  const rejilla = lienzo(256, 256);
+
+  const dibujarTodo = () => {
+    dibujarFrontal(frontal.ctx, 2048, 1280);
+    dibujarTrasera(trasera.ctx, 2048, 1024);
+    dibujarRelieve(relieve.ctx, 1024, 256);
+  };
+  dibujarTodo();
+  dibujarRejilla(rejilla.ctx, 256);
+
+  const texturas = {
+    frontal: texturaDeColor(frontal.canvas, anisotropia),
+    trasera: texturaDeColor(trasera.canvas, anisotropia),
+    relieve: texturaDeColor(relieve.canvas, anisotropia),
+    ruido: repetir(crearRuido(), 5),
+    rejilla: repetir(texturaDeColor(rejilla.canvas, anisotropia), 7, 6),
+  };
+  const listas = conFuentes(dibujarTodo, [texturas.frontal, texturas.trasera, texturas.relieve]);
+  return { ...texturas, listas };
+}

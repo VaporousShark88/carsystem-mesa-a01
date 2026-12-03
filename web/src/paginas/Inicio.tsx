@@ -1,17 +1,24 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type { MarcaVehiculo, Referencia } from '@shared/tipos';
 import { buscarReferencias, obtenerVehiculos, registrarLlegada } from '../api';
+import { Asistente } from '../componentes/Asistente';
 import { BuscadorVehiculo, type Vehiculo } from '../componentes/BuscadorVehiculo';
 import { Link } from 'wouter';
 import { IconoBuscar, IconoCerrar, IconoLuna, IconoSol, IconoTexto, IconoUsuario, IconoVehiculo } from '../componentes/iconos';
+import { Escenas } from '../componentes/Escenas';
+import { Foto } from '../componentes/Foto';
+import { Marca } from '../componentes/Marca';
 import { botonIcono, botonPrincipal, Segmentado } from '../componentes/ui';
 import { useTema, useTitulo } from '../preferencias';
 import { TarjetaCargando, TarjetaProducto } from '../componentes/TarjetaProducto';
+import { cargarVitrina } from '../visor/modelos';
 
 // La hoja de cotización (con la validación) se descarga solo cuando alguien pulsa «Cotizar».
 const HojaCotizacion = lazy(() =>
   import('../componentes/HojaCotizacion').then((modulo) => ({ default: modulo.HojaCotizacion })),
 );
+// La vitrina 3D (con three.js) también se descarga solo al abrirla.
+const Vitrina3D = lazy(() => cargarVitrina().then((modulo) => ({ default: modulo.Vitrina3D })));
 
 type Modo = 'vehiculo' | 'texto';
 type Estado =
@@ -83,6 +90,9 @@ export function Inicio() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [intento, setIntento] = useState(0);
   const [enCotizacion, setEnCotizacion] = useState<Referencia | null>(null);
+  // El asistente puede proponer otra cantidad; desde una tarjeta siempre arranca en una.
+  const [cantidadInicial, setCantidadInicial] = useState(1);
+  const [enVitrina, setEnVitrina] = useState<Referencia | null>(null);
   const campana = useMemo(campanaDelEnlace, []);
   useEffect(() => avisarLlegada(campana), [campana]);
   const [tema, alternarTema] = useTema();
@@ -130,6 +140,11 @@ export function Inicio() {
     setTextoBuscado('');
   }
 
+  const cotizar = useCallback((referencia: Referencia, cantidad = 1) => {
+    setCantidadInicial(cantidad);
+    setEnCotizacion(referencia);
+  }, []);
+
   const cerrarCotizacion = useCallback(() => {
     setEnCotizacion(null);
     // Una venta posterior puede cambiar las existencias: se refresca el catálogo al volver.
@@ -150,10 +165,7 @@ export function Inicio() {
 
       <header className="sticky top-0 z-30 border-b border-linea/70 bg-fondo/80 backdrop-blur-xl">
         <div className="contenedor flex min-h-14 items-center justify-between gap-6">
-          <div className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
-            <span aria-hidden="true" className="size-2 rounded-full bg-senal" />
-            Carsystem CONNECT
-          </div>
+          <Marca tamano={26} className="text-[16px]" />
           <div className="flex items-center gap-2">
             <p className="mr-3 hidden text-[13px] text-texto-suave md:block">
               Guayabal, Medellín · Lun a vie 7:30–18:00 · Sáb 7:30–13:00
@@ -179,14 +191,19 @@ export function Inicio() {
 
       <main className="flex flex-1 flex-col">
         <section className="contenedor flex flex-col gap-9 pt-14 pb-12 sm:pt-20 sm:pb-16">
-          <div className="entrada flex max-w-[820px] flex-col gap-5">
-            <h1 className="text-[clamp(2.5rem,6.2vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.04em] text-balance">
-              Tu repuesto, cotizado <span className="text-senal">en segundos.</span>
-            </h1>
-            <p className="max-w-[560px] text-lg leading-[1.45] tracking-[-0.005em] text-texto-suave text-pretty">
-              Para talleres y particulares. Elige tu vehículo: si la pieza está en bodega, recibes precio y vigencia al
-              instante; si no, un asesor te responde con la alternativa.
-            </p>
+          <div className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <div className="entrada flex max-w-[820px] flex-col gap-5">
+              <h1 className="text-[clamp(2.5rem,6.2vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.04em] text-balance lg:text-[clamp(3rem,5vw,4.5rem)]">
+                Tu repuesto, cotizado <span className="text-senal">en segundos.</span>
+              </h1>
+              <p className="max-w-[560px] text-lg leading-[1.45] tracking-[-0.005em] text-texto-suave text-pretty">
+                Para talleres y particulares. Elige tu vehículo: si la pieza está en bodega, recibes precio y vigencia al
+                instante; si no, un asesor te responde con la alternativa.
+              </p>
+            </div>
+            <div className="entrada entrada-2 hidden overflow-hidden rounded-[24px] bg-superficie lg:block">
+              <Foto nombre="08-cotizacion" sizes="(min-width: 1024px) 580px, 100vw" className="aspect-[5/4] w-full object-cover object-[50%_80%]" />
+            </div>
           </div>
 
           <div className="entrada entrada-2 flex flex-col gap-3">
@@ -284,25 +301,45 @@ export function Inicio() {
                   referencia={referencia}
                   vehiculo={vehiculo}
                   indice={indice}
-                  onCotizar={setEnCotizacion}
+                  onCotizar={cotizar}
+                  onVer3D={setEnVitrina}
                 />
               ))}
             </ul>
           )}
         </section>
+
+        <Escenas />
       </main>
 
       <footer className="border-t border-linea">
-        <div className="contenedor flex flex-col gap-1.5 py-6 text-[13px] text-texto-suave sm:flex-row sm:items-center sm:justify-between">
+        {/* Abajo queda aire para el botón del asistente, que flota en la esquina. */}
+        <div className="contenedor flex flex-col gap-1.5 pt-6 pb-24 text-[13px] text-texto-suave sm:flex-row sm:items-center sm:justify-between">
           <p>
             Carsystem Repuestos S.A.S. · Guayabal, Medellín ·{' '}
             <a href="/ayuda" className="font-semibold text-texto underline decoration-linea-fuerte underline-offset-4 hover:decoration-texto">
               Preguntas frecuentes
             </a>
           </p>
-          <p>Caso educativo de los Bootcamps Estud-IA: la empresa, los clientes y los registros son ficticios.</p>
+          <p>
+            Caso educativo de los Bootcamps Estud-IA: la empresa, los clientes y los registros son ficticios. Las fotos se
+            generaron con IA y las personas no existen.
+          </p>
         </div>
       </footer>
+
+      {enVitrina && (
+        <Suspense fallback={null}>
+          <Vitrina3D
+            key={enVitrina.sku}
+            referencia={enVitrina}
+            onCerrar={(quiereCotizar) => {
+              setEnVitrina(null);
+              if (quiereCotizar) cotizar(enVitrina);
+            }}
+          />
+        </Suspense>
+      )}
 
       {enCotizacion && (
         <Suspense fallback={null}>
@@ -312,10 +349,13 @@ export function Inicio() {
             vehiculo={vehiculo}
             campana={campana}
             origen={llegada.origen}
+            cantidadInicial={cantidadInicial}
             onCerrar={cerrarCotizacion}
           />
         </Suspense>
       )}
+
+      <Asistente onCotizar={cotizar} />
     </div>
   );
 }

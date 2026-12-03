@@ -34,9 +34,15 @@
   --accion: #0b0b0f;
   --sobre-accion: #ffffff;
   --senal: #f04a00;
-  --sobre-senal: #0b0b0f;
   --senal-texto: #b93800;
   --senal-fondo: #ffede3;
+  /*
+    Insignias con número (bandeja, avisos de inventario): blanco sobre el naranja oscuro de la señal,
+    igual en los dos temas. Da 5,8:1 en WCAG 2 y Lc 83 en APCA; el negro sobre el naranja vivo
+    apenas llegaba a Lc 41 y el número se empastaba.
+  */
+  --insignia: #b93800;
+  --sobre-insignia: #ffffff;
   --disponible: #00875a;
   --disponible-texto: #00704a;
   --disponible-fondo: #e3f5ec;
@@ -48,6 +54,9 @@
   --sombra: rgb(11 11 15 / 0.09);
   --sombra-suave: rgb(11 11 15 / 0.05);
   --velo: rgb(11 11 15 / 0.36);
+  /* Escenario del visor 3D: luz al centro y un gris suave hacia los bordes. */
+  --escenario: #ffffff;
+  --escenario-borde: #e9e9ee;
 }
 
 [data-tema='oscuro'] {
@@ -67,7 +76,6 @@
   --accion: #f2f4f5;
   --sobre-accion: #0a0a0b;
   --senal: #ff5b1f;
-  --sobre-senal: #0a0a0b;
   --senal-texto: #ff8a5c;
   --senal-fondo: #2b1509;
   --disponible: #2dd4bf;
@@ -80,6 +88,8 @@
   --sombra: rgb(0 0 0 / 0.5);
   --sombra-suave: rgb(0 0 0 / 0.35);
   --velo: rgb(0 0 0 / 0.6);
+  --escenario: #26262b;
+  --escenario-borde: #0b0b0d;
 }
 
 @theme inline {
@@ -97,7 +107,8 @@
   --color-accion: var(--accion);
   --color-sobre-accion: var(--sobre-accion);
   --color-senal: var(--senal);
-  --color-sobre-senal: var(--sobre-senal);
+  --color-insignia: var(--insignia);
+  --color-sobre-insignia: var(--sobre-insignia);
   --color-senal-texto: var(--senal-texto);
   --color-senal-fondo: var(--senal-fondo);
   --color-disponible: var(--disponible);
@@ -156,6 +167,36 @@
 
 @utility aparecer {
   animation: aparecer 260ms var(--ease-salida) backwards;
+}
+
+/* La campana suena una vez cuando llega un aviso nuevo, y también al entrar si ya hay avisos. */
+@keyframes campanada {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  12%,
+  36% {
+    rotate: 16deg;
+  }
+  24%,
+  48% {
+    rotate: -14deg;
+  }
+  60% {
+    rotate: 7deg;
+  }
+  72% {
+    rotate: -4deg;
+  }
+  84% {
+    rotate: 0deg;
+  }
+}
+
+@utility campanada {
+  animation: campanada 1100ms ease-in-out 300ms both;
+  transform-origin: 50% 8%;
 }
 
 @keyframes entrada {
@@ -228,6 +269,85 @@ html:has(dialog[open]) {
   overflow: hidden;
 }
 
+/* Vitrina 3D: <dialog> nativo centrado que entra con una escala corta. En el teléfono ocupa la pantalla. */
+dialog.vitrina {
+  position: fixed;
+  inset: 0;
+  width: min(1180px, calc(100vw - 48px));
+  height: min(780px, calc(100dvh - 48px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-tarjeta);
+  background: var(--panel);
+  color: var(--texto);
+  box-shadow: 0 30px 90px var(--sombra);
+  opacity: 0;
+  scale: 0.97;
+  transition:
+    opacity 160ms ease,
+    scale 160ms ease,
+    overlay 160ms allow-discrete,
+    display 160ms allow-discrete;
+}
+
+dialog.vitrina[open] {
+  opacity: 1;
+  scale: 1;
+  transition-duration: 280ms;
+  transition-timing-function: var(--ease-salida);
+
+  @starting-style {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+dialog.vitrina::backdrop {
+  background: transparent;
+  transition:
+    background-color 200ms ease,
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+dialog.vitrina[open]::backdrop {
+  background: var(--velo);
+
+  @starting-style {
+    background: transparent;
+  }
+}
+
+@media (width < 48rem) {
+  dialog.vitrina {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+/* El escenario de la vitrina y el fondo de estudio de las fotos del catálogo son el mismo. */
+.escenario-3d,
+.estudio {
+  background: radial-gradient(120% 90% at 50% 38%, var(--escenario) 0%, var(--escenario-borde) 78%);
+}
+
+/* Las fotos del catálogo tienen una versión por tema (ImagenRepuesto). */
+:root:not([data-tema='oscuro']) .solo-oscuro,
+[data-tema='oscuro'] .solo-claro {
+  display: none;
+}
+
+/* El lienzo recibe el arrastre y el pellizco; la página no se desplaza mientras tanto. */
+.escenario-3d canvas {
+  touch-action: none;
+  cursor: grab;
+}
+
 /*
   Estilos base dentro de una capa: así las utilidades de cada componente pueden reemplazarlos.
   El anillo de foco es neutro y solo aparece al navegar con teclado. Los campos de texto marcan
@@ -282,12 +402,15 @@ html:has(dialog[open]) {
 */
 @media (prefers-reduced-motion: reduce) {
   .aparecer,
-  .entrada {
+  .entrada,
+  .campanada {
     animation: none;
   }
 
   dialog.hoja,
-  dialog.hoja[open] {
+  dialog.hoja[open],
+  dialog.vitrina,
+  dialog.vitrina[open] {
     transition-duration: 1ms;
   }
 

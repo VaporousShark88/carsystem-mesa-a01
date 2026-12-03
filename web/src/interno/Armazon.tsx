@@ -19,8 +19,10 @@ import {
   IconoTienda,
   type ComponenteIcono,
 } from '../componentes/iconos';
+import { Cargando, Marca } from '../componentes/Marca';
 import { useEsEscritorio, useMenuColapsado, useTema, useTitulo } from '../preferencias';
 import { INICIO_POR_ROL, NOMBRE_ROL, useGuardarSesion, useSesion } from '../sesion';
+import { AvisosInventario, claseInsignia, useAvisosInventario } from './inventario';
 import { botonIcono, iniciales } from './piezas';
 
 const Bandeja = lazy(() => import('./Bandeja').then((m) => ({ default: m.Bandeja })));
@@ -77,6 +79,8 @@ export function Armazon() {
     enabled: esEquipo,
   });
   const pendientes = (abiertas.data ?? []).filter((s) => s.estado === 'pendiente_asesor').length;
+  // Los avisos de inventario también se ven en el menú, junto a «Cartera e inventario».
+  const { avisos: avisosInventario } = useAvisosInventario(usuario?.rol === 'gerencia');
 
   useEffect(() => {
     function alTeclear(evento: KeyboardEvent) {
@@ -93,7 +97,7 @@ export function Armazon() {
   useEffect(() => setAbiertoEnMovil(false), [ubicacion]);
 
   if (sesion.isPending) {
-    return <div className="flex min-h-dvh items-center justify-center bg-lienzo text-sm text-texto-suave">Cargando…</div>;
+    return <Cargando />;
   }
   if (!usuario) return <Redirect to="/ingresar" />;
 
@@ -146,8 +150,7 @@ export function Armazon() {
       >
         <div className={`flex min-h-11 items-center gap-2 ${angosto ? 'lg:justify-center' : 'justify-between pl-3'}`}>
           <Link href={inicio} className={`flex min-h-11 items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] whitespace-nowrap ${angosto ? 'lg:hidden' : ''}`}>
-            <span aria-hidden="true" className="size-2 rounded-full bg-senal" />
-            Carsystem CONNECT
+            <Marca tamano={24} />
           </Link>
           <button
             type="button"
@@ -171,7 +174,12 @@ export function Armazon() {
                 .filter((s) => s.grupo === grupo)
                 .map(({ ruta, etiqueta, Icono }) => {
                   const activa = esActiva(ubicacion, ruta);
-                  const contador = ruta === '/app/bandeja' && pendientes > 0 ? pendientes : null;
+                  const contador =
+                    ruta === '/app/bandeja' && pendientes > 0
+                      ? { valor: pendientes, nombre: `${pendientes} esperan respuesta` }
+                      : ruta === '/app/cartera' && avisosInventario > 0
+                        ? { valor: avisosInventario, nombre: `${avisosInventario} ${avisosInventario === 1 ? 'aviso' : 'avisos'} de inventario` }
+                        : null;
                   return (
                     <Link
                       key={ruta}
@@ -183,13 +191,8 @@ export function Armazon() {
                       <Icono size={18} weight={activa ? 'fill' : 'bold'} className={`shrink-0 ${activa ? 'text-senal' : ''}`} />
                       <span className={`flex-1 ${claseTexto}`}>{etiqueta}</span>
                       {contador !== null && (
-                        <span
-                          aria-label={`${contador} esperan respuesta`}
-                          className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-senal px-1.5 text-[11px] font-bold text-sobre-senal tabular-nums ${
-                            angosto ? 'lg:absolute lg:top-0.5 lg:right-1.5' : ''
-                          }`}
-                        >
-                          {contador}
+                        <span aria-label={contador.nombre} className={`${claseInsignia} ${angosto ? 'lg:absolute lg:top-0.5 lg:right-1.5' : ''}`}>
+                          {contador.valor}
                         </span>
                       )}
                     </Link>
@@ -246,10 +249,11 @@ export function Armazon() {
               </span>
               <span className="font-semibold">{actual.etiqueta}</span>
             </p>
+            {usuario.rol === 'gerencia' && <AvisosInventario />}
           </div>
 
           <main id="contenido" tabIndex={-1} className="min-h-0 flex-1 outline-none lg:overflow-y-auto">
-            <Suspense fallback={<div className="p-8 text-sm text-texto-suave">Cargando…</div>}>
+            <Suspense fallback={<Cargando en="contenido" />}>
               <Switch>
                 <Route path="/app/bandeja/:codigo?" component={Bandeja} />
                 <Route path="/app/tablero" component={Tablero} />

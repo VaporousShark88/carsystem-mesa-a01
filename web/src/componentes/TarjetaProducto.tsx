@@ -2,8 +2,10 @@ import type { CSSProperties } from 'react';
 import type { Referencia } from '@shared/tipos';
 import { pesos } from '../formato';
 import type { Vehiculo } from './BuscadorVehiculo';
-import { IconoAviso, IconoCheck, IconoFlecha } from './iconos';
-import { botonPrincipal, Etiqueta } from './ui';
+import { precargarVisor, tieneModelo3D } from '../visor/modelos';
+import { ImagenRepuesto } from './ImagenRepuesto';
+import { IconoAviso, IconoCheck, IconoCubo, IconoFlecha } from './iconos';
+import { botonPrincipal, botonSecundario, Etiqueta } from './ui';
 
 interface Props {
   referencia: Referencia;
@@ -11,6 +13,8 @@ interface Props {
   /** Posición en la cuadrícula: escalona la entrada. */
   indice: number;
   onCotizar: (referencia: Referencia) => void;
+  /** Abre la vitrina 3D. Solo aparece en las referencias que tienen modelo. */
+  onVer3D?: (referencia: Referencia) => void;
 }
 
 /** Explica en una línea por qué la pieza sirve para el vehículo buscado. */
@@ -47,14 +51,39 @@ function Compatibilidad({ referencia, vehiculo }: Pick<Props, 'referencia' | 've
   );
 }
 
-export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Props) {
+export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar, onVer3D }: Props) {
   const estilo: CSSProperties = { animationDelay: `${Math.min(indice, 8) * 35}ms` };
+  const con3D = Boolean(onVer3D) && tieneModelo3D(referencia.sku);
+  const foto = (
+    <ImagenRepuesto
+      sku={referencia.sku}
+      formato="tarjeta"
+      className="aspect-[3/2] w-full object-contain transition-[scale] duration-500 ease-salida group-hover:scale-[1.04] motion-reduce:transition-none"
+    />
+  );
 
   return (
     <li
       style={estilo}
-      className="aparecer flex flex-col gap-3.5 rounded-tarjeta bg-superficie p-6 transition-[translate,box-shadow,background-color] duration-200 ease-salida hover:-translate-y-0.5 hover:bg-elevada hover:shadow-flotante"
+      className="group aparecer flex flex-col gap-3.5 overflow-hidden rounded-tarjeta bg-superficie p-6 transition-[translate,box-shadow,background-color] duration-200 ease-salida hover:-translate-y-0.5 hover:bg-elevada hover:shadow-flotante"
     >
+      {/* La foto sale del modelo 3D. Con el mouse abre la vitrina; con teclado, el botón «Ver en 3D». */}
+      {tieneModelo3D(referencia.sku) &&
+        (con3D ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => onVer3D?.(referencia)}
+            onPointerEnter={() => precargarVisor(referencia.sku)}
+            className="estudio -mx-6 -mt-6 mb-1 block cursor-pointer overflow-hidden"
+          >
+            {foto}
+          </button>
+        ) : (
+          <div className="estudio -mx-6 -mt-6 mb-1 overflow-hidden">{foto}</div>
+        ))}
+
       <div className="flex items-center justify-between gap-3">
         <span className="font-mono text-[13px] font-medium text-texto-suave">{referencia.sku}</span>
         <Etiqueta tono="disponible" punto>
@@ -70,6 +99,20 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Pro
       </div>
 
       <Compatibilidad referencia={referencia} vehiculo={vehiculo} />
+
+      {con3D && (
+        <button
+          type="button"
+          onClick={() => onVer3D?.(referencia)}
+          onPointerEnter={() => precargarVisor(referencia.sku)}
+          onFocus={() => precargarVisor(referencia.sku)}
+          aria-label={`Ver en 3D: ${referencia.producto}`}
+          className={`${botonSecundario} self-start pl-3.5`}
+        >
+          <IconoCubo size={16} />
+          Ver en 3D
+        </button>
+      )}
 
       <div className="mt-auto flex items-end justify-between gap-4 pt-3">
         <div className="flex flex-col gap-0.5">
@@ -95,10 +138,12 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Pro
 /** Marcador de posición con la misma silueta de la tarjeta, mientras responde la API. */
 export function TarjetaCargando() {
   return (
-    <li aria-hidden="true" className="flex h-[268px] animate-pulse flex-col motion-reduce:animate-none gap-3.5 rounded-tarjeta bg-superficie p-6">
+    <li aria-hidden="true" className="flex animate-pulse flex-col motion-reduce:animate-none gap-3.5 overflow-hidden rounded-tarjeta bg-superficie p-6">
+      <div className="-mx-6 -mt-6 mb-1 aspect-[3/2] bg-linea/50" />
       <div className="h-4 w-16 rounded-full bg-linea" />
       <div className="h-6 w-4/5 rounded-lg bg-linea" />
       <div className="h-4 w-1/2 rounded-full bg-linea" />
+      <div className="h-11 w-24 rounded-full bg-linea" />
       <div className="mt-auto h-8 w-2/5 rounded-lg bg-linea" />
     </li>
   );

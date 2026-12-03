@@ -6,17 +6,25 @@ import {
   esquemaIngreso,
   esquemaPrecio,
   esquemaRespuestaAsesor,
+  esquemaUnidades,
 } from '@shared/esquemas';
 import type { Config } from '../config.js';
 import type { BaseDatos } from '../db/conexion.js';
 import type { ServicioBandeja } from '../dominio/bandeja.js';
 import type { ServicioCotizaciones } from '../dominio/cotizaciones.js';
+import type { ServicioInventario } from '../dominio/inventario.js';
 import type { Tarifas } from '../dominio/tarifas.js';
 import { ErrorHttp } from '../errores.js';
 import { COOKIE_SESION, DURACION_SESION_MS, exigirRol, exigirSesion, type ServicioSesiones } from '../seguridad/sesiones.js';
 import type { Auditoria } from '../servicios/auditoria.js';
 
 // Rutas que exigen sesión. Cada una declara qué roles pueden usarla; la pantalla no decide nada.
+
+function skuDe(valor: string | undefined): string {
+  const sku = z.string().regex(/^[A-Z]{2}-\d{3}$/).safeParse(valor);
+  if (!sku.success) throw new ErrorHttp(404, 'referencia_no_encontrada', 'Esa referencia no existe en el catálogo.');
+  return sku.data;
+}
 
 function codigoDe(valor: string | undefined): string {
   const codigo = esquemaCodigoCotizacion.safeParse((valor ?? '').toUpperCase());
@@ -81,8 +89,11 @@ export function rutasBandeja(bandeja: ServicioBandeja): Router {
   return router;
 }
 
-/** Operaciones exclusivas de gerencia: cambiar precios y consultar el registro de auditoría. */
-export function rutasGerencia(db: BaseDatos, tarifas: Tarifas, auditoria: Auditoria): Router {
+/**
+ * Operaciones exclusivas de gerencia: cambiar precios, pedir al proveedor, registrar lo que llega a
+ * bodega y consultar el registro de auditoría.
+ */
+export function rutasGerencia(db: BaseDatos, tarifas: Tarifas, auditoria: Auditoria, inventario: ServicioInventario): Router {
   const router = Router();
   router.use(exigirRol('gerencia'));
 
@@ -120,6 +131,23 @@ export function rutasGerencia(db: BaseDatos, tarifas: Tarifas, auditoria: Audito
     res.json({ sku: sku.data, precioCop });
   });
 
+  // Inventario: qué pedir, qué viene en camino y la recepción en bodega, que suma a las existencias.
+  router.get('/inventario', (_req, res) => {
+    res.json({ inventario: inventario.estado() });
+  });
+
+  router.post('/inventario/:sku/pedido', (req, res) => {
+    const sku = skuDe(req.params.sku);
+    const { unidades } = esquemaUnidades.parse(req.body);
+    res.status(201).json({ referencia: inventario.pedir(sku, unidades, req.usuario!) });
+  });
+
+  router.post('/inventario/:sku/recepcion', (req, res) => {
+    const sku = skuDe(req.params.sku);
+    const { unidades } = esquemaUnidades.parse(req.body);
+    res.json({ referencia: inventario.recibir(sku, unidades, req.usuario!) });
+  });
+
   router.get('/auditoria', (_req, res) => {
     res.json({ eventos: auditoria.recientes(200) });
   });
@@ -141,8 +169,11 @@ export function rutasCliente(db: BaseDatos, cotizaciones: ServicioCotizaciones):
   return router;
 }
 
-/** Catálogo para el equipo. Asesor y gerencia ven existencias y mínimos; solo gerencia ve costo y margen. */
-export function rutasCatalogoInterno(db: BaseDatos, tarifas: Tarifas): Router {
+/**
+ * Catálogo para el equipo. Asesor y gerencia ven existencias, mínimos y pedidos en camino; solo
+ * gerencia ve costo y margen.
+ */
+export function rutasCatalogoInterno(db: BaseDatos, tarifas: Tarifas, inventario: ServicioInventario): Router {
   const router = Router();
   router.use(exigirRol('asesor', 'gerencia'));
   const listar = db.prepare(`
@@ -155,6 +186,7 @@ export function rutasCatalogoInterno(db: BaseDatos, tarifas: Tarifas): Router {
   router.get('/', (req, res) => {
     const esGerencia = req.usuario!.rol === 'gerencia';
     const margenMinimoPct = tarifas.margenMinimoPct();
+    const reorden = new Map(inventario.estado().map((fila) => [fila.sku, fila]));
     const referencias = (
       listar.all() as {
         sku: string;
@@ -176,6 +208,8 @@ export function rutasCatalogoInterno(db: BaseDatos, tarifas: Tarifas): Router {
       stockMinimo: fila.stock_minimo,
       reposicionDias: fila.tiempo_reposicion_dias,
       precioCop: fila.precio_cop,
+      pedir: reorden.get(fila.sku)?.pedir ?? false,
+      pedido: reorden.get(fila.sku)?.pedido ?? null,
       ...(esGerencia
         ? {
             costoCop: fila.costo_promedio_cop,

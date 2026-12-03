@@ -1,4 +1,4 @@
-import type { Cierre, RespuestaEncuesta, SolicitudEntrada } from '@shared/esquemas';
+import type { Cierre, Conversacion, RespuestaEncuesta, SolicitudEntrada } from '@shared/esquemas';
 import type {
   Cartera,
   CotizacionPublica,
@@ -13,6 +13,7 @@ import type {
   Referencia,
   ReferenciaInterna,
   Reorden,
+  RespuestaAsistente,
   Resultados,
   SolicitudBandeja,
   Tablero,
@@ -67,6 +68,14 @@ const conJson = (metodo: string, cuerpo: unknown): RequestInit => ({
 /** El mensaje para mostrar, venga de la API o de un fallo inesperado. */
 export const mensajeDe = (error: unknown): string =>
   error instanceof Error ? error.message : 'Ocurrió un error inesperado. Intenta de nuevo.';
+
+// ---------- Asistente del catálogo (público) ----------
+
+/** La API no guarda la conversación: el navegador manda los últimos mensajes en cada pregunta. */
+export async function preguntarAsistente(mensajes: Conversacion['mensajes'], signal?: AbortSignal): Promise<RespuestaAsistente> {
+  const { respuesta } = await pedir<{ respuesta: RespuestaAsistente }>('/asistente', { ...conJson('POST', { mensajes }), signal });
+  return respuesta;
+}
 
 // ---------- Catálogo y cotización (público) ----------
 
@@ -194,6 +203,20 @@ export async function obtenerCampanas(): Promise<PanelCampanas> {
 }
 
 export const obtenerCartera = (): Promise<{ cartera: Cartera; reorden: Reorden[] }> => pedir('/gerencia/cartera');
+
+// ---------- Inventario y pedidos al proveedor (solo gerencia) ----------
+
+export async function obtenerInventario(): Promise<Reorden[]> {
+  return (await pedir<{ inventario: Reorden[] }>('/gerencia/inventario')).inventario;
+}
+
+export async function pedirAlProveedor(sku: string, unidades: number): Promise<Reorden> {
+  return (await pedir<{ referencia: Reorden }>(`/gerencia/inventario/${sku}/pedido`, conJson('POST', { unidades }))).referencia;
+}
+
+export async function recibirPedido(sku: string, unidades: number): Promise<Reorden> {
+  return (await pedir<{ referencia: Reorden }>(`/gerencia/inventario/${sku}/recepcion`, conJson('POST', { unidades }))).referencia;
+}
 
 // ---------- Preguntas frecuentes (público) ----------
 
