@@ -154,6 +154,29 @@ const ESCENAS = [
   },
   { nombre: 'precios-asesor', rol: 'asesor', preparar: async (p) => { await p.goto(`${BASE}/app/precios`); await p.getByRole('table').waitFor(); } },
   { nombre: 'tablero', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/tablero`); await p.getByRole('heading', { name: 'Todos los indicadores frente a línea base y meta' }).waitFor(); } },
+  // Las otras dos vistas de los indicadores y las variaciones de las últimas tarjetas.
+  ...['Red', 'Barras'].map((vista) => ({
+    nombre: `tablero-${vista.toLowerCase()}`,
+    rol: 'gerencia',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/app/tablero`);
+      await p.getByRole('group', { name: 'Cómo ver los indicadores' }).getByRole('button', { name: vista }).click();
+      await p.getByText('Cumplen la meta hoy').waitFor();
+      await p.waitForTimeout(600);
+    },
+  })),
+  {
+    nombre: 'tablero-variaciones',
+    rol: 'gerencia',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/app/tablero`);
+      await p.getByRole('heading', { name: 'Todos los indicadores frente a línea base y meta' }).waitFor();
+      for (const [grupo, opcion] of [['Vista del embudo', 'Conversión'], ['Vista de los motivos', 'Proporción'], ['Vista de los canales', 'Red']]) {
+        await p.getByRole('group', { name: grupo }).getByRole('button', { name: opcion }).click();
+      }
+      await p.waitForTimeout(600);
+    },
+  },
   { nombre: 'auditoria', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/auditoria`); await p.getByRole('heading', { name: 'Auditoría' }).waitFor(); await p.waitForTimeout(400); } },
   { nombre: 'campanas', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/campanas`); await p.getByRole('heading', { name: 'Enlaces con código' }).waitFor(); } },
   { nombre: 'cartera', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/cartera`); await p.getByRole('heading', { name: 'Punto de reorden' }).waitFor(); } },

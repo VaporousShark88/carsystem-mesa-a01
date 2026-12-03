@@ -3,10 +3,12 @@ import { BarChart } from '@mui/x-charts/BarChart';
 import { ChartsReferenceLine } from '@mui/x-charts/ChartsReferenceLine';
 import { Gauge, gaugeClasses } from '@mui/x-charts/Gauge';
 import { LineChart } from '@mui/x-charts/LineChart';
+import { RadarChart } from '@mui/x-charts/RadarChart';
 import { ScatterChart } from '@mui/x-charts/ScatterChart';
 import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Indicador, Tablero } from '@shared/tipos';
+import { useEsEscritorio } from '../preferencias';
 import { Etiqueta, Segmentado } from './piezas';
 
 // Gráficas del tablero con MUI X Charts (versión Community, licencia MIT): SVG, tooltips y
@@ -86,15 +88,47 @@ function useGraficas() {
 
 // ---------- Piezas ----------
 
-function Tarjeta({ titulo, lectura, className = '', children }: { titulo: string; lectura: ReactNode; className?: string; children: ReactNode }) {
+function Tarjeta({
+  titulo,
+  lectura,
+  acciones,
+  className = '',
+  children,
+}: {
+  titulo: string;
+  lectura: ReactNode;
+  /** Selector de vista de la tarjeta, arriba a la derecha. */
+  acciones?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <figure className={`m-0 flex min-w-0 flex-col gap-3 rounded-2xl border border-linea p-5 ${className}`}>
-      <figcaption className="flex flex-col gap-1">
-        <span className="text-[15px] font-semibold">{titulo}</span>
+      <figcaption className="flex flex-col gap-2">
+        <span className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+          <span className="pt-1.5 text-[15px] font-semibold">{titulo}</span>
+          {acciones}
+        </span>
         <span className="text-[13px] leading-snug text-texto-suave">{lectura}</span>
       </figcaption>
       {children}
     </figure>
+  );
+}
+
+/** Leyenda de dos series para las gráficas que no traen la suya. */
+function LeyendaSeries({ p }: { p: Paleta }) {
+  return (
+    <ul className="m-0 flex list-none flex-wrap justify-center gap-x-5 gap-y-1 p-0 text-[13px] text-texto-suave">
+      <li className="flex items-center gap-2">
+        <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: p.historico }} />
+        Histórico
+      </li>
+      <li className="flex items-center gap-2">
+        <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: p.mvp }} />
+        Hoy
+      </li>
+    </ul>
   );
 }
 
@@ -105,7 +139,175 @@ function estadoDe(indicador: Indicador): boolean | null {
 
 function valorDe(indicador: Indicador, v: number | null): string {
   if (v === null) return '—';
-  return indicador.unidad === 'horas' ? duracion(v) : `${numero.format(v)}${NB}%`;
+  if (indicador.unidad === 'horas') return duracion(v);
+  if (indicador.unidad === 'veces') return `${numero.format(v)}×`;
+  return `${numero.format(v)}${NB}%`;
+}
+
+// ---------- Indicadores en una escala común ----------
+
+/** Nombre corto para el eje de la red y de las barras. */
+const NOMBRE_CORTO: Record<string, string> = {
+  tiempo: 'Tiempo',
+  automaticas: 'Automáticas',
+  cierre: 'Cierre',
+  canal: 'Con canal',
+  segmento_taller: 'Talleres',
+  segmento_particular: 'Particulares',
+  roas: 'ROAS',
+  recuperadas: 'Recuperadas',
+  venta_cruzada: 'Venta cruzada',
+};
+
+/**
+ * Qué parte de la meta se alcanzó, de 0 a 100: así se comparan horas, porcentajes y veces en un solo eje.
+ * El tiempo cuenta al revés (menos horas es mejor). Pasar la meta cuenta como 100.
+ */
+export function avanceMeta(indicador: Indicador, v: number | null): number | null {
+  const { meta } = indicador;
+  if (v === null || meta === null) return null;
+  if (indicador.mejorSiBaja) return v <= meta ? 100 : Math.round((meta / v) * 1000) / 10;
+  if (meta <= 0) return 100;
+  return Math.min(100, Math.round((v / meta) * 1000) / 10);
+}
+
+/** Orden de los ejes: los nombres cortos (Cierre, ROAS) caen abajo, donde dos ejes quedan juntos en la red. */
+const ORDEN_EJES = ['tiempo', 'automaticas', 'canal', 'segmento_taller', 'cierre', 'roas', 'segmento_particular', 'recuperadas', 'venta_cruzada'];
+const posicionEje = (clave: string): number => (ORDEN_EJES.includes(clave) ? ORDEN_EJES.indexOf(clave) : ORDEN_EJES.length);
+
+/** Los indicadores que tienen meta, con su avance en la línea base y hoy. */
+function avances(indicadores: Indicador[]) {
+  return indicadores
+    .filter((i) => i.meta !== null)
+    .sort((a, b) => posicionEje(a.clave) - posicionEje(b.clave))
+    .map((i) => ({ indicador: i, nombre: NOMBRE_CORTO[i.clave] ?? i.nombre, base: avanceMeta(i, i.lineaBase), hoy: avanceMeta(i, i.actual) }));
+}
+
+/** Texto del tooltip: el valor real con su unidad y qué parte de la meta representa. */
+function formatoAvance(filas: ReturnType<typeof avances>, serie: 'base' | 'hoy') {
+  return (_v: number | null, { dataIndex }: { dataIndex: number }): string => {
+    const fila = filas[dataIndex];
+    if (!fila) return '';
+    const real = serie === 'base' ? fila.indicador.lineaBase : fila.indicador.actual;
+    const avance = serie === 'base' ? fila.base : fila.hoy;
+    if (real === null || avance === null) return 'Sin datos todavía';
+    return `${valorDe(fila.indicador, real)} · ${numero.format(avance)}${NB}% de la meta`;
+  };
+}
+
+/** Al lado de la red y de las barras: cuántos cumplen, cuáles están más lejos y cuáles faltan por medir. */
+function LecturaAvance({ filas }: { filas: ReturnType<typeof avances> }) {
+  const medidos = filas.filter((f) => f.hoy !== null);
+  const cumplen = medidos.filter((f) => f.hoy === 100);
+  const lejos = medidos.filter((f) => (f.hoy ?? 100) < 100).sort((a, b) => (a.hoy ?? 0) - (b.hoy ?? 0));
+  const sinDatos = filas.filter((f) => f.hoy === null);
+  return (
+    <div className="flex flex-col gap-4 rounded-2xl bg-superficie p-5 text-sm">
+      <dl className="m-0 flex flex-col gap-4">
+        <div className="flex flex-col gap-0.5">
+          <dt className="text-xs font-semibold text-texto-suave">Cumplen la meta hoy</dt>
+          <dd className="m-0 text-[28px] leading-none font-bold tracking-[-0.03em] tabular-nums">
+            {cumplen.length}
+            <span className="text-base font-semibold text-texto-suave"> de {filas.length}</span>
+          </dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-xs font-semibold text-texto-suave">Más lejos de la meta</dt>
+          <dd className="m-0 flex flex-col gap-1">
+            {lejos.length === 0 ? (
+              <span className="text-texto-suave">Ninguno de los medidos.</span>
+            ) : (
+              lejos.slice(0, 3).map((f) => (
+                <span key={f.indicador.clave} className="flex items-baseline justify-between gap-3">
+                  <span>{f.indicador.nombre}</span>
+                  <span className="font-semibold tabular-nums">
+                    {numero.format(f.hoy ?? 0)}
+                    {NB}%
+                  </span>
+                </span>
+              ))
+            )}
+          </dd>
+        </div>
+        {sinDatos.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <dt className="text-xs font-semibold text-texto-suave">Sin datos todavía</dt>
+            <dd className="m-0 leading-snug text-texto-suave">{sinDatos.map((f) => f.indicador.nombre).join(', ')}.</dd>
+          </div>
+        )}
+      </dl>
+      <p className="border-t border-linea pt-3 text-[13px] leading-snug text-texto-suave">
+        Escala común: qué parte de la meta se alcanzó (100{NB}% = cumple). En el tiempo, menos es mejor. La prueba A/B no tiene meta y solo está en la tabla.
+      </p>
+    </div>
+  );
+}
+
+/** Vista en red: un eje por indicador; el borde exterior es la meta. */
+export function IndicadoresEnRed({ indicadores }: { indicadores: Indicador[] }) {
+  const { p, temaMui, sinAnimacion } = useGraficas();
+  const filas = avances(indicadores);
+  // En el teléfono la red se encoge para que los nombres de los ejes quepan sin cortarse.
+  const escritorio = useEsEscritorio();
+  return (
+    <ThemeProvider theme={temaMui}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div role="figure" aria-label="Red de indicadores: qué parte de la meta alcanza cada uno, hoy y en la línea base" className="rounded-2xl border border-linea p-4">
+          <RadarChart
+            height={escritorio ? 420 : 300}
+            skipAnimation={sinAnimacion}
+            hideLegend
+            highlight="axis"
+            divisions={4}
+            shape="sharp"
+            stripeColor={null}
+            margin={escritorio ? { top: 32, right: 72, bottom: 32, left: 72 } : { top: 24, right: 84, bottom: 24, left: 84 }}
+            radar={{ max: 100, metrics: filas.map((f) => f.nombre) }}
+            series={[
+              { id: 'base', label: 'Línea base', data: filas.map((f) => f.base ?? 0), color: p.historico, fillArea: true, valueFormatter: formatoAvance(filas, 'base') },
+              { id: 'hoy', label: 'Hoy (MVP)', data: filas.map((f) => f.hoy ?? 0), color: p.mvp, fillArea: true, valueFormatter: formatoAvance(filas, 'hoy') },
+            ]}
+            sx={{ '& text': { fill: p.suave } }}
+          />
+          <p className="text-center text-[13px] text-texto-suave">El borde exterior es la meta. Pasa el cursor por un eje para ver los valores reales.</p>
+        </div>
+        <LecturaAvance filas={filas} />
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** Vista en barras: la misma escala común, para leer cada indicador con precisión. */
+export function IndicadoresEnBarras({ indicadores }: { indicadores: Indicador[] }) {
+  const { p, temaMui, sinAnimacion, sx } = useGraficas();
+  const filas = avances(indicadores);
+  return (
+    <ThemeProvider theme={temaMui}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div role="figure" aria-label="Barras de indicadores: qué parte de la meta alcanza cada uno, hoy y en la línea base" className="rounded-2xl border border-linea p-4">
+          <BarChart
+            height={Math.max(320, filas.length * 46)}
+            layout="horizontal"
+            skipAnimation={sinAnimacion}
+            sx={sx}
+            hideLegend
+            borderRadius={4}
+            grid={{ vertical: true }}
+            margin={{ top: 28, right: 48, bottom: 8, left: 0 }}
+            yAxis={[{ scaleType: 'band', data: filas.map((f) => f.nombre), width: 104 }]}
+            xAxis={[{ min: 0, max: 100, valueFormatter: (v: number) => `${v}%` }]}
+            series={[
+              { id: 'base', label: 'Línea base', data: filas.map((f) => f.base ?? 0), color: p.historico, valueFormatter: formatoAvance(filas, 'base') },
+              { id: 'hoy', label: 'Hoy (MVP)', data: filas.map((f) => f.hoy ?? 0), color: p.mvp, valueFormatter: formatoAvance(filas, 'hoy') },
+            ]}
+          >
+            <ChartsReferenceLine x={100} label="Meta" labelAlign="start" lineStyle={{ stroke: p.texto, strokeDasharray: '4 3' }} labelStyle={{ fill: p.texto, fontSize: 12, fontWeight: 600 }} />
+          </BarChart>
+        </div>
+        <LecturaAvance filas={filas} />
+      </div>
+    </ThemeProvider>
+  );
 }
 
 /** Los cuatro indicadores que más pesan, con su visual: tendencia para el tiempo, medidor para los porcentajes. */
@@ -248,6 +450,9 @@ function Embudo({ titulo, pasos, clase }: { titulo: string; pasos: { nombre: str
 export function GraficasTablero({ datos }: { datos: Tablero }) {
   const { p, temaMui, sinAnimacion, sx } = useGraficas();
   const [filtro, setFiltro] = useState<Filtro>('Todos');
+  const [vistaEmbudo, setVistaEmbudo] = useState<'pasos' | 'conversion'>('pasos');
+  const [vistaMotivos, setVistaMotivos] = useState<'cantidad' | 'proporcion'>('cantidad');
+  const [vistaCanales, setVistaCanales] = useState<'barras' | 'red'>('barras');
 
   const c = useMemo(() => {
     const historico = datos.filas.historico.filter((f) => filtro === 'Todos' || f.segmento === filtro);
@@ -300,9 +505,33 @@ export function GraficasTablero({ datos }: { datos: Tablero }) {
       }))
       .sort((a, b) => b.historico - a.historico);
 
+    // Proporción de cada motivo dentro de las pérdidas de su propia serie: así hoy y el histórico se comparan.
+    const perdidasHistorico = porMotivo.reduce((suma, m) => suma + m.historico, 0);
+    const perdidasMvp = porMotivo.reduce((suma, m) => suma + m.mvp, 0);
+    const motivosProporcion = porMotivo.map((m) => ({
+      ...m,
+      historicoPct: porcentaje(m.historico, perdidasHistorico),
+      mvpPct: porcentaje(m.mvp, perdidasMvp),
+    }));
+    const dosPrimeros = [...motivosProporcion].sort((a, b) => b.historico - a.historico).slice(0, 2);
+
+    // De todas las cotizaciones de cada serie, qué parte llega a cada paso: [cuántas, de cuántas].
+    const cerradas = mvp.filter((f) => f.estado === 'ganada' || f.estado === 'perdida').length;
+    const ganadas = mvp.filter((f) => f.estado === 'ganada').length;
+    const ganadasHistorico = historico.filter((f) => f.ganada).length;
+    const conversion = [
+      { paso: 'Cotizaciones', historico: [historico.length, historico.length], mvp: [mvp.length, mvp.length] },
+      { paso: 'Con precio', historico: [historico.length, historico.length], mvp: [conTiempo.length, mvp.length] },
+      { paso: 'Cerradas', historico: [historico.length, historico.length], mvp: [cerradas, mvp.length] },
+      { paso: 'Ganadas', historico: [ganadasHistorico, historico.length], mvp: [ganadas, mvp.length] },
+    ];
+
     return {
       historico,
       mvp,
+      motivosProporcion,
+      dosPrimeros: { nombres: dosPrimeros.map((m) => m.motivo), pct: dosPrimeros.reduce((suma, m) => suma + m.historicoPct, 0) },
+      conversion,
       puntosHistorico,
       puntosMvp,
       etiquetas,
@@ -479,32 +708,133 @@ export function GraficasTablero({ datos }: { datos: Tablero }) {
             )}
           </Tarjeta>
 
-          <Tarjeta className="xl:col-span-4" titulo="Del contacto a la venta" lectura="Cuántos llegan a cada paso y qué parte del paso anterior representan.">
-            <div className="flex flex-col gap-6">
-              <Embudo
-                titulo="Histórico (jul–sep 2026)"
-                clase="bg-serie-historico"
-                pasos={[
-                  ...(filtro === 'Todos' ? [{ nombre: 'Contactos', valor: datos.totales.contactosHistoricos }] : []),
-                  { nombre: 'Cotizaciones', valor: c.historico.length },
-                  { nombre: 'Ganadas', valor: c.historico.filter((f) => f.ganada).length },
+          <Tarjeta
+            className="xl:col-span-4"
+            titulo="Del contacto a la venta"
+            lectura={
+              vistaEmbudo === 'pasos'
+                ? 'Cuántos llegan a cada paso y qué parte del paso anterior representan.'
+                : 'De cada 100 cotizaciones de cada serie, cuántas llegan a cada paso. Así se comparan aunque el tamaño sea distinto.'
+            }
+            acciones={
+              <Segmentado
+                nombre="Vista del embudo"
+                valor={vistaEmbudo}
+                onCambio={setVistaEmbudo}
+                opciones={[
+                  { valor: 'pasos', etiqueta: 'Pasos' },
+                  { valor: 'conversion', etiqueta: 'Conversión' },
                 ]}
               />
-              <Embudo
-                titulo="Hoy (MVP)"
-                clase="bg-serie-mvp"
-                pasos={[
-                  { nombre: 'Cotizaciones', valor: c.mvp.length },
-                  { nombre: 'Con precio', valor: c.conPrecioMvp },
-                  { nombre: 'Cerradas', valor: c.cerradasMvp },
-                  { nombre: 'Ganadas', valor: c.ganadasMvp },
+            }
+          >
+            {vistaEmbudo === 'conversion' ? (
+              <BarChart
+                height={300}
+                layout="horizontal"
+                skipAnimation={sinAnimacion}
+                sx={sx}
+                borderRadius={4}
+                grid={{ vertical: true }}
+                margin={{ top: 24, right: 16, bottom: 8, left: 0 }}
+                yAxis={[{ scaleType: 'band', data: c.conversion.map((x) => x.paso), width: 92 }]}
+                xAxis={[{ min: 0, max: 100, valueFormatter: (v: number) => `${v}%` }]}
+                series={[
+                  {
+                    label: 'Histórico',
+                    color: p.historico,
+                    data: c.conversion.map((x) => porcentaje(x.historico[0] ?? 0, x.historico[1] ?? 0)),
+                    valueFormatter: (v, { dataIndex }) => `${numero.format(v ?? 0)} % · ${c.conversion[dataIndex]?.historico[0]} de ${c.conversion[dataIndex]?.historico[1]}`,
+                  },
+                  {
+                    label: 'Hoy',
+                    color: p.mvp,
+                    data: c.conversion.map((x) => porcentaje(x.mvp[0] ?? 0, x.mvp[1] ?? 0)),
+                    valueFormatter: (v, { dataIndex }) => `${numero.format(v ?? 0)} % · ${c.conversion[dataIndex]?.mvp[0]} de ${c.conversion[dataIndex]?.mvp[1]}`,
+                  },
                 ]}
               />
-            </div>
+            ) : (
+              <div className="flex flex-col gap-6">
+                <Embudo
+                  titulo="Histórico (jul–sep 2026)"
+                  clase="bg-serie-historico"
+                  pasos={[
+                    ...(filtro === 'Todos' ? [{ nombre: 'Contactos', valor: datos.totales.contactosHistoricos }] : []),
+                    { nombre: 'Cotizaciones', valor: c.historico.length },
+                    { nombre: 'Ganadas', valor: c.historico.filter((f) => f.ganada).length },
+                  ]}
+                />
+                <Embudo
+                  titulo="Hoy (MVP)"
+                  clase="bg-serie-mvp"
+                  pasos={[
+                    { nombre: 'Cotizaciones', valor: c.mvp.length },
+                    { nombre: 'Con precio', valor: c.conPrecioMvp },
+                    { nombre: 'Cerradas', valor: c.cerradasMvp },
+                    { nombre: 'Ganadas', valor: c.ganadasMvp },
+                  ]}
+                />
+              </div>
+            )}
           </Tarjeta>
 
-          <Tarjeta className="xl:col-span-4" titulo="Por qué se pierden" lectura="En el expediente, 5 de 52 pérdidas no tenían motivo. Aquí ninguna se cierra sin él.">
-            {c.porMotivo.length === 0 ? sinDatos : (
+          <Tarjeta
+            className="xl:col-span-4"
+            titulo="Por qué se pierden"
+            lectura={
+              vistaMotivos === 'cantidad' ? (
+                'En el expediente, 5 de 52 pérdidas no tenían motivo. Aquí ninguna se cierra sin él.'
+              ) : (
+                <>
+                  Parte de las pérdidas de cada serie que va a cada motivo. En el expediente, {c.dosPrimeros.nombres.map((n) => `«${n}»`).join(' y ')} explican el{' '}
+                  <strong className="font-semibold text-texto">
+                    {numero.format(c.dosPrimeros.pct)}
+                    {NB}%
+                  </strong>
+                  .
+                </>
+              )
+            }
+            acciones={
+              <Segmentado
+                nombre="Vista de los motivos"
+                valor={vistaMotivos}
+                onCambio={setVistaMotivos}
+                opciones={[
+                  { valor: 'cantidad', etiqueta: 'Cantidad' },
+                  { valor: 'proporcion', etiqueta: 'Proporción' },
+                ]}
+              />
+            }
+          >
+            {c.porMotivo.length === 0 ? sinDatos : vistaMotivos === 'proporcion' ? (
+              <BarChart
+                height={300}
+                layout="horizontal"
+                skipAnimation={sinAnimacion}
+                sx={sx}
+                borderRadius={4}
+                grid={{ vertical: true }}
+                margin={{ top: 24, right: 16, bottom: 8, left: 0 }}
+                yAxis={[{ scaleType: 'band', data: c.motivosProporcion.map((m) => m.motivo), width: 132 }]}
+                xAxis={[{ min: 0, max: 100, valueFormatter: (v: number) => `${v}%` }]}
+                series={[
+                  {
+                    data: c.motivosProporcion.map((m) => m.historicoPct),
+                    label: 'Histórico',
+                    color: p.historico,
+                    valueFormatter: (v, { dataIndex }) => `${numero.format(v ?? 0)} % · ${c.motivosProporcion[dataIndex]?.historico} pérdidas`,
+                  },
+                  {
+                    data: c.motivosProporcion.map((m) => m.mvpPct),
+                    label: 'Hoy',
+                    color: p.mvp,
+                    valueFormatter: (v, { dataIndex }) => `${numero.format(v ?? 0)} % · ${c.motivosProporcion[dataIndex]?.mvp} pérdidas`,
+                  },
+                ]}
+              />
+            ) : (
               <BarChart
                 height={300}
                 layout="horizontal"
@@ -522,8 +852,47 @@ export function GraficasTablero({ datos }: { datos: Tablero }) {
             )}
           </Tarjeta>
 
-          <Tarjeta className="xl:col-span-4" titulo="Por dónde llegan" lectura="Parte de las cotizaciones que entra por cada canal, en porcentaje de su propio total.">
-            {c.porCanal.length === 0 ? sinDatos : (
+          <Tarjeta
+            className="xl:col-span-4"
+            titulo="Por dónde llegan"
+            lectura={
+              vistaCanales === 'barras'
+                ? 'Parte de las cotizaciones que entra por cada canal, en porcentaje de su propio total.'
+                : 'La forma de cada serie muestra de qué canales depende. Pasa el cursor por un eje para ver los porcentajes.'
+            }
+            acciones={
+              <Segmentado
+                nombre="Vista de los canales"
+                valor={vistaCanales}
+                onCambio={setVistaCanales}
+                opciones={[
+                  { valor: 'barras', etiqueta: 'Barras' },
+                  { valor: 'red', etiqueta: 'Red' },
+                ]}
+              />
+            }
+          >
+            {c.porCanal.length === 0 ? sinDatos : vistaCanales === 'red' ? (
+              <div className="flex flex-col gap-1">
+                <RadarChart
+                  height={290}
+                  skipAnimation={sinAnimacion}
+                  hideLegend
+                  highlight="axis"
+                  divisions={4}
+                  shape="sharp"
+                  stripeColor={null}
+                  margin={{ top: 24, right: 56, bottom: 24, left: 56 }}
+                  radar={{ max: Math.max(10, Math.ceil(Math.max(...c.porCanal.flatMap((x) => [x.historico, x.mvp])) / 10) * 10), metrics: c.porCanal.map((x) => x.canal) }}
+                  series={[
+                    { id: 'historico', label: 'Histórico', data: c.porCanal.map((x) => x.historico), color: p.historico, fillArea: true, valueFormatter: (v) => `${numero.format(v ?? 0)} %` },
+                    { id: 'hoy', label: 'Hoy', data: c.porCanal.map((x) => x.mvp), color: p.mvp, fillArea: true, valueFormatter: (v) => `${numero.format(v ?? 0)} %` },
+                  ]}
+                  sx={{ '& text': { fill: p.suave } }}
+                />
+                <LeyendaSeries p={p} />
+              </div>
+            ) : (
               <BarChart
                 height={300}
                 layout="horizontal"
