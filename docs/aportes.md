@@ -1,37 +1,46 @@
 # Tabla de aportes
 
-Esta tabla dice quién hizo qué. Lo que está en el repositorio se puede comprobar con `git log` y con los PR; lo que ocurrió fuera (reuniones, decisiones, revisión de datos) lo declara cada integrante.
-
-## Lo que muestra el repositorio
-
-| Entrega | PR | Autor de los commits | Asistencia de IA |
-|---|---|---|---|
-| Flujo y API: catálogo, cotización, reglas de precio | #1 | Sebastián Jiménez | Claude Code |
-| Interfaz del cliente | #2 | Sebastián Jiménez | Claude Code |
-| Acceso por rol y bandeja del asesor con Gemini | #3 | Sebastián Jiménez | Claude Code |
-| Aplicación interna: precios y auditoría | #4 | Sebastián Jiménez | Claude Code |
-| Tablero de gerencia | #5 | Sebastián Jiménez | Claude Code |
-| Correos por Make y publicación en Firebase | #6 | Sebastián Jiménez | Claude Code |
-| Traslado a otro equipo y contexto del proyecto | #7 | Sebastián Jiménez | Claude Code |
-| Seguimiento: recordatorio A/B, oferta, encuesta y baja | #8 | Sebastián Jiménez | Claude Code |
-| Negocio: campañas, cartera, base de conocimiento, evaluación de la IA | #9 | Sebastián Jiménez | Claude Code |
-| Documentos, README final, prototipo y diagramas | #10 | Sebastián Jiménez | Claude Code |
-
-Todos los commits llevan la identidad del dueño del repositorio. Los que contaron con asistencia de IA lo dicen en su mensaje (`Co-Authored-By`). Ningún commit se hizo a nombre de otra persona.
+Esta tabla dice quién hizo qué. Lo que está en el repositorio se comprueba con `git log` y con los PR. Lo que se ve en el MVP tiene su ruta. Lo que ocurrió fuera (reuniones, pruebas, decisiones) lo declara cada integrante.
 
 ## Aportes por integrante
 
-> **Por completar por el equipo antes de entregar.** Cada fila la escribe o la aprueba la persona nombrada. No se atribuye trabajo a quien no lo hizo.
-
-| Integrante | Disciplina | Qué aportó | Evidencia |
+| Integrante | Disciplina | Qué aportó | Dónde se ve |
 |---|---|---|---|
-| Sebastián Jiménez | | Arquitectura, desarrollo con asistencia de IA, revisión y fusión de cada PR, publicación | Historial de commits y PR #1 a #10 |
-| | | | |
-| | | | |
-| | | | |
+| Sebastián Jiménez | IA y automatización | Arquitectura y desarrollo con asistencia de IA (Claude Code). Integró las propuestas del equipo, revisó y fusionó cada PR y publicó en Firebase. Es el dueño del repositorio. | Commits y PR #1 a #14 |
+| Eliana Marcela Orozco Arias | Cloud y ciberseguridad | Propuso con Trinidad Sánchez el módulo de **ganancias y pérdidas**: lo vendido frente al costo y lo que se dejó de vender, por motivo y por cierre. En las pruebas del equipo en producción comprobó la **oferta por precio** del seguimiento. | Commit `503285b` (PR #14). En el MVP: `/app/auditoria?vista=resultados` y el bloque «Ganancias y pérdidas» de `/app/tablero` |
+| Felipe Carrillo | Análisis y visualización de datos | En la prueba 2 detectó que la solicitud sin existencias no tenía dónde escribir para el asesor. De ahí salió el campo «Mensaje para el asesor». Propuso con Angie Pamplona el **enlace de baja en todos los correos** y el **mensaje siempre disponible**. En producción comprobó la **encuesta** tras una venta. | Commits `490389f` (PR #12), `82d1a39` y `5be6b36` (PR #14). En el MVP: el campo de mensaje al cotizar y el pie de cada correo |
+| Trinidad Elena Sánchez Ospina | IA y automatización | Propuso la **copia de la cotización por WhatsApp**: al enviar, se abre WhatsApp con la cotización escrita. Con Eliana Orozco propuso **ganancias y pérdidas**. En producción comprobó la **encuesta** tras una venta. | Commits `bcf9cdb` y `503285b` (PR #14). En el MVP: la casilla de WhatsApp al cotizar, el botón «Enviármela por WhatsApp» en `/cotizacion/CÓDIGO` y `/app/auditoria?vista=resultados` |
+| Angie Pamplona | IA y automatización | En las pruebas en producción notó que los correos salen desde la cuenta de Make. El equipo lo tomó como el remitente de Carsystem. Propuso con Felipe Carrillo el **enlace de baja en todos los correos** y el **mensaje siempre disponible**, que la prueba 7 necesita para intentar manipular la IA. | Commits `82d1a39` y `5be6b36` (PR #14). En el MVP: el pie de cada correo y el campo «Mensaje para el asesor» |
+
+Cada integrante revisa su fila antes de la entrega. Si algo no es exacto, se corrige aquí en un commit propio.
+
+## Lo que muestra el repositorio
+
+| Entrega | PR | Propuesta o hallazgo de | Autor de los commits | Asistencia de IA |
+|---|---|---|---|---|
+| Flujo y API: catálogo, cotización, reglas de precio | #1 | | Sebastián Jiménez | Claude Code |
+| Interfaz del cliente | #2 | | Sebastián Jiménez | Claude Code |
+| Acceso por rol y bandeja del asesor con Gemini | #3 | | Sebastián Jiménez | Claude Code |
+| Aplicación interna: precios y auditoría | #4 | | Sebastián Jiménez | Claude Code |
+| Tablero de gerencia | #5 | | Sebastián Jiménez | Claude Code |
+| Correos por Make y publicación en Firebase | #6 | | Sebastián Jiménez | Claude Code |
+| Traslado a otro equipo y contexto del proyecto | #7 | | Sebastián Jiménez | Claude Code |
+| Seguimiento: recordatorio A/B, oferta, encuesta y baja | #8 | | Sebastián Jiménez | Claude Code |
+| Negocio: campañas, cartera, base de conocimiento, evaluación de la IA | #9 | | Sebastián Jiménez | Claude Code |
+| Documentos, README final, prototipo y diagramas | #10 | | Sebastián Jiménez | Claude Code |
+| Cierre: preguntas del jurado, diagramas, plantilla de tarjeta y prototipo en PDF | #11 | | Sebastián Jiménez | Claude Code |
+| Pruebas del equipo: mensaje para el asesor y traza de la IA en la bandeja | #12 | Felipe Carrillo (prueba 2) y el equipo (prueba 3) | Sebastián Jiménez | Claude Code |
+| Tablero: tres vistas de los indicadores y variaciones de las tarjetas | #13 | | Sebastián Jiménez | Claude Code |
+| Mensaje siempre disponible y baja en todos los correos | #14 | Angie Pamplona y Felipe Carrillo | Sebastián Jiménez | Claude Code |
+| Copia de la cotización por WhatsApp | #14 | Trinidad Sánchez | Sebastián Jiménez | Claude Code |
+| Ganancias y pérdidas en la auditoría y el tablero | #14 | Trinidad Sánchez y Eliana Orozco | Sebastián Jiménez | Claude Code |
+| Llegadas por campaña en el tablero | #14 | | Sebastián Jiménez | Claude Code |
+
+Todos los commits de código llevan la identidad del dueño del repositorio. Cuando el cambio nació de la propuesta o del hallazgo de otra persona, el mensaje del commit la nombra («Propuesta de…», «Lo detectó…»). Los commits con asistencia de IA lo dicen en su mensaje (`Co-Authored-By`). Ningún commit se hizo a nombre de otra persona.
 
 ## Cómo trabajamos
 
 - Cada entrega va en una rama con su PR hacia `main`; el dueño del repositorio la revisa y la fusiona.
 - Antes de fusionar: `npm run typecheck`, `npm test` y, si cambió la interfaz, `npm run auditar`.
+- El equipo prueba cada entrega en la publicación siguiendo la guía del jurado. Lo que encuentra vuelve como propuesta y entra en el siguiente PR con su nombre.
 - Las decisiones tomadas y lo pendiente se llevan en `CLAUDE.md`, en la raíz del repositorio.

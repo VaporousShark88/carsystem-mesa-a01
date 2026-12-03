@@ -71,9 +71,17 @@ Frente de negocio (rama `negocio`):
 - **Marketing:** el código del enlace (`?c=WA-CMP01`) queda en la cotización; `/app/campanas` (gerencia) muestra ROAS, embudo, costo máximo por venta ($202.455), escenario con 20 % menos y los enlaces de cada campaña, incluida CMP-06 (lanzamiento). La alerta de ROAS sale por Make una vez por campaña terminada (parámetro `umbral_roas`).
 - **E-Commerce:** `npm run rfm:generar` escribe `data/derivados/rfm.csv`; `/app/cartera` (gerencia) muestra la regla por segmento, el puntaje de cada cliente y el punto de reorden.
 
+Propuestas del equipo (rama `ajustes-equipo`, PR #14). Cada commit nombra a quien propuso el cambio.
+
+- **Mensaje para el asesor** siempre visible al cotizar.
+- **Enlace de baja en todo correo al cliente.** Para que se vea, hay que importar `make/local/mensajes.blueprint.json` en Make.
+- **Copia por WhatsApp.** Abre `wa.me` con la cotización escrita; el número no se guarda.
+- **Ganancias y pérdidas.** Ruta `GET /api/gerencia/resultados`; pestaña en `/app/auditoria?vista=resultados` y bloque en el tablero.
+- **Llegadas por campaña.** `POST /api/llegadas` público y bloque en vivo en el tablero. Usa la tabla `llegadas`, que se crea sola sin subir `VERSION_ESQUEMA`.
+
 ## Lo que falta, en orden
 
-1. **Datos del equipo:** integrantes y disciplinas en `integrantes.txt` y `docs/aportes.md`, y las firmas de `docs/negocio.md`. Es lo único que falta de la rúbrica y solo lo puede dar el equipo.
+1. **Datos del equipo:** integrantes, disciplinas y aportes ya están en `integrantes.txt` y `docs/aportes.md` (2 de diciembre). Falta que cada integrante confirme su fila y escriba su documento, y las firmas de `docs/negocio.md`. Lo ideal es que cada quien lo haga con un commit propio: es la evidencia más fuerte del criterio de aportes.
 2. **Formulario docente:** enlace del repositorio, URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
 3. **Compartir el repositorio con el jurado** si sigue privado.
 
