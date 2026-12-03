@@ -94,6 +94,18 @@ const ESCENAS = [
     },
   },
   {
+    nombre: 'asistente',
+    preparar: async (p) => {
+      await p.goto(BASE);
+      await p.getByRole('button', { name: 'Asistente' }).click();
+      await p.getByRole('dialog', { name: 'Asistente de Carsystem' }).waitFor();
+      await p.getByLabel('Escribe tu pregunta').fill('Quiero cotizar 2 filtros de aceite');
+      await p.keyboard.press('Enter');
+      await p.getByRole('button', { name: 'Abrir la cotización' }).waitFor();
+      await p.waitForTimeout(500);
+    },
+  },
+  {
     nombre: 'vitrina-3d',
     preparar: async (p) => {
       await abrirVitrina(p);

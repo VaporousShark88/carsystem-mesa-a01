@@ -50,6 +50,7 @@ import { EngineIcon } from '@phosphor-icons/react/dist/csr/Engine';
 import { ThermometerHotIcon } from '@phosphor-icons/react/dist/csr/ThermometerHot';
 import { BellIcon } from '@phosphor-icons/react/dist/csr/Bell';
 import { TruckIcon } from '@phosphor-icons/react/dist/csr/Truck';
+import { ChatCircleDotsIcon } from '@phosphor-icons/react/dist/csr/ChatCircleDots';
 
 // Iconos de Phosphor (licencia MIT). Todos pasan por aquí para que compartan tamaño y grosor,
 // y son decorativos: el texto de al lado dice lo mismo.
@@ -111,3 +112,4 @@ export const IconoMotor = /* @__PURE__ */ crear(EngineIcon);
 export const IconoAlejar = /* @__PURE__ */ crear(MagnifyingGlassMinusIcon);
 export const IconoCampana = /* @__PURE__ */ crear(BellIcon);
 export const IconoCamion = /* @__PURE__ */ crear(TruckIcon);
+export const IconoAsistente = /* @__PURE__ */ crear(ChatCircleDotsIcon, 'fill');

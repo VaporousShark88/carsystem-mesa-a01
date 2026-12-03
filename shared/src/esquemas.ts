@@ -142,3 +142,28 @@ export const esquemaUnidades = z.object({
     .min(1, 'Debe ser al menos una unidad.')
     .max(500, 'El máximo es 500 unidades por movimiento.'),
 });
+
+/** Límites de una conversación con el asistente del catálogo. */
+export const LIMITES_ASISTENTE = { mensajes: 12, caracteres: 500 } as const;
+
+/**
+ * Conversación con el asistente. La interfaz manda los últimos mensajes; la API no guarda nada. El
+ * historial lo arma el navegador, así que la API lo trata entero como dato no confiable.
+ */
+export const esquemaConversacion = z.object({
+  mensajes: z
+    .array(
+      z.object({
+        rol: z.enum(['cliente', 'asistente']),
+        texto: z
+          .string('Escribe tu pregunta.')
+          .trim()
+          .min(1, 'Escribe tu pregunta.')
+          .max(LIMITES_ASISTENTE.caracteres, `Escribe hasta ${LIMITES_ASISTENTE.caracteres} caracteres.`),
+      }),
+    )
+    .min(1)
+    .max(LIMITES_ASISTENTE.mensajes)
+    .refine((mensajes) => mensajes.at(-1)?.rol === 'cliente', 'El último mensaje debe ser una pregunta.'),
+});
+export type Conversacion = z.infer<typeof esquemaConversacion>;

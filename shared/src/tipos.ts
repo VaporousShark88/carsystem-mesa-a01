@@ -563,3 +563,15 @@ export interface EntradaConocimiento {
   pregunta: string;
   respuesta: string;
 }
+
+/** Lo que responde el asistente del catálogo. */
+export interface RespuestaAsistente {
+  texto: string;
+  /** Tarjetas con los datos de la base: el precio y las existencias no los escribe la IA. */
+  referencias: Referencia[];
+  /** Si la persona quiere cotizar: la referencia y la cantidad para abrir el formulario de siempre. */
+  cotizar: { sku: string; cantidad: number } | null;
+  origen: 'gemini' | 'respaldo';
+  /** Versión de las instrucciones con que respondió. */
+  version: string;
+}

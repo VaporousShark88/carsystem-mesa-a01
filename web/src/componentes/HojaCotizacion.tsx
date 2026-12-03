@@ -26,6 +26,8 @@ interface Props {
   campana: string | null;
   /** Cotización de la que viene la persona cuando llega desde su encuesta (?desde=). */
   origen?: string | null;
+  /** Cantidad con la que abre: la que propuso el asistente, o una. */
+  cantidadInicial?: number;
   onCerrar: () => void;
 }
 
@@ -59,11 +61,11 @@ function Campo({ id, etiqueta, error, children }: { id: string; etiqueta: string
 }
 
 /** Hoja lateral con la solicitud y, al enviarla, la respuesta. Es un <dialog> nativo: atrapa el foco y cierra con Escape. */
-export function HojaCotizacion({ referencia, vehiculo, campana, origen = null, onCerrar }: Props) {
+export function HojaCotizacion({ referencia, vehiculo, campana, origen = null, cantidadInicial = 1, onCerrar }: Props) {
   const id = useId();
   const dialogo = useRef<HTMLDialogElement>(null);
 
-  const [cantidad, setCantidad] = useState(1);
+  const [cantidad, setCantidad] = useState(() => Math.min(Math.max(Math.round(cantidadInicial), 1), CANTIDAD_MAXIMA));
   const [tipoCliente, setTipoCliente] = useState<Segmento | ''>('');
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');

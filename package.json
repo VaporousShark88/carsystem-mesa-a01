@@ -26,7 +26,8 @@
     "env:traer": "node funcion/traer-env.mjs",
     "secreto:subir": "node funcion/secreto.mjs | npx -y firebase-tools@15.37.0 functions:secrets:set CARSYSTEM_ENV --data-file - --force",
     "rfm:generar": "node scripts/rfm.mjs",
-    "ia:evaluar": "npm exec -w api -- tsx scripts/evaluar-ia.ts"
+    "ia:evaluar": "npm exec -w api -- tsx scripts/evaluar-ia.ts",
+    "ia:asistente": "npm exec -w api -- tsx scripts/evaluar-asistente.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

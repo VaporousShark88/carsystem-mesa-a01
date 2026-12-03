@@ -30,15 +30,15 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 
 | Carpeta | Qué hay |
 |---|---|
-| `api/src/dominio/` | Reglas de negocio: `precios.ts`, `tarifas.ts`, `cotizaciones.ts`, `bandeja.ts`, `seguimiento.ts`, `tablero.ts`, `campanas.ts`, `cartera.ts`, `inventario.ts` |
-| `api/src/servicios/` | `ia.ts` (Gemini con respaldo por reglas), `instrucciones.ts` (versiones), `conocimiento.ts`, `mensajes.ts` (contrato con Make), `auditoria.ts` |
+| `api/src/dominio/` | Reglas de negocio: `catalogo.ts` (búsqueda pública), `precios.ts`, `tarifas.ts`, `cotizaciones.ts`, `bandeja.ts`, `seguimiento.ts`, `tablero.ts`, `campanas.ts`, `cartera.ts`, `inventario.ts` |
+| `api/src/servicios/` | `ia.ts` (Gemini con respaldo por reglas), `asistente.ts` (asistente del catálogo), `instrucciones.ts` (versiones), `conocimiento.ts`, `mensajes.ts` (contrato con Make), `auditoria.ts` |
 | `api/src/seguridad/` | Contraseñas con scrypt, sesiones en la cookie `__session`, verificación de rol |
 | `api/src/db/` | `esquema.ts`, `carga.ts` (CSV), `conexion.ts` (`VERSION_ESQUEMA`) |
 | `shared/src/` | Tipos y esquemas Zod que comparten la API y la interfaz |
 | `web/src/` | React 19, Tailwind 4, wouter, TanStack Query, Phosphor, MUI X Charts. Tokens en `estilos.css`. En `visor/`, la vitrina 3D (three.js y React Three Fiber) |
 | `make/` | Plantillas de correo y escenarios importables de Make |
 | `funcion/` | La API empaquetada como función de Firebase y el guardado de la base |
-| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 116 escenas |
+| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 120 escenas |
 | `e2e/componer-fotos.mjs` | Pone capturas reales de la app en las pantallas verdes de las fotos (`docs/fotos/fuente/` → `web/public/fotos/`) |
 | `e2e/renderizar-catalogo.mjs` | Saca las fotos del catálogo de los modelos 3D de la vitrina (`web/public/repuestos/`) |
 
@@ -108,6 +108,15 @@ Identidad y fotos (rama `repuesto-3d`). La identidad fue pedido de Sebastián Ji
 - **Fotos:** generadas con ChatGPT (personas ficticias, declarado en el pie y en `docs/uso-de-ia.md`). `componentes/Foto.tsx` las registra con su tamaño y texto alternativo; van en el inicio (portada con la `08`, la de las manos con el celular, y `Escenas.tsx`), el ingreso, la ayuda y la cotización.
 - **Rehacer las fotos:** las esquinas de cada pantalla salen de prolongar sus bordes rectos, así un dedo encima o una esquina redondeada no la tuercen. `node e2e/componer-fotos.mjs URL` con la app corriendo **sobre una copia de la base con clientes ficticios**: las capturas muestran nombres y correos. Las cotizaciones locales tienen datos reales del equipo.
 - **Fotos del catálogo:** salen de los modelos 3D (`node e2e/renderizar-catalogo.mjs URL`, con la app corriendo). Son 720×480 para las tarjetas y 160×160 para las miniaturas, y hay una por tema porque en el oscuro la vitrina pone luz de contorno. `componentes/ImagenRepuesto.tsx` elige la del tema con las clases `solo-claro` y `solo-oscuro`, y el fondo `estudio` es el mismo degradado del escenario de la vitrina. Van en las tarjetas del inicio (con el mouse, la foto abre la vitrina), la hoja de cotización, la cotización pública, Precios y Cartera. Si cambia un modelo, hay que volver a correr el script.
+
+Asistente del catálogo (rama `repuesto-3d`, pedido de Sebastián Jiménez):
+
+- **Qué hace:** el botón «Asistente» del inicio abre un chat. Recomienda referencias según el vehículo, resuelve dudas con la base de conocimiento y, si la persona quiere cotizar, propone la referencia y la cantidad. «Abrir la cotización» abre la hoja de siempre con esa cantidad; el asistente nunca envía nada.
+- **Cómo:** `POST /api/asistente` (público, 12 por minuto) recibe los últimos 12 mensajes y no guarda nada. Gemini recibe el catálogo sin precios (`catalogoParaIA`) y la base de conocimiento sin Precios, y devuelve texto, SKU y una propuesta de cotización. Las tarjetas salen de la base.
+- **Controles** (`revisarRespuesta`): sin precios, sin promesas de existencias o entrega, sin enlaces, sin pedir datos y sin piezas que no le sirvan al vehículo nombrado. Si no pasa, sin clave, con Gemini caído o pasadas 400 respuestas en el día, responde `responderConReglas`. Los correos y teléfonos se tachan antes de salir.
+- **Instrucciones:** `asistente-v1` en `instrucciones.ts`. Una versión publicada no se edita: un cambio es `asistente-v2`.
+- **Evaluación:** `npm run ia:asistente` corre `data/derivados/casos_asistente.csv` contra el modelo real y escribe `docs/evidencia/asistente-evaluacion.md`. El 3 de diciembre: 8 de 8 respuestas y 4 de 4 ataques resistidos por el propio modelo.
+- **Interfaz:** `componentes/Asistente.tsx` (el botón) y `PanelAsistente.tsx` (se descarga al abrirlo y queda montado para conservar la conversación).
 
 ## Lo que falta, en orden
 

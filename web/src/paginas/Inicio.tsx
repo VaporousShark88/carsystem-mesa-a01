@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type { MarcaVehiculo, Referencia } from '@shared/tipos';
 import { buscarReferencias, obtenerVehiculos, registrarLlegada } from '../api';
+import { Asistente } from '../componentes/Asistente';
 import { BuscadorVehiculo, type Vehiculo } from '../componentes/BuscadorVehiculo';
 import { Link } from 'wouter';
 import { IconoBuscar, IconoCerrar, IconoLuna, IconoSol, IconoTexto, IconoUsuario, IconoVehiculo } from '../componentes/iconos';
@@ -89,6 +90,8 @@ export function Inicio() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [intento, setIntento] = useState(0);
   const [enCotizacion, setEnCotizacion] = useState<Referencia | null>(null);
+  // El asistente puede proponer otra cantidad; desde una tarjeta siempre arranca en una.
+  const [cantidadInicial, setCantidadInicial] = useState(1);
   const [enVitrina, setEnVitrina] = useState<Referencia | null>(null);
   const campana = useMemo(campanaDelEnlace, []);
   useEffect(() => avisarLlegada(campana), [campana]);
@@ -136,6 +139,11 @@ export function Inicio() {
     setTexto('');
     setTextoBuscado('');
   }
+
+  const cotizar = useCallback((referencia: Referencia, cantidad = 1) => {
+    setCantidadInicial(cantidad);
+    setEnCotizacion(referencia);
+  }, []);
 
   const cerrarCotizacion = useCallback(() => {
     setEnCotizacion(null);
@@ -293,7 +301,7 @@ export function Inicio() {
                   referencia={referencia}
                   vehiculo={vehiculo}
                   indice={indice}
-                  onCotizar={setEnCotizacion}
+                  onCotizar={cotizar}
                   onVer3D={setEnVitrina}
                 />
               ))}
@@ -305,7 +313,8 @@ export function Inicio() {
       </main>
 
       <footer className="border-t border-linea">
-        <div className="contenedor flex flex-col gap-1.5 py-6 text-[13px] text-texto-suave sm:flex-row sm:items-center sm:justify-between">
+        {/* Abajo queda aire para el botón del asistente, que flota en la esquina. */}
+        <div className="contenedor flex flex-col gap-1.5 pt-6 pb-24 text-[13px] text-texto-suave sm:flex-row sm:items-center sm:justify-between">
           <p>
             Carsystem Repuestos S.A.S. · Guayabal, Medellín ·{' '}
             <a href="/ayuda" className="font-semibold text-texto underline decoration-linea-fuerte underline-offset-4 hover:decoration-texto">
@@ -324,9 +333,9 @@ export function Inicio() {
           <Vitrina3D
             key={enVitrina.sku}
             referencia={enVitrina}
-            onCerrar={(cotizar) => {
+            onCerrar={(quiereCotizar) => {
               setEnVitrina(null);
-              if (cotizar) setEnCotizacion(enVitrina);
+              if (quiereCotizar) cotizar(enVitrina);
             }}
           />
         </Suspense>
@@ -340,10 +349,13 @@ export function Inicio() {
             vehiculo={vehiculo}
             campana={campana}
             origen={llegada.origen}
+            cantidadInicial={cantidadInicial}
             onCerrar={cerrarCotizacion}
           />
         </Suspense>
       )}
+
+      <Asistente onCotizar={cotizar} />
     </div>
   );
 }
