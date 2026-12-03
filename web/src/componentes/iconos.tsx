@@ -46,6 +46,8 @@ import { CubeIcon } from '@phosphor-icons/react/dist/csr/Cube';
 import { CubeTransparentIcon } from '@phosphor-icons/react/dist/csr/CubeTransparent';
 import { MagnifyingGlassMinusIcon } from '@phosphor-icons/react/dist/csr/MagnifyingGlassMinus';
 import { MagnifyingGlassPlusIcon } from '@phosphor-icons/react/dist/csr/MagnifyingGlassPlus';
+import { EngineIcon } from '@phosphor-icons/react/dist/csr/Engine';
+import { ThermometerHotIcon } from '@phosphor-icons/react/dist/csr/ThermometerHot';
 
 // Iconos de Phosphor (licencia MIT). Todos pasan por aquí para que compartan tamaño y grosor,
 // y son decorativos: el texto de al lado dice lo mismo.
@@ -102,4 +104,6 @@ export const IconoCubo = /* @__PURE__ */ crear(CubeIcon);
 export const IconoPorDentro = /* @__PURE__ */ crear(CubeTransparentIcon);
 export const IconoGirar = /* @__PURE__ */ crear(ArrowClockwiseIcon);
 export const IconoAcercar = /* @__PURE__ */ crear(MagnifyingGlassPlusIcon);
+export const IconoCalor = /* @__PURE__ */ crear(ThermometerHotIcon);
+export const IconoMotor = /* @__PURE__ */ crear(EngineIcon);
 export const IconoAlejar = /* @__PURE__ */ crear(MagnifyingGlassMinusIcon);

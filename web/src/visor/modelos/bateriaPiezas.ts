@@ -23,8 +23,9 @@ import {
   type Material,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import type { Parte } from './partes';
-import { crearTexturas, type Texturas } from './texturas';
+import { crearTexturas, type Texturas } from './bateriaTexturas';
+
+export type Parte = 'positivo' | 'negativo' | 'indicador' | 'tapa' | 'asa' | 'carcasa' | 'celdas';
 
 /** Alturas de referencia: la carcasa llega a 1,70; la tapa, a 1,80, y la meseta central, a 1,92. */
 export const ALTURA = { carcasa: 1.7, tapa: 1.8, meseta: 1.92 } as const;

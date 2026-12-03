@@ -5,16 +5,16 @@
 // navegador, sin descargar mapas HDR, y la sombra es una textura fija en vez de un mapa de sombras.
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react';
+import { use, useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react';
 import { MathUtils, NeutralToneMapping, PMREMGenerator, Spherical, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Bateria } from './Bateria';
-import type { Parte } from './partes';
-import { crearSombra } from './texturas';
+import { cargarModelo } from './modelos';
+import { crearSombra, MARGEN_SOMBRA, type Huella } from './texturas';
+import type { DefinicionModelo, Vista } from './tipos';
 
 export interface ControlVisor {
-  /** Gira alrededor de la batería: azimut a la derecha y altura hacia arriba, en radianes. */
+  /** Gira alrededor del repuesto: azimut a la derecha y altura hacia arriba, en radianes. */
   girar: (azimut: number, altura: number) => void;
   /** Multiplica la distancia de la cámara: menos de 1 acerca. */
   acercar: (factor: number) => void;
@@ -23,40 +23,20 @@ export interface ControlVisor {
 
 export interface PropsEscena {
   ref?: Ref<ControlVisor>;
+  sku: string;
   oscuro: boolean;
   reducido: boolean;
   girando: boolean;
-  dentro: boolean;
-  seleccionada: Parte | null;
-  resaltada: Parte | null;
-  onResaltar: (parte: Parte | null) => void;
-  onSeleccionar: (parte: Parte) => void;
+  /** Interruptor de la ficha: por dentro, en corte, caliente… */
+  alterno: boolean;
+  seleccionada: string | null;
+  resaltada: string | null;
+  onResaltar: (parte: string | null) => void;
+  onSeleccionar: (parte: string) => void;
   /** La persona arrastró o usó la rueda: se detiene el giro solo. */
   onInteraccion: () => void;
   onListo: () => void;
 }
-
-interface Vista {
-  objetivo: [number, number, number];
-  direccion: [number, number, number];
-  distancia: number;
-}
-
-const INICIAL: Vista = { objetivo: [0, 0.98, 0], direccion: [0.56, 0.4, 0.72], distancia: 6.6 };
-
-/** Con la tapa levantada: el encuadre sube y se abre para que quepan la tapa y las celdas. */
-const DESPIECE: Vista = { objetivo: [0, 1.3, 0], direccion: [0.56, 0.42, 0.72], distancia: 8 };
-
-/** Encuadre de cada parte al elegirla. */
-const VISTAS: Record<Parte, Vista> = {
-  positivo: { objetivo: [0.6, 1.55, 0.35], direccion: [0.5, 0.6, 0.62], distancia: 4.8 },
-  negativo: { objetivo: [-0.6, 1.55, 0.35], direccion: [-0.5, 0.6, 0.62], distancia: 4.8 },
-  indicador: { objetivo: [0.3, 1.6, 0.35], direccion: [0.25, 0.8, 0.55], distancia: 4.6 },
-  tapa: { objetivo: [0, 1.5, 0], direccion: [0.34, 0.8, 0.5], distancia: 6.2 },
-  asa: { objetivo: [0, 1.45, -0.1], direccion: [0.6, 0.48, 0.64], distancia: 6.4 },
-  carcasa: { objetivo: [0, 0.9, 0], direccion: [-0.62, 0.24, 0.75], distancia: 6.6 },
-  celdas: { objetivo: [0, 1.25, 0], direccion: [0.34, 0.55, 0.76], distancia: 7.4 },
-};
 
 const LIMITES = { distanciaMinima: 2.2, distanciaMaxima: 11, alturaMinima: 0.12, alturaMaxima: 1.5 } as const;
 
@@ -88,19 +68,19 @@ function Entorno() {
   return null;
 }
 
-function Sombra({ oscuro }: { oscuro: boolean }) {
-  const textura = useMemo(() => crearSombra(), []);
+function Sombra({ oscuro, huella }: { oscuro: boolean; huella: Huella }) {
+  const textura = useMemo(() => crearSombra(huella), [huella]);
   useEffect(() => () => textura.dispose(), [textura]);
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} renderOrder={-1}>
-      <planeGeometry args={[4.2, 3.4]} />
+      <planeGeometry args={[huella.ancho + MARGEN_SOMBRA * 2, huella.fondo + MARGEN_SOMBRA * 2]} />
       <meshBasicMaterial map={textura} transparent depthWrite={false} toneMapped={false} opacity={oscuro ? 1 : 0.85} />
     </mesh>
   );
 }
 
 /** Mano sobre una parte que se puede elegir; agarre mientras se arrastra (lo pone la cámara). */
-function Cursor({ resaltada }: { resaltada: Parte | null }) {
+function Cursor({ resaltada }: { resaltada: string | null }) {
   const gl = useThree((estado) => estado.gl);
   useEffect(() => {
     const lienzo = gl.domElement;
@@ -111,19 +91,20 @@ function Cursor({ resaltada }: { resaltada: Parte | null }) {
 
 function Camara({
   ref,
+  vistas,
   girando,
   reducido,
   seleccionada,
   onInteraccion,
-  dentro,
-}: Pick<PropsEscena, 'ref' | 'girando' | 'reducido' | 'seleccionada' | 'onInteraccion' | 'dentro'>) {
+  alterno,
+}: Pick<PropsEscena, 'ref' | 'girando' | 'reducido' | 'seleccionada' | 'onInteraccion' | 'alterno'> & { vistas: DefinicionModelo['vistas'] }) {
   const camara = useThree((estado) => estado.camera);
   const gl = useThree((estado) => estado.gl);
   const invalidate = useThree((estado) => estado.invalidate);
   const tamano = useThree((estado) => estado.size);
   const controles = useRef<OrbitControls | null>(null);
   const destino = useRef<Destino | null>(null);
-  // En un lienzo angosto (teléfono) la cámara se aleja para que la batería quepa completa.
+  // En un lienzo angosto (teléfono) la cámara se aleja para que el repuesto quepa completo.
   const holgura = useRef(1);
   holgura.current = Math.max(1, 1.5 / (tamano.width / Math.max(tamano.height, 1)));
 
@@ -135,7 +116,7 @@ function Camara({
   /** Lo que la cámara muestra ahora, como punto de partida de un ajuste del teclado o los botones. */
   const actual = (): Destino => {
     if (destino.current) return destino.current;
-    const objetivo = controles.current?.target.clone() ?? new Vector3(...INICIAL.objetivo);
+    const objetivo = controles.current?.target.clone() ?? new Vector3(...vistas.inicial.objetivo);
     return { objetivo, esferica: new Spherical().setFromVector3(camara.position.clone().sub(objetivo)) };
   };
 
@@ -160,7 +141,7 @@ function Camara({
     orbita.autoRotateSpeed = 0.9;
 
     // Entrada: la cámara llega desde un poco más lejos, salvo con movimiento reducido.
-    const inicio = destinoDe(INICIAL);
+    const inicio = destinoDe(vistas.inicial);
     orbita.target.copy(inicio.objetivo);
     const llegada = inicio.esferica.clone();
     if (!reducido) {
@@ -202,20 +183,21 @@ function Camara({
 
   // Solo al elegir otra parte: un cambio de tamaño no debe mover la cámara.
   useEffect(() => {
-    if (seleccionada) ir(destinoDe(VISTAS[seleccionada]));
+    const vista = seleccionada ? vistas.partes[seleccionada] : undefined;
+    if (vista) ir(destinoDe(vista));
   }, [seleccionada]);
 
-  // Al abrir o cerrar la batería se reencuadra sin cambiar el lado desde el que se mira.
-  // Si hay una parte elegida, manda su encuadre.
-  const dentroAntes = useRef(dentro);
+  // Si el interruptor cambia la forma del repuesto (una tapa que sube, piezas que se separan), se
+  // reencuadra sin cambiar el lado desde el que se mira. Si hay una parte elegida, manda su encuadre.
+  const alternoAntes = useRef(alterno);
   useEffect(() => {
-    if (dentroAntes.current === dentro) return;
-    dentroAntes.current = dentro;
-    if (seleccionada) return;
-    const nuevo = destinoDe(dentro ? DESPIECE : INICIAL);
+    if (alternoAntes.current === alterno) return;
+    alternoAntes.current = alterno;
+    if (seleccionada || !vistas.alterna) return;
+    const nuevo = destinoDe(alterno ? vistas.alterna : vistas.inicial);
     nuevo.esferica.theta = actual().esferica.theta;
     ir(nuevo);
-  }, [dentro]);
+  }, [alterno]);
 
   useEffect(() => invalidate(), [girando, invalidate]);
 
@@ -234,7 +216,7 @@ function Camara({
       ir({ objetivo: base.objetivo.clone(), esferica });
     },
     vistaInicial() {
-      ir(destinoDe(INICIAL));
+      ir(destinoDe(vistas.inicial));
     },
   }));
 
@@ -247,7 +229,7 @@ function Camara({
     const meta = destino.current;
 
     if (meta) {
-      // Se interpola en coordenadas esféricas: la cámara rodea la batería en vez de atravesarla.
+      // Se interpola en coordenadas esféricas: la cámara rodea el repuesto en vez de atravesarlo.
       const k = reducido ? 1 : 1 - Math.exp(-paso * 4.5);
       const ahora = auxiliar.esferica.setFromVector3(auxiliar.desplazamiento.subVectors(camara.position, orbita.target));
       const giro = Math.atan2(Math.sin(meta.esferica.theta - ahora.theta), Math.cos(meta.esferica.theta - ahora.theta));
@@ -275,10 +257,11 @@ function Camara({
 
 export default function Escena({
   ref,
+  sku,
   oscuro,
   reducido,
   girando,
-  dentro,
+  alterno,
   seleccionada,
   resaltada,
   onResaltar,
@@ -286,6 +269,8 @@ export default function Escena({
   onInteraccion,
   onListo,
 }: PropsEscena) {
+  // Cada modelo llega en su propio paquete; mientras tanto, la vitrina muestra «Preparando…».
+  const { Componente, vistas, base } = use(cargarModelo(sku));
   return (
     <Canvas
       frameloop="demand"
@@ -301,22 +286,23 @@ export default function Escena({
       <directionalLight position={[3.5, 6, 4.5]} intensity={2.3} color="#fff6ec" />
       <directionalLight position={[-4.5, 3.5, -4]} intensity={oscuro ? 2.6 : 1.4} color="#d6e4ff" />
       <directionalLight position={[-5, 1.5, 3]} intensity={0.35} color="#ffffff" />
-      <Bateria
-        dentro={dentro}
+      <Componente
+        alterno={alterno}
         seleccionada={seleccionada}
         resaltada={resaltada}
         reducido={reducido}
         onResaltar={onResaltar}
         onSeleccionar={onSeleccionar}
       />
-      <Sombra oscuro={oscuro} />
+      <Sombra oscuro={oscuro} huella={base} />
       <Cursor resaltada={resaltada} />
       <Camara
         ref={ref}
+        vistas={vistas}
         girando={girando}
         reducido={reducido}
         seleccionada={seleccionada}
-        dentro={dentro}
+        alterno={alterno}
         onInteraccion={onInteraccion}
       />
     </Canvas>

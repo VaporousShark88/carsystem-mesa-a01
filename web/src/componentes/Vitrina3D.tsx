@@ -2,9 +2,22 @@ import { Component, lazy, Suspense, useCallback, useEffect, useId, useRef, useSt
 import type { Referencia } from '@shared/tipos';
 import { pesos } from '../formato';
 import type { ControlVisor } from '../visor/Escena';
+import { fichaDe } from '../visor/fichas';
 import { cargarEscena } from '../visor/modelos';
-import { infoParte, PARTES, type Parte } from '../visor/partes';
-import { IconoAcercar, IconoAlejar, IconoCerrar, IconoCubo, IconoFlecha, IconoGirar, IconoPorDentro, IconoReiniciar } from './iconos';
+import type { IconoAlternar } from '../visor/tipos';
+import {
+  IconoAcercar,
+  IconoAlejar,
+  IconoCalor,
+  IconoCerrar,
+  IconoCubo,
+  IconoFlecha,
+  IconoGirar,
+  IconoMotor,
+  IconoPorDentro,
+  IconoReiniciar,
+  type ComponenteIcono,
+} from './iconos';
 import { botonPrincipal, Etiqueta } from './ui';
 
 // three.js y el modelo llegan en un paquete aparte: el diálogo abre al instante y el lienzo aparece al cargar.
@@ -53,12 +66,15 @@ function SinVisor() {
 const botonVisor =
   'inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-texto-suave transition-[background-color,color,scale] duration-150 pointer-coarse:size-11 hover:bg-superficie hover:text-texto active:scale-95';
 
+const ICONOS: Record<IconoAlternar, ComponenteIcono> = { corte: IconoPorDentro, calor: IconoCalor, motor: IconoMotor };
+
 const PASO_GIRO = Math.PI / 12;
 const PASO_ALTURA = Math.PI / 18;
 
-/** Vitrina de un repuesto con modelo 3D: se gira, se acerca, se abre por dentro y se cotiza. */
+/** Vitrina de un repuesto con modelo 3D: se gira, se acerca, se ve por dentro y se cotiza. */
 export function Vitrina3D({ referencia, onCerrar }: Props) {
   const id = useId();
+  const ficha = fichaDe(referencia.sku);
   const dialogo = useRef<HTMLDialogElement>(null);
   const control = useRef<ControlVisor>(null);
   const cotizarAlCerrar = useRef(false);
@@ -69,9 +85,10 @@ export function Vitrina3D({ referencia, onCerrar }: Props) {
   const [listo, setListo] = useState(false);
   const [tocado, setTocado] = useState(false);
   const [girando, setGirando] = useState(!reducido);
-  const [dentro, setDentro] = useState(false);
-  const [seleccionada, setSeleccionada] = useState<Parte | null>(null);
-  const [resaltada, setResaltada] = useState<Parte | null>(null);
+  const [alterno, setAlterno] = useState(false);
+  const [seleccionada, setSeleccionada] = useState<string | null>(null);
+  const [resaltada, setResaltada] = useState<string | null>(null);
+  const infoParte = (parte: string) => ficha?.partes.find((info) => info.id === parte);
 
   useEffect(() => {
     const elemento = dialogo.current;
@@ -88,18 +105,21 @@ export function Vitrina3D({ referencia, onCerrar }: Props) {
     setTocado(true);
   }, []);
 
-  const seleccionar = useCallback((parte: Parte) => {
-    setGirando(false);
-    setTocado(true);
-    setSeleccionada((actual) => (actual === parte ? null : parte));
-    if (infoParte(parte).interna) setDentro(true);
-  }, []);
+  const seleccionar = useCallback(
+    (parte: string) => {
+      setGirando(false);
+      setTocado(true);
+      setSeleccionada((actual) => (actual === parte ? null : parte));
+      if (ficha?.partes.find((info) => info.id === parte)?.interna) setAlterno(true);
+    },
+    [ficha],
+  );
 
   const listoEscena = useCallback(() => setListo(true), []);
 
-  function alternarDentro() {
-    setDentro(!dentro);
-    if (dentro && seleccionada && infoParte(seleccionada).interna) setSeleccionada(null);
+  function alternar() {
+    setAlterno(!alterno);
+    if (alterno && seleccionada && infoParte(seleccionada)?.interna) setSeleccionada(null);
   }
 
   function teclas(evento: KeyboardEvent<HTMLDivElement>) {
@@ -125,11 +145,13 @@ export function Vitrina3D({ referencia, onCerrar }: Props) {
 
   const senalada = resaltada ?? seleccionada;
   // El rótulo conserva el último nombre mientras se desvanece: así no se encoge antes de irse.
-  const [rotulo, setRotulo] = useState<Parte | null>(null);
+  const [rotulo, setRotulo] = useState<string | null>(null);
   useEffect(() => {
     if (senalada) setRotulo(senalada);
   }, [senalada]);
   const especificaciones = referencia.especificacion.split(' · ');
+  const nombreRotulo = infoParte(senalada ?? rotulo ?? '')?.nombre ?? '';
+  const IconoInterruptor = ICONOS[ficha?.alternar.icono ?? 'corte'];
 
   return (
     <dialog
@@ -151,16 +173,17 @@ export function Vitrina3D({ referencia, onCerrar }: Props) {
             onKeyDown={teclas}
             className="absolute inset-0 outline-offset-[-4px] md:rounded-l-tarjeta"
           >
-            {webgl ? (
+            {webgl && ficha ? (
               <Contencion alternativa={<SinVisor />}>
                 <Suspense fallback={null}>
                   <div className={`h-full transition-opacity duration-500 ${listo ? 'opacity-100' : 'opacity-0'}`}>
                     <Escena
                       ref={control}
+                      sku={referencia.sku}
                       oscuro={oscuro}
                       reducido={reducido}
                       girando={girando}
-                      dentro={dentro}
+                      alterno={alterno}
                       seleccionada={seleccionada}
                       resaltada={resaltada}
                       onResaltar={setResaltada}
@@ -176,7 +199,7 @@ export function Vitrina3D({ referencia, onCerrar }: Props) {
             )}
           </div>
           <p id={`${id}-teclas`} className="sr-only">
-            Con el foco aquí, las flechas giran la batería, más y menos la acercan y cero vuelve a la vista inicial.
+            Con el foco aquí, las flechas giran el repuesto, más y menos lo acercan y cero vuelve a la vista inicial.
           </p>
 
           {webgl && !listo && (
@@ -200,7 +223,7 @@ export function Vitrina3D({ referencia, onCerrar }: Props) {
             aria-live="polite"
             className={`pointer-events-none absolute bottom-4 left-4 max-w-[60%] rounded-full bg-panel px-3.5 py-2 text-sm font-semibold shadow-ficha transition-opacity duration-200 ${senalada ? 'opacity-100' : 'opacity-0'}`}
           >
-            {(senalada ?? rotulo) ? infoParte((senalada ?? rotulo)!).nombre : ''}
+            {nombreRotulo}
           </p>
 
           {webgl && (
@@ -262,65 +285,66 @@ export function Vitrina3D({ referencia, onCerrar }: Props) {
               ))}
             </ul>
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={dentro}
-              onClick={alternarDentro}
-              disabled={!webgl}
-              className="group mt-5 flex w-full cursor-pointer items-center gap-3.5 rounded-tarjeta border border-linea p-3.5 text-left transition-colors duration-150 hover:bg-superficie disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              <IconoPorDentro size={22} className="shrink-0" />
-              <span className="flex flex-1 flex-col">
-                <span className="text-[15px] font-semibold">Ver por dentro</span>
-                <span className="text-[13px] text-texto-suave">Levanta la tapa y muestra las seis celdas</span>
-              </span>
-              <span
-                aria-hidden="true"
-                className="relative h-6 w-10 shrink-0 rounded-full bg-borde-campo transition-colors duration-200 group-aria-checked:bg-accion"
-              >
-                <span className="absolute top-0.5 left-0.5 size-5 rounded-full bg-panel shadow-ficha transition-[translate] duration-200 ease-salida group-aria-checked:translate-x-4" />
-              </span>
-            </button>
+            {ficha && (
+              <>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={alterno}
+                  onClick={alternar}
+                  disabled={!webgl}
+                  className="group mt-5 flex w-full cursor-pointer items-center gap-3.5 rounded-tarjeta border border-linea p-3.5 text-left transition-colors duration-150 hover:bg-superficie disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <IconoInterruptor size={22} className="shrink-0" />
+                  <span className="flex flex-1 flex-col">
+                    <span className="text-[15px] font-semibold">{ficha.alternar.nombre}</span>
+                    <span className="text-[13px] text-texto-suave">{ficha.alternar.descripcion}</span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="relative h-6 w-10 shrink-0 rounded-full bg-borde-campo transition-colors duration-200 group-aria-checked:bg-accion"
+                  >
+                    <span className="absolute top-0.5 left-0.5 size-5 rounded-full bg-panel shadow-ficha transition-[translate] duration-200 ease-salida group-aria-checked:translate-x-4" />
+                  </span>
+                </button>
 
-            <h3 className="mt-6 text-[13px] font-semibold text-texto-suave">Partes</h3>
-            <ul className="mt-1.5 flex flex-col">
-              {PARTES.map((parte) => {
-                const abierta = seleccionada === parte.id;
-                return (
-                  <li key={parte.id}>
-                    <button
-                      type="button"
-                      aria-expanded={abierta}
-                      aria-controls={`${id}-${parte.id}`}
-                      disabled={!webgl}
-                      onClick={() => seleccionar(parte.id)}
-                      onPointerEnter={() => setResaltada(parte.id)}
-                      onPointerLeave={() => setResaltada(null)}
-                      onFocus={() => setResaltada(parte.id)}
-                      onBlur={() => setResaltada(null)}
-                      data-resaltada={resaltada === parte.id || undefined}
-                      className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold transition-colors duration-150 hover:bg-superficie disabled:cursor-default data-resaltada:bg-superficie aria-expanded:bg-superficie"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`size-2 shrink-0 rounded-full transition-colors duration-150 ${abierta ? 'bg-dato' : 'bg-linea-fuerte'}`}
-                      />
-                      <span className="flex-1">{parte.nombre}</span>
-                      {parte.interna && <span className="text-[13px] font-medium text-texto-suave">Por dentro</span>}
-                    </button>
-                    <div id={`${id}-${parte.id}`} hidden={!abierta}>
-                      <p className="px-3 pt-1.5 pb-3 pl-8 text-sm leading-relaxed text-texto-suave">{parte.detalle}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                <h3 className="mt-6 text-[13px] font-semibold text-texto-suave">Partes</h3>
+                <ul className="mt-1.5 flex flex-col">
+                  {ficha.partes.map((parte) => {
+                    const abierta = seleccionada === parte.id;
+                    return (
+                      <li key={parte.id}>
+                        <button
+                          type="button"
+                          aria-expanded={abierta}
+                          aria-controls={`${id}-${parte.id}`}
+                          disabled={!webgl}
+                          onClick={() => seleccionar(parte.id)}
+                          onPointerEnter={() => setResaltada(parte.id)}
+                          onPointerLeave={() => setResaltada(null)}
+                          onFocus={() => setResaltada(parte.id)}
+                          onBlur={() => setResaltada(null)}
+                          data-resaltada={resaltada === parte.id || undefined}
+                          className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold transition-colors duration-150 hover:bg-superficie disabled:cursor-default data-resaltada:bg-superficie aria-expanded:bg-superficie"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`size-2 shrink-0 rounded-full transition-colors duration-150 ${abierta ? 'bg-dato' : 'bg-linea-fuerte'}`}
+                          />
+                          <span className="flex-1">{parte.nombre}</span>
+                          {parte.interna && <span className="text-[13px] font-medium text-texto-suave">{ficha.alternar.etiqueta}</span>}
+                        </button>
+                        <div id={`${id}-${parte.id}`} hidden={!abierta}>
+                          <p className="px-3 pt-1.5 pb-3 pl-8 text-sm leading-relaxed text-texto-suave">{parte.detalle}</p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
 
-            <p className="mt-5 text-[13px] leading-relaxed text-texto-suave">
-              Modelo ilustrativo hecho con código: las medidas son aproximadas. La polaridad y el tipo de borne cambian según
-              el vehículo; un asesor lo confirma antes de la venta.
-            </p>
+                <p className="mt-5 text-[13px] leading-relaxed text-texto-suave">{ficha.nota}</p>
+              </>
+            )}
           </div>
 
           <div className="flex items-center justify-between gap-4 border-t border-linea px-6 py-4 md:px-7">

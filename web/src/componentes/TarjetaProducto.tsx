@@ -78,8 +78,8 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar, onVer
         <button
           type="button"
           onClick={() => onVer3D(referencia)}
-          onPointerEnter={precargarVisor}
-          onFocus={precargarVisor}
+          onPointerEnter={() => precargarVisor(referencia.sku)}
+          onFocus={() => precargarVisor(referencia.sku)}
           aria-label={`Ver en 3D: ${referencia.producto}`}
           className={`${botonSecundario} self-start pl-3.5`}
         >
