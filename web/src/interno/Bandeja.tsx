@@ -260,6 +260,8 @@ function Detalle({ codigo }: { codigo: string }) {
             </div>
           )}
 
+          {s.estado !== 'pendiente_asesor' && s.borrador && <PropuestaIA solicitud={s} />}
+
           {s.precio && (
             <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 rounded-2xl bg-superficie p-5">
               <div className="flex flex-col gap-1">
@@ -450,6 +452,45 @@ function Responder({ solicitud, alGuardar }: { solicitud: DetalleBandeja; alGuar
         </div>
       </div>
     </form>
+  );
+}
+
+/** Después de responder queda la traza de la IA: urgencia, motivo, borrador original y si el asesor lo cambió. */
+function PropuestaIA({ solicitud }: { solicitud: DetalleBandeja }) {
+  const editada = solicitud.respuestaAsesor !== null && solicitud.respuestaAsesor.trim() !== solicitud.borrador?.trim();
+  return (
+    <section aria-labelledby="propuesta-ia" className="flex flex-col overflow-hidden rounded-2xl border border-linea">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-linea bg-superficie px-4 py-2.5">
+        <h3 id="propuesta-ia" className="flex items-center gap-2 text-[13px] font-semibold">
+          <IconoIA size={15} className="text-senal" />
+          Lo que propuso la IA
+        </h3>
+        <span className="text-xs text-texto-suave">
+          {solicitud.iaOrigen === 'gemini' ? 'Gemini' : 'Clasificador de respaldo'}
+          {solicitud.iaVersion && ` · instrucciones ${solicitud.iaVersion}`}
+        </span>
+      </div>
+      <div className="flex flex-col gap-3 px-4 py-3.5">
+        {solicitud.urgencia && (
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <EtiquetaUrgencia urgencia={solicitud.urgencia} />
+            {solicitud.urgenciaMotivo && <p className="text-[13px] text-texto-suave">{solicitud.urgenciaMotivo}</p>}
+          </div>
+        )}
+        {/* Si salió sin cambios ya está arriba como respuesta enviada; aquí solo se repite cuando difiere. */}
+        {(editada || solicitud.respuestaAsesor === null) && (
+          <p className="text-[15px] leading-relaxed whitespace-pre-wrap text-texto-suave">{solicitud.borrador}</p>
+        )}
+      </div>
+      <p className="border-t border-linea px-4 py-2.5 text-[13px] text-texto-suave">
+        {solicitud.respuestaAsesor === null
+          ? 'No se envió: la solicitud se cerró sin responder.'
+          : editada
+            ? 'Borrador original: el asesor lo editó antes de enviarlo.'
+            : 'La respuesta enviada es este borrador, sin cambios del asesor.'}{' '}
+        La IA no pone precios: el precio lo calcula el sistema.
+      </p>
+    </section>
   );
 }
 

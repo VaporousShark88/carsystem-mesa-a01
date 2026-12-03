@@ -74,6 +74,17 @@ const ESCENAS = [
     },
   },
   {
+    nombre: 'cotizacion-sin-existencias',
+    preparar: async (p) => {
+      await p.goto(BASE);
+      await p.getByRole('button', { name: /^Cotizar / }).first().click();
+      const mensaje = p.getByLabel(/Mensaje para el asesor/);
+      const agregar = p.getByRole('button', { name: 'Agregar una unidad' });
+      while (!(await mensaje.isVisible()) && (await agregar.isEnabled())) await agregar.click();
+      await mensaje.fill('La necesito para hoy, tengo un carro varado.');
+    },
+  },
+  {
     nombre: 'cotizacion-por-codigo',
     preparar: async (p) => {
       await p.goto(`${BASE}/cotizacion/${CODIGO}`);
@@ -113,6 +124,23 @@ const ESCENAS = [
       await p.goto(`${BASE}/app/bandeja`);
       await p.locator('a[href^="/app/bandeja/"]').first().click();
       await p.getByRole('heading', { name: '¿Cómo terminó?' }).or(p.getByText('Se perdió por')).or(p.getByText('Total cotizado')).first().waitFor();
+    },
+  },
+  {
+    // Una solicitud del asesor ya cerrada conserva la urgencia y el borrador de la IA.
+    nombre: 'bandeja-cerrada-con-ia',
+    rol: 'asesor',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/app/bandeja`);
+      await p.getByRole('button', { name: 'Cerradas' }).click();
+      const enlaces = p.locator('a[href^="/app/bandeja/"]');
+      await enlaces.first().waitFor();
+      const propuesta = p.getByRole('heading', { name: 'Lo que propuso la IA' });
+      for (let i = 0; i < (await enlaces.count()); i++) {
+        await enlaces.nth(i).click();
+        if (await propuesta.waitFor({ timeout: 3000 }).then(() => true, () => false)) return;
+      }
+      throw new Error('No hay una solicitud del asesor cerrada para revisar.');
     },
   },
   {
