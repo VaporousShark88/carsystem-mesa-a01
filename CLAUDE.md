@@ -81,9 +81,15 @@ Propuestas del equipo (rama `ajustes-equipo`, PR #14). Cada commit nombra a quie
 
 ## Lo que falta, en orden
 
-1. **Datos del equipo:** integrantes, disciplinas y aportes ya están en `integrantes.txt` y `docs/aportes.md` (2 de diciembre). Falta que cada integrante confirme su fila y escriba su documento, y las firmas de `docs/negocio.md`. Lo ideal es que cada quien lo haga con un commit propio: es la evidencia más fuerte del criterio de aportes.
-2. **Formulario docente:** enlace del repositorio, URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
-3. **Compartir el repositorio con el jurado** si sigue privado.
+**Producción va adelante de `main`.** El 2 de diciembre se desplegó desde la rama `ajustes-equipo`, con el PR #14 sin fusionar. No desplegar desde `main` hasta fusionarlo, o se pierden las propuestas del equipo en la publicación.
+
+1. **Confirmar quién es «Diego».** Se supuso que es Felipe Carrillo (Diego Felipe, por su correo). Así quedó en `docs/aportes.md` y en los commits `82d1a39` y `5be6b36`. Si es otra persona, corregir la tabla de aportes.
+2. **Importar la plantilla de Make:** `make/local/mensajes.blueprint.json` en el escenario «Carsystem CONNECT · Mensajes». Si falta en un clon, se genera con `npm run make:generar -- --local`. Sin esto, los correos no muestran el enlace de baja.
+3. **Datos del equipo:** integrantes, disciplinas y aportes ya están en `integrantes.txt` y `docs/aportes.md` (2 de diciembre). Falta que cada integrante confirme su fila y escriba su documento, y las firmas de `docs/negocio.md`. Lo ideal es que cada quien lo haga con un commit propio: es la evidencia más fuerte del criterio de aportes.
+4. **Actualizar la guía de prueba del equipo** (`docs/guia-de-prueba-equipo.pdf`, sin versionar; artefacto https://claude.ai/artifact/NRVCbBX1dd4DGGfBKaeEFJ) con el mensaje siempre visible, WhatsApp, ganancias y pérdidas y llegadas por campaña.
+5. **Fusionar el PR #14** cuando todo esté listo, con commit de fusión y no squash: `docs/aportes.md` cita los hashes. Después, desplegar desde `main`.
+6. **Formulario docente:** enlace del repositorio, URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
+7. **Compartir el repositorio con el jurado** si sigue privado.
 
 Hecho el 2 de diciembre: PR #8 a #10 fusionados; alerta de presupuesto de $50.000 COP al mes en `portafolio-sjm` (avisos al 50, 90 y 100 %); arranque desde una copia limpia comprobado con `./iniciar.sh`; diagramas en `docs/diagramas.md`; plantillas y piezas en `docs/prototipo/` (`node e2e/exportar-piezas.mjs CARPETA_DEL_LIENZO` las regenera desde el lienzo https://claude.ai/artifact/T94fzkfvxh4fJXQiAsahkc).
 
