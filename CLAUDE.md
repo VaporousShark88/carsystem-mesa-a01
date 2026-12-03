@@ -101,7 +101,7 @@ Inventario con avisos (rama `repuesto-3d`, propuesta de Sebastián Jiménez):
 - **Tabla `pedidos_proveedor`:** se crea sola, sin subir `VERSION_ESQUEMA`, como `llegadas`.
 - **Precios:** la marca «Por pedir» usa la misma regla y muestra al asesor lo que viene en camino. Antes usaba solo el stock mínimo.
 
-Identidad y fotos (rama `repuesto-3d`, pedido de Sebastián Jiménez):
+Identidad y fotos (rama `repuesto-3d`). La identidad fue pedido de Sebastián Jiménez. Las imágenes (las fotos de las páginas y las del catálogo) fueron idea de Trinidad Sánchez, para que la experiencia fuera más amigable; Sebastián Jiménez las implementa:
 
 - **Marca:** `componentes/Marca.tsx` mezcla las propuestas A (disco) y B (tacómetro). El favicon es `web/public/icono.svg` (cambia con el tema del sistema) y `icono-180.png` el del iPhone.
 - **Pantalla de carga:** el barrido de la aguja. Su CSS y una copia del SVG viven en `web/index.html`, porque se ve antes de que cargue la app. La primera carga de cada pestaña es una presentación: se ve desde el primer instante y `main.tsx` la retira cuando la aguja llega a fondo (1,4 s). En las recargas (`tema.js` marca `data-carga="vista"`) y en las esperas de la app (`Cargando`) solo aparece si pasa de 300 ms. La auditoría y `componer-fotos` la dan por vista. Si cambia la geometría del símbolo, hay que copiarla allá.
