@@ -34,9 +34,15 @@
   --accion: #0b0b0f;
   --sobre-accion: #ffffff;
   --senal: #f04a00;
-  --sobre-senal: #0b0b0f;
   --senal-texto: #b93800;
   --senal-fondo: #ffede3;
+  /*
+    Insignias con número (bandeja, avisos de inventario): blanco sobre el naranja oscuro de la señal,
+    igual en los dos temas. Da 5,8:1 en WCAG 2 y Lc 83 en APCA; el negro sobre el naranja vivo
+    apenas llegaba a Lc 41 y el número se empastaba.
+  */
+  --insignia: #b93800;
+  --sobre-insignia: #ffffff;
   --disponible: #00875a;
   --disponible-texto: #00704a;
   --disponible-fondo: #e3f5ec;
@@ -70,7 +76,6 @@
   --accion: #f2f4f5;
   --sobre-accion: #0a0a0b;
   --senal: #ff5b1f;
-  --sobre-senal: #0a0a0b;
   --senal-texto: #ff8a5c;
   --senal-fondo: #2b1509;
   --disponible: #2dd4bf;
@@ -102,7 +107,8 @@
   --color-accion: var(--accion);
   --color-sobre-accion: var(--sobre-accion);
   --color-senal: var(--senal);
-  --color-sobre-senal: var(--sobre-senal);
+  --color-insignia: var(--insignia);
+  --color-sobre-insignia: var(--sobre-insignia);
   --color-senal-texto: var(--senal-texto);
   --color-senal-fondo: var(--senal-fondo);
   --color-disponible: var(--disponible);
@@ -161,6 +167,36 @@
 
 @utility aparecer {
   animation: aparecer 260ms var(--ease-salida) backwards;
+}
+
+/* La campana suena una vez cuando llega un aviso nuevo, y también al entrar si ya hay avisos. */
+@keyframes campanada {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  12%,
+  36% {
+    rotate: 16deg;
+  }
+  24%,
+  48% {
+    rotate: -14deg;
+  }
+  60% {
+    rotate: 7deg;
+  }
+  72% {
+    rotate: -4deg;
+  }
+  84% {
+    rotate: 0deg;
+  }
+}
+
+@utility campanada {
+  animation: campanada 1100ms ease-in-out 300ms both;
+  transform-origin: 50% 8%;
 }
 
 @keyframes entrada {
@@ -358,7 +394,8 @@ dialog.vitrina[open]::backdrop {
 */
 @media (prefers-reduced-motion: reduce) {
   .aparecer,
-  .entrada {
+  .entrada,
+  .campanada {
     animation: none;
   }
 

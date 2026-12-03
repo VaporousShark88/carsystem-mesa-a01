@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import type { Reorden } from '@shared/tipos';
 import { ErrorDeApi, mensajeDe, obtenerInventario, pedirAlProveedor, recibirPedido } from '../api';
 import { IconoCampana, IconoCamion, IconoCerrar, IconoCheck, IconoFlecha } from '../componentes/iconos';
 import { fechaCorta, hoyEnColombia, sumarDias, unidades as textoUnidades } from '../formato';
 import { Aviso, botonIcono, botonPrincipal, botonSecundario, claseCampoInterno } from './piezas';
+
+/** Número sobre una insignia: blanco sobre el naranja oscuro, legible en los dos temas. */
+export const claseInsignia =
+  'flex h-5 min-w-5 items-center justify-center rounded-full bg-insignia px-1.5 text-[11px] leading-none font-bold text-sobre-insignia tabular-nums';
 
 // Inventario y pedidos al proveedor, solo para gerencia. La campana de la barra superior avisa qué
 // toca pedir y qué ya debería haber llegado; la tabla de «Cartera e inventario» permite pedir o
@@ -15,8 +19,23 @@ type Movimiento = 'pedido' | 'llegada';
 
 const CLAVE = ['inventario'];
 
-export function useInventario() {
-  return useQuery({ queryKey: CLAVE, queryFn: obtenerInventario, refetchInterval: 30_000 });
+export function useInventario(activo = true) {
+  return useQuery({ queryKey: CLAVE, queryFn: obtenerInventario, refetchInterval: 30_000, enabled: activo });
+}
+
+/**
+ * Lo que pide una acción de gerencia: referencias en su punto de reorden sin pedido y pedidos que ya
+ * deberían haber llegado. La campana y el menú lateral leen la misma consulta.
+ */
+export function useAvisosInventario(activo = true) {
+  const consulta = useInventario(activo);
+  const filas = consulta.data ?? [];
+  const porPedir = filas.filter((fila) => fila.pedir).sort(porUrgencia);
+  const enCamino = filas
+    .filter((fila) => fila.pedido !== null)
+    .sort((a, b) => a.pedido!.llegaEn.localeCompare(b.pedido!.llegaEn) || a.sku.localeCompare(b.sku));
+  const avisos = porPedir.length + enCamino.filter((fila) => fila.pedido!.porRecibir).length;
+  return { consulta, porPedir, enCamino, avisos };
 }
 
 /** Pide al proveedor o registra la llegada. Al terminar se refresca todo lo que muestra existencias. */
@@ -51,25 +70,27 @@ function Grupo({ titulo, cantidad, children }: { titulo: string; cantidad: numbe
 }
 
 /**
- * Campana de gerencia en la barra superior. El número cuenta lo que pide una acción: referencias en
- * su punto de reorden sin pedido y pedidos que ya deberían haber llegado. Cada aviso se resuelve
- * con un clic: «Pedir» usa la cantidad sugerida y «Recibir», la que se pidió.
+ * Avisos de inventario en la barra superior de gerencia. Con avisos, el botón se tiñe de señal,
+ * lleva el número en una insignia y la campana suena una vez cuando llega uno nuevo. Cada aviso se
+ * resuelve con un clic: «Pedir» usa la cantidad sugerida y «Recibir», la que se pidió.
  */
 export function AvisosInventario() {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
   const estado = useRef<HTMLParagraphElement>(null);
-  const consulta = useInventario();
+  const { consulta, porPedir, enCamino, avisos } = useAvisosInventario();
   const movimiento = useMovimiento();
   const [hecho, setHecho] = useState<string | null>(null);
-
-  const filas = consulta.data ?? [];
-  const porPedir = filas.filter((fila) => fila.pedir).sort(porUrgencia);
-  const enCamino = filas
-    .filter((fila) => fila.pedido !== null)
-    .sort((a, b) => a.pedido!.llegaEn.localeCompare(b.pedido!.llegaEn) || a.sku.localeCompare(b.sku));
-  const avisos = porPedir.length + enCamino.filter((fila) => fila.pedido!.porRecibir).length;
   const hoy = hoyEnColombia();
+
+  // Cada vez que sube el número (también al entrar con avisos), la campana suena una vez.
+  const [timbre, setTimbre] = useState(0);
+  const anteriores = useRef(0);
+  useEffect(() => {
+    if (avisos > anteriores.current) setTimbre((veces) => veces + 1);
+    anteriores.current = avisos;
+  }, [avisos]);
+  const conAvisos = avisos > 0;
 
   function mover(fila: Reorden, tipo: Movimiento) {
     const cantidad = tipo === 'pedido' ? fila.sugerido : fila.pedido!.unidades;
@@ -95,18 +116,25 @@ export function AvisosInventario() {
       <button
         type="button"
         popoverTarget={id}
-        aria-label={avisos === 0 ? 'Inventario, sin avisos' : `Inventario, ${avisos} ${avisos === 1 ? 'aviso' : 'avisos'}`}
-        title="Inventario"
-        className={`${botonIcono} relative -mr-1.5 ml-auto`}
+        title={conAvisos ? 'Hay referencias por pedir o pedidos por recibir' : 'Inventario al día'}
+        className={`-mr-1.5 ml-auto inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border text-[13px] font-semibold whitespace-nowrap transition-[background-color,border-color,color,scale] duration-150 active:scale-[0.97] pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${
+          conAvisos
+            ? 'border-senal/35 bg-senal-fondo pr-1.5 pl-3 text-senal-texto hover:border-senal/70'
+            : 'border-transparent px-3 text-texto-suave hover:bg-superficie hover:text-texto'
+        }`}
       >
-        <IconoCampana size={19} />
-        {avisos > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-senal px-1 text-[10px] leading-none font-bold text-sobre-senal tabular-nums ring-2 ring-panel"
-          >
+        <span key={timbre} className={`inline-flex ${timbre > 0 ? 'campanada' : ''}`}>
+          <IconoCampana size={18} weight={conAvisos ? 'fill' : 'bold'} />
+        </span>
+        {/* El nombre del botón sale de lo que se ve: «Inventario 5 avisos» o «Inventario sin avisos». */}
+        <span className="sr-only sm:not-sr-only">Inventario</span>
+        {conAvisos ? (
+          <span className={claseInsignia}>
             {avisos}
+            <span className="sr-only">{avisos === 1 ? ' aviso' : ' avisos'}</span>
           </span>
+        ) : (
+          <span className="sr-only"> sin avisos</span>
         )}
       </button>
 

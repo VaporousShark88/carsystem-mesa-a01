@@ -40,7 +40,7 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 | `funcion/` | La API empaquetada como función de Firebase y el guardado de la base |
 | `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 116 escenas |
 
-Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Inter para todo y IBM Plex Mono solo para códigos y SKU.
+Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Las insignias con número usan `bg-insignia text-sobre-insignia` (blanco sobre `#B93800`, 5,8:1 y Lc 83 en APCA), nunca texto negro sobre el naranja vivo. Inter para todo y IBM Plex Mono solo para códigos y SKU.
 
 ## Nube
 
@@ -89,7 +89,7 @@ Vitrina 3D (rama `repuesto-3d`, que sale de `ajustes-equipo`). La idea fue de El
 
 Inventario con avisos (rama `repuesto-3d`, propuesta de Sebastián Jiménez):
 
-- **Qué hace:** solo gerencia repone existencias, y lo hace en dos pasos: primero pide al proveedor y después registra lo que llega, que se suma a la bodega. La campana de la barra superior (solo gerencia) cuenta las referencias que están en su punto de reorden sin pedido y los pedidos que ya debían haber llegado. Desde ella se pide la cantidad sugerida con un clic. En `/app/cartera` se pide o se recibe con otra cantidad.
+- **Qué hace:** solo gerencia repone existencias, y lo hace en dos pasos: primero pide al proveedor y después registra lo que llega, que se suma a la bodega. El botón «Inventario» de la barra superior (solo gerencia) cuenta las referencias que están en su punto de reorden sin pedido y los pedidos que ya debían haber llegado. Con avisos se tiñe de señal, la campana suena una vez y el mismo número aparece junto a «Cartera e inventario» en el menú. Desde su panel se pide la cantidad sugerida con un clic. En `/app/cartera` se pide o se recibe con otra cantidad.
 - **Reglas** (`api/src/dominio/inventario.ts`):
   - El punto de reorden es el stock mínimo más la venta durante la reposición.
   - El sugerido deja la bodega en ese punto más un mes de ventas.

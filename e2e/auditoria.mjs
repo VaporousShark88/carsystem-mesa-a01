@@ -257,7 +257,7 @@ const ESCENAS = [
     rol: 'gerencia',
     preparar: async (p) => {
       await p.goto(`${BASE}/app/tablero`);
-      await p.getByRole('button', { name: /^Inventario,/ }).click();
+      await p.getByRole('button', { name: /^Inventario (\d+ avisos?|sin avisos)$/ }).click();
       await p.getByRole('dialog', { name: 'Inventario' }).getByRole('link', { name: 'Ver todo el inventario' }).waitFor();
       await p.waitForTimeout(400);
     },
