@@ -35,10 +35,10 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 | `api/src/seguridad/` | Contraseñas con scrypt, sesiones en la cookie `__session`, verificación de rol |
 | `api/src/db/` | `esquema.ts`, `carga.ts` (CSV), `conexion.ts` (`VERSION_ESQUEMA`) |
 | `shared/src/` | Tipos y esquemas Zod que comparten la API y la interfaz |
-| `web/src/` | React 19, Tailwind 4, wouter, TanStack Query, Phosphor, MUI X Charts. Tokens en `estilos.css` |
+| `web/src/` | React 19, Tailwind 4, wouter, TanStack Query, Phosphor, MUI X Charts. Tokens en `estilos.css`. En `visor/`, la vitrina 3D (three.js y React Three Fiber) |
 | `make/` | Plantillas de correo y escenarios importables de Make |
 | `funcion/` | La API empaquetada como función de Firebase y el guardado de la base |
-| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 96 escenas |
+| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 104 escenas |
 
 Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Inter para todo y IBM Plex Mono solo para códigos y SKU.
 
@@ -79,7 +79,16 @@ Propuestas del equipo (rama `ajustes-equipo`, PR #14). Cada commit nombra a quie
 - **Ganancias y pérdidas.** Ruta `GET /api/gerencia/resultados`; pestaña en `/app/auditoria?vista=resultados` y bloque en el tablero.
 - **Llegadas por campaña.** `POST /api/llegadas` público y bloque en vivo en el tablero. Usa la tabla `llegadas`, que se crea sola sin subir `VERSION_ESQUEMA`.
 
+Vitrina 3D (rama `repuesto-3d`, que sale de `ajustes-equipo`):
+
+- **Qué hace:** la batería EL-401 está modelada con código, sin archivos de modelo. Se gira y se acerca; cada parte se elige en el modelo o en la lista, y «Ver por dentro» levanta la tapa y muestra las celdas.
+- **Rendimiento:** three.js va en un paquete aparte que se descarga solo al abrir la vitrina, y la escena dibuja solo cuando algo cambia.
+- **Otro repuesto:** agregar su SKU en `web/src/visor/modelos.ts` y su modelo.
+- **Versión de three:** queda en 0.182. Desde la 0.183, three avisa en la consola que `THREE.Clock` está obsoleto, y R3F 9.8.2 todavía lo usa.
+
 ## Lo que falta, en orden
+
+**Orden de fusión:** primero el PR #14 y después el de `repuesto-3d`, que lo contiene.
 
 **Producción va adelante de `main`.** El 2 de diciembre se desplegó desde la rama `ajustes-equipo`, con el PR #14 sin fusionar. No desplegar desde `main` hasta fusionarlo, o se pierden las propuestas del equipo en la publicación.
 
