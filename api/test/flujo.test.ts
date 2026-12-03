@@ -162,6 +162,15 @@ describe('Cotización con respuesta automática', () => {
     expect(mensajes).toEqual([{ tipo: 'cotizacion', destinatario: 'compras@example.com', estado: 'sin_webhook' }]);
   });
 
+  it('todo correo al cliente lleva su enlace de baja, también el de la cotización', async () => {
+    const respuesta = await request(app).post('/api/cotizaciones').send(solicitud).expect(201);
+    const codigo = (respuesta.body.cotizacion as CotizacionPublica).codigo;
+    const { cuerpo, token } = db
+      .prepare('SELECT m.cuerpo, c.baja_token AS token FROM mensajes m JOIN cotizaciones c ON c.id = m.cotizacion_id WHERE c.codigo = ?')
+      .get(codigo) as { cuerpo: string; token: string };
+    expect(cuerpo).toContain(`/baja/${token}`);
+  });
+
   it('un código de campaña con formato extraño se descarta sin bloquear la cotización', async () => {
     const respuesta = await request(app).post('/api/cotizaciones').send({ ...solicitud, campana: '<script>' }).expect(201);
     const codigo = (respuesta.body.cotizacion as CotizacionPublica).codigo;

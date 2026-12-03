@@ -162,7 +162,7 @@ function correo({ avance, antetitulo, titular, bloques, pie }) {
 const referencia = `${campo('producto')}<br><span style="font-family:${mono};font-size:12px;font-weight:500;color:${color.suave};">${campo('sku')}</span>`;
 const codigo = `<span style="font-family:${mono};letter-spacing:0;">${campo('codigo')}</span>`;
 
-const pieSolicitud = 'Recibes este correo porque pediste una cotización en Carsystem CONNECT. Si no fuiste tú, puedes ignorarlo.';
+const pieSolicitud = `Recibes este correo porque pediste una cotización en Carsystem CONNECT. Si no fuiste tú, puedes ignorarlo. Si prefieres no recibir más mensajes nuestros, <a href="${campo('enlace_baja')}" target="_blank" style="color:${color.texto};text-decoration:underline;">date de baja aquí</a>.`;
 const pieSeguimiento = `Te escribimos porque autorizaste el seguimiento de esta cotización, y lo hacemos máximo dos veces. Si prefieres no recibir más mensajes, <a href="${campo('enlace_baja')}" target="_blank" style="color:${color.texto};text-decoration:underline;">date de baja aquí</a>.`;
 
 // ───────────────────────────── Plantillas de mensajes ─────────────────────────────
