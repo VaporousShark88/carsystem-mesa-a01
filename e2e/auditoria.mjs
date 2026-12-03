@@ -51,6 +51,15 @@ async function sesionDe(navegador, rol) {
   return estado;
 }
 
+/** Abre la vitrina 3D del primer repuesto con modelo y espera el lienzo (o el aviso de que no hay WebGL). */
+async function abrirVitrina(p) {
+  await p.goto(BASE);
+  await p.getByRole('button', { name: /^Ver en 3D/ }).first().click();
+  await p.getByRole('heading', { level: 2, name: 'Batería 12V 60Ah' }).waitFor();
+  await p.locator('dialog canvas').or(p.getByText('Este navegador no puede mostrar el modelo 3D.')).first().waitFor();
+  await p.waitForTimeout(1200);
+}
+
 // Cada escena deja la página en un estado que vale la pena revisar.
 const ESCENAS = [
   { nombre: 'catalogo', preparar: async (p) => { await p.goto(BASE); await p.getByRole('heading', { level: 3 }).first().waitFor(); } },
@@ -82,6 +91,24 @@ const ESCENAS = [
       const agregar = p.getByRole('button', { name: 'Agregar una unidad' });
       while (!(await asesor.isVisible()) && (await agregar.isEnabled())) await agregar.click();
       await p.getByLabel(/Mensaje para el asesor/).fill('La necesito para hoy, tengo un carro varado.');
+    },
+  },
+  {
+    nombre: 'vitrina-3d',
+    preparar: async (p) => {
+      await abrirVitrina(p);
+    },
+  },
+  {
+    nombre: 'vitrina-3d-por-dentro',
+    preparar: async (p) => {
+      await abrirVitrina(p);
+      const interruptor = p.getByRole('switch', { name: /Ver por dentro/ });
+      // Sin WebGL el visor muestra la ficha sola y el interruptor queda deshabilitado.
+      if (await interruptor.isEnabled()) {
+        await p.getByRole('button', { name: 'Seis celdas' }).click();
+        await p.waitForTimeout(1500);
+      }
     },
   },
   {

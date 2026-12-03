@@ -2,8 +2,9 @@ import type { CSSProperties } from 'react';
 import type { Referencia } from '@shared/tipos';
 import { pesos } from '../formato';
 import type { Vehiculo } from './BuscadorVehiculo';
-import { IconoAviso, IconoCheck, IconoFlecha } from './iconos';
-import { botonPrincipal, Etiqueta } from './ui';
+import { precargarVisor, tieneModelo3D } from '../visor/modelos';
+import { IconoAviso, IconoCheck, IconoCubo, IconoFlecha } from './iconos';
+import { botonPrincipal, botonSecundario, Etiqueta } from './ui';
 
 interface Props {
   referencia: Referencia;
@@ -11,6 +12,8 @@ interface Props {
   /** Posición en la cuadrícula: escalona la entrada. */
   indice: number;
   onCotizar: (referencia: Referencia) => void;
+  /** Abre la vitrina 3D. Solo aparece en las referencias que tienen modelo. */
+  onVer3D?: (referencia: Referencia) => void;
 }
 
 /** Explica en una línea por qué la pieza sirve para el vehículo buscado. */
@@ -47,7 +50,7 @@ function Compatibilidad({ referencia, vehiculo }: Pick<Props, 'referencia' | 've
   );
 }
 
-export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Props) {
+export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar, onVer3D }: Props) {
   const estilo: CSSProperties = { animationDelay: `${Math.min(indice, 8) * 35}ms` };
 
   return (
@@ -70,6 +73,20 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar }: Pro
       </div>
 
       <Compatibilidad referencia={referencia} vehiculo={vehiculo} />
+
+      {onVer3D && tieneModelo3D(referencia.sku) && (
+        <button
+          type="button"
+          onClick={() => onVer3D(referencia)}
+          onPointerEnter={precargarVisor}
+          onFocus={precargarVisor}
+          aria-label={`Ver en 3D: ${referencia.producto}`}
+          className={`${botonSecundario} self-start pl-3.5`}
+        >
+          <IconoCubo size={16} />
+          Ver en 3D
+        </button>
+      )}
 
       <div className="mt-auto flex items-end justify-between gap-4 pt-3">
         <div className="flex flex-col gap-0.5">

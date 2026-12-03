@@ -7,11 +7,14 @@ import { IconoBuscar, IconoCerrar, IconoLuna, IconoSol, IconoTexto, IconoUsuario
 import { botonIcono, botonPrincipal, Segmentado } from '../componentes/ui';
 import { useTema, useTitulo } from '../preferencias';
 import { TarjetaCargando, TarjetaProducto } from '../componentes/TarjetaProducto';
+import { cargarVitrina } from '../visor/modelos';
 
 // La hoja de cotización (con la validación) se descarga solo cuando alguien pulsa «Cotizar».
 const HojaCotizacion = lazy(() =>
   import('../componentes/HojaCotizacion').then((modulo) => ({ default: modulo.HojaCotizacion })),
 );
+// La vitrina 3D (con three.js) también se descarga solo al abrirla.
+const Vitrina3D = lazy(() => cargarVitrina().then((modulo) => ({ default: modulo.Vitrina3D })));
 
 type Modo = 'vehiculo' | 'texto';
 type Estado =
@@ -83,6 +86,7 @@ export function Inicio() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [intento, setIntento] = useState(0);
   const [enCotizacion, setEnCotizacion] = useState<Referencia | null>(null);
+  const [enVitrina, setEnVitrina] = useState<Referencia | null>(null);
   const campana = useMemo(campanaDelEnlace, []);
   useEffect(() => avisarLlegada(campana), [campana]);
   const [tema, alternarTema] = useTema();
@@ -285,6 +289,7 @@ export function Inicio() {
                   vehiculo={vehiculo}
                   indice={indice}
                   onCotizar={setEnCotizacion}
+                  onVer3D={setEnVitrina}
                 />
               ))}
             </ul>
@@ -303,6 +308,19 @@ export function Inicio() {
           <p>Caso educativo de los Bootcamps Estud-IA: la empresa, los clientes y los registros son ficticios.</p>
         </div>
       </footer>
+
+      {enVitrina && (
+        <Suspense fallback={null}>
+          <Vitrina3D
+            key={enVitrina.sku}
+            referencia={enVitrina}
+            onCerrar={(cotizar) => {
+              setEnVitrina(null);
+              if (cotizar) setEnCotizacion(enVitrina);
+            }}
+          />
+        </Suspense>
+      )}
 
       {enCotizacion && (
         <Suspense fallback={null}>
