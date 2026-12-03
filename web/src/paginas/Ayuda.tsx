@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { EntradaConocimiento } from '@shared/tipos';
 import { buscarConocimiento, mensajeDe } from '../api';
+import { Foto } from '../componentes/Foto';
 import { IconoAbajo, IconoBuscar, IconoFlecha } from '../componentes/iconos';
 import { MarcoPublico } from '../componentes/MarcoPublico';
 import { Aviso, botonPrincipal, claseCampo, Esqueleto, Vacio } from '../componentes/ui';
@@ -51,6 +52,10 @@ export function Ayuda() {
             Cómo se cotiza, cuánto dura el precio, qué pasa con tus datos y cómo funcionan las garantías.
           </p>
         </header>
+
+        <div className="overflow-hidden rounded-2xl bg-superficie">
+          <Foto nombre="10-ayuda" sizes="(min-width: 768px) 768px, 100vw" decorativa className="aspect-[16/7] w-full object-cover object-[60%_62%]" />
+        </div>
 
         <div className="relative">
           <label htmlFor="buscar-ayuda" className="sr-only">

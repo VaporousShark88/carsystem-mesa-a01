@@ -19,6 +19,7 @@ import {
   IconoTienda,
   type ComponenteIcono,
 } from '../componentes/iconos';
+import { Cargando, Marca } from '../componentes/Marca';
 import { useEsEscritorio, useMenuColapsado, useTema, useTitulo } from '../preferencias';
 import { INICIO_POR_ROL, NOMBRE_ROL, useGuardarSesion, useSesion } from '../sesion';
 import { AvisosInventario, claseInsignia, useAvisosInventario } from './inventario';
@@ -96,7 +97,7 @@ export function Armazon() {
   useEffect(() => setAbiertoEnMovil(false), [ubicacion]);
 
   if (sesion.isPending) {
-    return <div className="flex min-h-dvh items-center justify-center bg-lienzo text-sm text-texto-suave">Cargando…</div>;
+    return <Cargando />;
   }
   if (!usuario) return <Redirect to="/ingresar" />;
 
@@ -149,8 +150,7 @@ export function Armazon() {
       >
         <div className={`flex min-h-11 items-center gap-2 ${angosto ? 'lg:justify-center' : 'justify-between pl-3'}`}>
           <Link href={inicio} className={`flex min-h-11 items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] whitespace-nowrap ${angosto ? 'lg:hidden' : ''}`}>
-            <span aria-hidden="true" className="size-2 rounded-full bg-senal" />
-            Carsystem CONNECT
+            <Marca tamano={22} />
           </Link>
           <button
             type="button"
@@ -253,7 +253,7 @@ export function Armazon() {
           </div>
 
           <main id="contenido" tabIndex={-1} className="min-h-0 flex-1 outline-none lg:overflow-y-auto">
-            <Suspense fallback={<div className="p-8 text-sm text-texto-suave">Cargando…</div>}>
+            <Suspense fallback={<Cargando en="contenido" />}>
               <Switch>
                 <Route path="/app/bandeja/:codigo?" component={Bandeja} />
                 <Route path="/app/tablero" component={Tablero} />

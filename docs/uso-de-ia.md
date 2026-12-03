@@ -14,7 +14,7 @@ Reglas que lo sostienen (control 8 en [despliegue.md](despliegue.md)): instrucci
 
 ## Para construirlo
 
-El código, las pruebas, las plantillas de correo y estos documentos se escribieron con Claude Code. El prototipo y las piezas del lanzamiento salen de un artefacto generado con IA, no de Canva ni Figma. Cada entrega pasó por una rama y un PR que el dueño del repositorio revisó y fusionó, y nada se dio por terminado sin `npm run typecheck`, `npm test` y `npm run auditar`.
+El código, las pruebas, las plantillas de correo y estos documentos se escribieron con Claude Code. El prototipo y las piezas del lanzamiento salen de un artefacto generado con IA, no de Canva ni Figma. Las fotos de la página se generaron con ChatGPT a partir de un prompt escrito con Claude Code: las personas no existen y lo dice el pie de la página. Sus pantallas salieron en verde y `e2e/componer-fotos.mjs` les pone capturas reales de la aplicación, tomadas sobre una copia de la base con clientes ficticios para que ningún dato real aparezca en una foto. El logo, el favicon y la pantalla de carga se dibujaron con código, con Claude Code. Cada entrega pasó por una rama y un PR que el dueño del repositorio revisó y fusionó, y nada se dio por terminado sin `npm run typecheck`, `npm test` y `npm run auditar`.
 
 ## Tres ejemplos reales
 

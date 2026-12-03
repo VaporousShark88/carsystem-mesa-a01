@@ -39,8 +39,9 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 | `make/` | Plantillas de correo y escenarios importables de Make |
 | `funcion/` | La API empaquetada como función de Firebase y el guardado de la base |
 | `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 116 escenas |
+| `e2e/componer-fotos.mjs` | Pone capturas reales de la app en las pantallas verdes de las fotos (`docs/fotos/fuente/` → `web/public/fotos/`) |
 
-Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Las insignias con número usan `bg-insignia text-sobre-insignia` (blanco sobre `#B93800`, 5,8:1 y Lc 83 en APCA), nunca texto negro sobre el naranja vivo. Inter para todo y IBM Plex Mono solo para códigos y SKU.
+Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Las insignias con número usan `bg-insignia text-sobre-insignia` (blanco sobre `#B93800`, 5,8:1 y Lc 83 en APCA), nunca texto negro sobre el naranja vivo. Inter para todo y IBM Plex Mono solo para códigos y SKU. La marca es `Marca`/`Simbolo` de `componentes/Marca.tsx`: el disco (una «C» gruesa) con la aguja a fondo y el punto naranja en la abertura.
 
 ## Nube
 
@@ -98,6 +99,13 @@ Inventario con avisos (rama `repuesto-3d`, propuesta de Sebastián Jiménez):
   - Cada paso queda en auditoría (`pedir_reposicion` y `recibir_pedido`).
 - **Tabla `pedidos_proveedor`:** se crea sola, sin subir `VERSION_ESQUEMA`, como `llegadas`.
 - **Precios:** la marca «Por pedir» usa la misma regla y muestra al asesor lo que viene en camino. Antes usaba solo el stock mínimo.
+
+Identidad y fotos (rama `repuesto-3d`, pedido de Sebastián Jiménez):
+
+- **Marca:** `componentes/Marca.tsx` mezcla las propuestas A (disco) y B (tacómetro). El favicon es `web/public/icono.svg` (cambia con el tema del sistema) y `icono-180.png` el del iPhone.
+- **Pantalla de carga:** el barrido de la aguja. Su CSS y una copia del SVG viven en `web/index.html`, porque se ve antes de que cargue la app; sale solo si la carga pasa de 300 ms. `Cargando` reutiliza esas clases en las esperas de la app. Si cambia la geometría del símbolo, hay que copiarla allá.
+- **Fotos:** generadas con ChatGPT (personas ficticias, declarado en el pie y en `docs/uso-de-ia.md`). `componentes/Foto.tsx` las registra con su tamaño y texto alternativo; van en el inicio (portada y `Escenas.tsx`), el ingreso, la ayuda y la cotización.
+- **Rehacer las fotos:** `node e2e/componer-fotos.mjs URL` con la app corriendo **sobre una copia de la base con clientes ficticios**: las capturas muestran nombres y correos. Las cotizaciones locales tienen datos reales del equipo.
 
 ## Lo que falta, en orden
 

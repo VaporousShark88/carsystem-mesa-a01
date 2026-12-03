@@ -149,7 +149,7 @@ El script instala las dependencias, compila, crea la base SQLite, carga los CSV 
 | `data/derivados/` | Datos preparados por el equipo a partir del expediente: compatibilidad, reglas de precio, parámetros, base de conocimiento, casos de la IA, RFM y campañas del MVP. |
 | `make/` | Plantillas de correo y escenarios de Make listos para importar. |
 | `funcion/` | La API empaquetada como función de Firebase, con la base guardada en un depósito privado. |
-| `e2e/` | Auditoría de accesibilidad y diseño en un navegador real. |
+| `e2e/` | Auditoría de accesibilidad y diseño en un navegador real, y el script que pone capturas reales de la app en las pantallas de las fotos. |
 | `docs/` | Los documentos de la tabla anterior. |
 
 ## Reglas de precio
@@ -187,10 +187,11 @@ En local, `carsystem.db` es un archivo: se respalda copiándolo con la aplicaci�
 npm install
 npm run dev          # API en :3000 e interfaz con recarga en :5173
 npm run typecheck
-npm test             # 97 pruebas de la API
+npm test             # 105 pruebas de la API
 npm run auditar      # con la app corriendo: accesibilidad (WCAG 2.2 AA), desbordes y tamaño táctil en 116 escenas
 npm run ia:evaluar   # mide la IA contra el modelo real (necesita GEMINI_API_KEY)
 npm run rfm:generar  # vuelve a calcular el puntaje RFM desde el expediente
+node e2e/componer-fotos.mjs URL   # con la app corriendo sobre datos ficticios: rehace las fotos de web/public/fotos/
 ```
 
 ### Primer arranque en otro equipo
@@ -226,7 +227,7 @@ npm run desplegar             # compila y publica la interfaz y las funciones
 
 ## Uso de IA
 
-El producto usa Gemini para clasificar la urgencia y redactar un borrador que el asesor confirma. El código, las pruebas y los documentos se escribieron con asistencia de Claude Code, y el prototipo y las piezas del lanzamiento salen de un artefacto generado con IA, no de Canva ni Figma; están como imagen en [docs/prototipo/](docs/prototipo/). Lo declaramos en [docs/uso-de-ia.md](docs/uso-de-ia.md).
+El producto usa Gemini para clasificar la urgencia y redactar un borrador que el asesor confirma. El código, las pruebas y los documentos se escribieron con asistencia de Claude Code, y el prototipo y las piezas del lanzamiento salen de un artefacto generado con IA, no de Canva ni Figma; están como imagen en [docs/prototipo/](docs/prototipo/). Las fotos de la página se generaron con IA y las personas no existen; en sus pantallas están capturas reales de la aplicación. El logo, el favicon y la pantalla de carga se dibujaron con código. Lo declaramos en [docs/uso-de-ia.md](docs/uso-de-ia.md).
 
 ## Después de la calificación
 

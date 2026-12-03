@@ -2,6 +2,8 @@ import { useId, useState, type FormEvent } from 'react';
 import { Link, Redirect, useLocation } from 'wouter';
 import { ErrorDeApi, ingresar, mensajeDe } from '../api';
 import { IconoAtras, IconoLuna, IconoOcultar, IconoSol, IconoVer } from '../componentes/iconos';
+import { Foto } from '../componentes/Foto';
+import { Marca } from '../componentes/Marca';
 import { Aviso, botonGrande, botonIcono, botonPrincipal, claseCampoInterno } from '../componentes/ui';
 import { useTema, useTitulo } from '../preferencias';
 import { INICIO_POR_ROL, useGuardarSesion, useSesion } from '../sesion';
@@ -71,10 +73,7 @@ export function Ingreso() {
         <main className="flex flex-1 items-center justify-center pb-24">
           <div className="flex w-full max-w-[360px] flex-col gap-8">
             <div className="flex flex-col gap-2.5">
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <span aria-hidden="true" className="size-2 rounded-full bg-senal" />
-                Carsystem CONNECT
-              </div>
+              <Marca tamano={28} className="text-[17px]" />
               <h1 className="text-[32px] leading-[1.02] font-bold tracking-[-0.04em]">Ingresa a tu espacio</h1>
               <p className="text-[15px] leading-snug text-texto-suave">Asesores, gerencia y talleres con cuenta entran por aquí.</p>
             </div>
@@ -147,15 +146,22 @@ export function Ingreso() {
         </main>
       </div>
 
-      <aside className="hidden flex-col justify-end gap-10 px-14 py-14 lg:flex">
-        <p className="max-w-[560px] text-[clamp(2.75rem,4.6vw,4.5rem)] leading-[0.98] font-bold tracking-[-0.04em] text-balance">
-          De cuatro horas a <span className="text-senal">segundos.</span>
-        </p>
-        <p className="max-w-[520px] text-lg leading-snug text-texto-suave text-pretty">
-          Entre julio y septiembre de 2026, Carsystem tardó una mediana de 4 horas en dar un precio y perdió 52 de 96
-          cotizaciones. Aquí se responde, se cierra con motivo y se mide.
-        </p>
-        <p className="text-[13px] text-texto-suave">Expediente Carsystem (COT-01). Caso educativo: la empresa y los registros son ficticios.</p>
+      {/* La foto va siempre sobre tinta: el texto es claro en los dos temas. */}
+      <aside className="relative hidden overflow-hidden bg-[#0b0b0f] text-white lg:ml-2 lg:flex lg:rounded-2xl">
+        <Foto nombre="04-ingreso" sizes="(min-width: 1024px) 52vw, 100vw" className="absolute inset-0 size-full object-cover object-[50%_30%]" />
+        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(0deg,rgb(11_11_15/0.92),rgb(11_11_15/0.7)_32%,rgb(11_11_15/0)_62%)]" />
+        <div className="relative mt-auto flex flex-col gap-6 px-14 pt-14 pb-12">
+          <p className="max-w-[560px] text-[clamp(2.75rem,4.6vw,4.5rem)] leading-[0.98] font-bold tracking-[-0.04em] text-balance">
+            De cuatro horas a <span className="text-[#ff5b1f]">segundos.</span>
+          </p>
+          <p className="max-w-[520px] text-lg leading-snug text-white/80 text-pretty">
+            Entre julio y septiembre de 2026, Carsystem tardó una mediana de 4 horas en dar un precio y perdió 52 de 96
+            cotizaciones. Aquí se responde, se cierra con motivo y se mide.
+          </p>
+          <p className="text-[13px] text-white/70">
+            Expediente Carsystem (COT-01). Caso educativo: la empresa y los registros son ficticios. Foto generada con IA.
+          </p>
+        </div>
       </aside>
     </div>
   );

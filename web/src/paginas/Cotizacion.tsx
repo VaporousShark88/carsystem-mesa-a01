@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'wouter';
 import type { CotizacionPublica, EstadoCotizacion } from '@shared/tipos';
 import { aceptarOferta, ErrorDeApi, mensajeDe, obtenerCotizacion, responderEncuesta } from '../api';
 import { IconoAviso, IconoCheck, IconoFlecha, IconoReloj, IconoWhatsApp } from '../componentes/iconos';
+import { Foto } from '../componentes/Foto';
 import { MarcoPublico } from '../componentes/MarcoPublico';
 import {
   Aviso,
@@ -104,33 +105,52 @@ export function Cotizacion() {
 
   return (
     <MarcoPublico>
-      <div className="mx-auto flex w-full max-w-[680px] flex-col gap-6">
-        {estado.tipo === 'cargando' && (
-          <div role="status" aria-label="Cargando la cotización" className="flex animate-pulse flex-col gap-4 motion-reduce:animate-none">
-            <div className="h-6 w-32 rounded-full bg-superficie" />
-            <div className="h-10 w-4/5 rounded-full bg-superficie" />
-            <div className="h-48 rounded-tarjeta bg-superficie" />
-          </div>
-        )}
+      <div
+        className={`mx-auto grid w-full max-w-[680px] gap-12 ${
+          estado.tipo === 'listo' ? 'xl:max-w-none xl:grid-cols-[minmax(0,680px)_minmax(0,1fr)]' : ''
+        }`}
+      >
+        <div className="flex w-full min-w-0 flex-col gap-6">
+          {estado.tipo === 'cargando' && (
+            <div role="status" aria-label="Cargando la cotización" className="flex animate-pulse flex-col gap-4 motion-reduce:animate-none">
+              <div className="h-6 w-32 rounded-full bg-superficie" />
+              <div className="h-10 w-4/5 rounded-full bg-superficie" />
+              <div className="h-48 rounded-tarjeta bg-superficie" />
+            </div>
+          )}
 
-        {estado.tipo === 'error' && (
-          <div role="alert" className="flex flex-col items-start gap-3">
-            <h1 className="text-[32px] leading-[1.05] font-bold tracking-[-0.04em] text-balance">
-              {estado.noExiste ? 'No encontramos esa cotización.' : 'No pudimos cargar la cotización.'}
-            </h1>
-            <p className="max-w-xl text-[15px] leading-snug text-texto-suave">
-              {estado.noExiste
-                ? 'Revisa el código: empieza por CS- y tiene seis caracteres más. Está en el correo que te enviamos.'
-                : estado.mensaje}
-            </p>
-            <Link href="/" className={botonPrincipal}>
-              Ir al catálogo
-            </Link>
-          </div>
-        )}
+          {estado.tipo === 'error' && (
+            <div role="alert" className="flex flex-col items-start gap-3">
+              <h1 className="text-[32px] leading-[1.05] font-bold tracking-[-0.04em] text-balance">
+                {estado.noExiste ? 'No encontramos esa cotización.' : 'No pudimos cargar la cotización.'}
+              </h1>
+              <p className="max-w-xl text-[15px] leading-snug text-texto-suave">
+                {estado.noExiste
+                  ? 'Revisa el código: empieza por CS- y tiene seis caracteres más. Está en el correo que te enviamos.'
+                  : estado.mensaje}
+              </p>
+              <Link href="/" className={botonPrincipal}>
+                Ir al catálogo
+              </Link>
+            </div>
+          )}
+
+          {estado.tipo === 'listo' && (
+            <Detalle cotizacion={estado.cotizacion} alCambiar={(cotizacion) => setEstado({ tipo: 'listo', cotizacion })} />
+          )}
+        </div>
 
         {estado.tipo === 'listo' && (
-          <Detalle cotizacion={estado.cotizacion} alCambiar={(cotizacion) => setEstado({ tipo: 'listo', cotizacion })} />
+          <aside className="hidden xl:block">
+            <figure className="sticky top-24 flex flex-col gap-3">
+              <div className="overflow-hidden rounded-[24px] bg-superficie">
+                <Foto nombre="08-cotizacion" sizes="520px" className="aspect-square w-full object-cover" />
+              </div>
+              <figcaption className="max-w-[44ch] text-sm leading-snug text-texto-suave">
+                Esta página es tu cotización: ábrela desde el celular cuando la necesites, también en el taller.
+              </figcaption>
+            </figure>
+          </aside>
         )}
       </div>
     </MarcoPublico>

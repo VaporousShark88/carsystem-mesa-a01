@@ -4,6 +4,9 @@ import { buscarReferencias, obtenerVehiculos, registrarLlegada } from '../api';
 import { BuscadorVehiculo, type Vehiculo } from '../componentes/BuscadorVehiculo';
 import { Link } from 'wouter';
 import { IconoBuscar, IconoCerrar, IconoLuna, IconoSol, IconoTexto, IconoUsuario, IconoVehiculo } from '../componentes/iconos';
+import { Escenas } from '../componentes/Escenas';
+import { Foto } from '../componentes/Foto';
+import { Marca } from '../componentes/Marca';
 import { botonIcono, botonPrincipal, Segmentado } from '../componentes/ui';
 import { useTema, useTitulo } from '../preferencias';
 import { TarjetaCargando, TarjetaProducto } from '../componentes/TarjetaProducto';
@@ -154,10 +157,7 @@ export function Inicio() {
 
       <header className="sticky top-0 z-30 border-b border-linea/70 bg-fondo/80 backdrop-blur-xl">
         <div className="contenedor flex min-h-14 items-center justify-between gap-6">
-          <div className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
-            <span aria-hidden="true" className="size-2 rounded-full bg-senal" />
-            Carsystem CONNECT
-          </div>
+          <Marca tamano={24} className="text-[16px]" />
           <div className="flex items-center gap-2">
             <p className="mr-3 hidden text-[13px] text-texto-suave md:block">
               Guayabal, Medellín · Lun a vie 7:30–18:00 · Sáb 7:30–13:00
@@ -183,14 +183,19 @@ export function Inicio() {
 
       <main className="flex flex-1 flex-col">
         <section className="contenedor flex flex-col gap-9 pt-14 pb-12 sm:pt-20 sm:pb-16">
-          <div className="entrada flex max-w-[820px] flex-col gap-5">
-            <h1 className="text-[clamp(2.5rem,6.2vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.04em] text-balance">
-              Tu repuesto, cotizado <span className="text-senal">en segundos.</span>
-            </h1>
-            <p className="max-w-[560px] text-lg leading-[1.45] tracking-[-0.005em] text-texto-suave text-pretty">
-              Para talleres y particulares. Elige tu vehículo: si la pieza está en bodega, recibes precio y vigencia al
-              instante; si no, un asesor te responde con la alternativa.
-            </p>
+          <div className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <div className="entrada flex max-w-[820px] flex-col gap-5">
+              <h1 className="text-[clamp(2.5rem,6.2vw,4.75rem)] leading-[0.98] font-bold tracking-[-0.04em] text-balance lg:text-[clamp(3rem,5vw,4.5rem)]">
+                Tu repuesto, cotizado <span className="text-senal">en segundos.</span>
+              </h1>
+              <p className="max-w-[560px] text-lg leading-[1.45] tracking-[-0.005em] text-texto-suave text-pretty">
+                Para talleres y particulares. Elige tu vehículo: si la pieza está en bodega, recibes precio y vigencia al
+                instante; si no, un asesor te responde con la alternativa.
+              </p>
+            </div>
+            <div className="entrada entrada-2 hidden overflow-hidden rounded-[24px] bg-superficie lg:block">
+              <Foto nombre="01-portada" sizes="(min-width: 1024px) 580px, 100vw" className="aspect-[4/3] w-full object-cover object-[64%_50%]" />
+            </div>
           </div>
 
           <div className="entrada entrada-2 flex flex-col gap-3">
@@ -295,6 +300,8 @@ export function Inicio() {
             </ul>
           )}
         </section>
+
+        <Escenas />
       </main>
 
       <footer className="border-t border-linea">
@@ -305,7 +312,10 @@ export function Inicio() {
               Preguntas frecuentes
             </a>
           </p>
-          <p>Caso educativo de los Bootcamps Estud-IA: la empresa, los clientes y los registros son ficticios.</p>
+          <p>
+            Caso educativo de los Bootcamps Estud-IA: la empresa, los clientes y los registros son ficticios. Las fotos se
+            generaron con IA y las personas no existen.
+          </p>
         </div>
       </footer>
 

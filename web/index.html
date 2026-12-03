@@ -5,11 +5,77 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Carsystem CONNECT: busca tu repuesto por marca, línea y año y recibe la cotización en segundos." />
     <link rel="icon" type="image/svg+xml" href="/icono.svg" />
+    <link rel="apple-touch-icon" href="/icono-180.png" />
     <title>Carsystem CONNECT</title>
     <script src="/tema.js"></script>
+    <style>
+      /*
+        Loader de Carsystem CONNECT: el barrido de agujas del tablero al encender el carro.
+        Aparece solo si la carga pasa de 300 ms. Usa colores fijos, los mismos de --fondo, --linea,
+        --texto y --senal en estilos.css, porque se pinta antes de que cargue la hoja de estilos.
+        El componente Cargando (Marca.tsx) reutiliza estas mismas clases.
+      */
+      html { background: #ffffff; }
+      html[data-tema='oscuro'] { background: #0a0a0b; }
+      .carga {
+        --carga-fondo: #ffffff; --carga-pista: #e5e5ea; --carga-tinta: #0b0b0f; --carga-senal: #f04a00;
+        position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
+        background: var(--carga-fondo);
+        animation: carga-aparece 240ms ease-out 300ms both;
+      }
+      [data-tema='oscuro'] .carga { --carga-fondo: #0a0a0b; --carga-pista: #26262a; --carga-tinta: #f2f4f5; --carga-senal: #ff5b1f; }
+      .carga-contenido { position: static; min-height: 60vh; background: transparent; --carga-fondo: #ffffff; }
+      [data-tema='oscuro'] .carga-contenido { --carga-fondo: #121214; }
+      .carga-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .carga-pista { stroke: var(--carga-pista); }
+      .carga-avance {
+        stroke: var(--carga-tinta); stroke-dasharray: 328 999; stroke-dashoffset: 2;
+        animation: carga-avance 2600ms var(--carga-fase, 0ms) infinite;
+      }
+      .carga-aguja {
+        transform-box: view-box; transform-origin: 24px 24px; transform: rotate(325deg);
+        animation: carga-aguja 2600ms var(--carga-fase, 0ms) infinite;
+      }
+      .carga-senal { stroke: var(--carga-senal); }
+      .carga-punto {
+        fill: var(--carga-senal); stroke: var(--carga-fondo); stroke-width: 1.6px; paint-order: stroke;
+        transform-box: fill-box; transform-origin: center;
+        animation: carga-punto 2600ms var(--carga-fase, 0ms) infinite;
+      }
+      .carga-cubo { fill: var(--carga-tinta); }
+      @keyframes carga-aparece { from { opacity: 0; } }
+      /* La aguja sube a fondo, se sostiene y vuelve; el disco se llena detrás de ella. */
+      @keyframes carga-aguja {
+        0% { transform: rotate(-1deg); animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1); }
+        44%, 56% { transform: rotate(325deg); animation-timing-function: cubic-bezier(0.55, 0, 0.45, 1); }
+        90%, 100% { transform: rotate(-1deg); }
+      }
+      @keyframes carga-avance {
+        0% { stroke-dashoffset: 328; animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1); }
+        44%, 56% { stroke-dashoffset: 2; animation-timing-function: cubic-bezier(0.55, 0, 0.45, 1); }
+        90%, 100% { stroke-dashoffset: 328; }
+      }
+      @keyframes carga-punto { 0%, 40% { transform: scale(1); } 47% { transform: scale(1.3); } 54%, 100% { transform: scale(1); } }
+      @media (prefers-reduced-motion: reduce) {
+        .carga-avance, .carga-aguja, .carga-punto { animation: none; }
+      }
+    </style>
   </head>
   <body>
-    <div id="raiz"></div>
+    <div id="raiz">
+      <div class="carga" role="status">
+        <svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true" focusable="false">
+          <path d="M39 23.74A15 15 0 1 1 29.38 10" fill="none" stroke-width="7" class="carga-pista" />
+          <path d="M39 23.74A15 15 0 1 1 29.38 10" pathLength="292" fill="none" stroke-width="7" class="carga-avance" />
+          <g class="carga-aguja">
+            <line x1="24" y1="24" x2="39" y2="24" stroke-width="3.2" stroke-linecap="round" class="carga-senal" />
+            <circle cx="39" cy="24" r="4.6" class="carga-punto" />
+          </g>
+          <circle cx="24" cy="24" r="3.2" class="carga-cubo" />
+        </svg>
+        <span class="carga-texto">Cargando…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

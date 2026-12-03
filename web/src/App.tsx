@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Route, Switch } from 'wouter';
+import { Cargando } from './componentes/Marca';
 import { Inicio } from './paginas/Inicio';
 
 // El catálogo público carga de inmediato; el ingreso y la aplicación interna, solo si se visitan.
@@ -11,7 +12,7 @@ const Baja = lazy(() => import('./paginas/Baja').then((m) => ({ default: m.Baja 
 
 export function App() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<Cargando />}>
       <Switch>
         <Route path="/" component={Inicio} />
         <Route path="/cotizacion/:codigo" component={Cotizacion} />
