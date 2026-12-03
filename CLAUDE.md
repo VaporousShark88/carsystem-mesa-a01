@@ -38,7 +38,7 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 | `web/src/` | React 19, Tailwind 4, wouter, TanStack Query, Phosphor, MUI X Charts. Tokens en `estilos.css` |
 | `make/` | Plantillas de correo y escenarios importables de Make |
 | `funcion/` | La API empaquetada como función de Firebase y el guardado de la base |
-| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 92 escenas |
+| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 96 escenas |
 
 Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Inter para todo y IBM Plex Mono solo para códigos y SKU.
 
@@ -71,11 +71,23 @@ Frente de negocio (rama `negocio`):
 - **Marketing:** el código del enlace (`?c=WA-CMP01`) queda en la cotización; `/app/campanas` (gerencia) muestra ROAS, embudo, costo máximo por venta ($202.455), escenario con 20 % menos y los enlaces de cada campaña, incluida CMP-06 (lanzamiento). La alerta de ROAS sale por Make una vez por campaña terminada (parámetro `umbral_roas`).
 - **E-Commerce:** `npm run rfm:generar` escribe `data/derivados/rfm.csv`; `/app/cartera` (gerencia) muestra la regla por segmento, el puntaje de cada cliente y el punto de reorden.
 
+Propuestas del equipo (rama `ajustes-equipo`, PR #14). Cada commit nombra a quien propuso el cambio.
+
+- **Mensaje para el asesor** siempre visible al cotizar.
+- **Enlace de baja en todo correo al cliente.** Para que se vea, hay que importar `make/local/mensajes.blueprint.json` en Make.
+- **Copia por WhatsApp.** Abre `wa.me` con la cotización escrita; el número no se guarda.
+- **Ganancias y pérdidas.** Ruta `GET /api/gerencia/resultados`; pestaña en `/app/auditoria?vista=resultados` y bloque en el tablero.
+- **Llegadas por campaña.** `POST /api/llegadas` público y bloque en vivo en el tablero. Usa la tabla `llegadas`, que se crea sola sin subir `VERSION_ESQUEMA`.
+
 ## Lo que falta, en orden
 
-1. **Datos del equipo:** integrantes y disciplinas en `integrantes.txt` y `docs/aportes.md`, y las firmas de `docs/negocio.md`. Es lo único que falta de la rúbrica y solo lo puede dar el equipo.
-2. **Formulario docente:** enlace del repositorio, URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
-3. **Compartir el repositorio con el jurado** si sigue privado.
+**Producción va adelante de `main`.** El 2 de diciembre se desplegó desde la rama `ajustes-equipo`, con el PR #14 sin fusionar. No desplegar desde `main` hasta fusionarlo, o se pierden las propuestas del equipo en la publicación.
+
+1. **Importar la plantilla de Make:** `make/local/mensajes.blueprint.json` en el escenario «Carsystem CONNECT · Mensajes». Si falta en un clon, se genera con `npm run make:generar -- --local`. Sin esto, los correos no muestran el enlace de baja.
+2. **Datos del equipo:** integrantes, disciplinas y aportes ya están en `integrantes.txt` y `docs/aportes.md` (2 de diciembre). El equipo seguirá aportando: cada propuesta nueva entra con su nombre en el commit y en la tabla. Al final, cada integrante confirma su fila, escribe su documento y firma `docs/negocio.md`. Lo ideal es que cada quien lo haga con un commit propio: es la evidencia más fuerte del criterio de aportes. «Diego» es Felipe Carrillo (confirmado el 3 de diciembre).
+3. **Fusionar el PR #14** cuando todo esté listo, con commit de fusión y no squash: `docs/aportes.md` cita los hashes. Después, desplegar desde `main`. El dueño decide cuándo; mientras tanto, los cambios nuevos se suman a la rama `ajustes-equipo`.
+4. **Formulario docente:** enlace del repositorio, URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
+5. **Compartir el repositorio con el jurado** si sigue privado.
 
 Hecho el 2 de diciembre: PR #8 a #10 fusionados; alerta de presupuesto de $50.000 COP al mes en `portafolio-sjm` (avisos al 50, 90 y 100 %); arranque desde una copia limpia comprobado con `./iniciar.sh`; diagramas en `docs/diagramas.md`; plantillas y piezas en `docs/prototipo/` (`node e2e/exportar-piezas.mjs CARPETA_DEL_LIENZO` las regenera desde el lienzo https://claude.ai/artifact/T94fzkfvxh4fJXQiAsahkc).
 

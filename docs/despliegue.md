@@ -59,8 +59,8 @@ Cada control tiene su prueba automática (`npm test`) y una comprobación a mano
 ### 2. Permisos por rol
 
 - Tres roles: cliente, asesor y gerencia. La API decide en cada ruta (`exigirRol`); el menú solo es comodidad.
-- Solo gerencia cambia precios y consulta el tablero, las campañas, la cartera y la auditoría.
-- **Pruebas:** «Control 2 · permisos por rol» en `acceso.test.ts`; «el panel es solo para gerencia» en `negocio.test.ts`.
+- Solo gerencia cambia precios y consulta el tablero, las campañas, la cartera, la auditoría, las ganancias y pérdidas (`GET /api/gerencia/resultados`) y las llegadas por campaña (`GET /api/gerencia/llegadas`).
+- **Pruebas:** «Control 2 · permisos por rol» en `acceso.test.ts`; «solo gerencia las consulta» (ganancias y pérdidas) en `acceso.test.ts`; «el panel es solo para gerencia» y «registra sin datos personales, une las cotizaciones con código y solo gerencia ve el panel» en `negocio.test.ts`.
 - **A mano:** con el usuario `asesor`, `/app/tablero` devuelve a la bandeja y `GET /api/gerencia/tablero` responde 403.
 
 ### 3. Validación de entradas
@@ -68,8 +68,9 @@ Cada control tiene su prueba automática (`npm test`) y una comprobación a mano
 - Todo lo que entra pasa por un esquema Zod compartido con la interfaz (`shared/src/esquemas.ts`): tipos, longitudes y listas cerradas.
 - Las consultas usan parámetros; ningún texto del usuario se concatena en SQL. La base repite las reglas con `CHECK` y disparadores.
 - Cuerpo máximo de 100 kB y veinte solicitudes por minuto por dirección de origen.
+- La ruta pública de llegadas (`POST /api/llegadas`) tiene su propio límite de treinta por minuto. Un código con forma extraña o una dirección que no sea `http` o `https` se descarta, y la ruta siempre responde 204 sin guardar nada inválido.
 - Lo que escribe una persona se escapa antes de ir a una plantilla de correo.
-- **Pruebas:** «Validación y Ley 1581» y «un texto malicioso en el buscador no altera la base» en `flujo.test.ts`; «los comodines y las comillas de la búsqueda son texto» en `negocio.test.ts`; «nada de lo que escribe una persona llega como HTML» en `mensajes.test.ts`.
+- **Pruebas:** «Validación y Ley 1581» y «un texto malicioso en el buscador no altera la base» en `flujo.test.ts`; «los comodines y las comillas de la búsqueda son texto» en `negocio.test.ts`; «nada de lo que escribe una persona llega como HTML» en `mensajes.test.ts`; «clasifica por el código y, sin código, por la página anterior» en `negocio.test.ts`.
 - **A mano:** buscar `'; DROP TABLE referencias;--` en el catálogo no devuelve resultados y el catálogo sigue completo.
 
 ### 4. Protección de secretos
@@ -87,7 +88,8 @@ Cada control tiene su prueba automática (`npm test`) y una comprobación a mano
 - La empresa, los clientes y los registros son ficticios, y la interfaz lo dice en el pie de cada página.
 - A Gemini viajan la referencia, las cantidades y el mensaje del cliente. No viajan el nombre, el correo ni los precios: el borrador lleva `{nombre}` y la API lo completa después.
 - La API pública no expone costos ni márgenes.
-- **Pruebas:** «el arranque deja las 12 referencias cargadas» y «la API pública no expone costos ni márgenes» en `flujo.test.ts`.
+- Las llegadas por campaña guardan solo la hora, el código del enlace y el dominio de la página anterior. No guardan la dirección completa, la IP ni nada que identifique a la persona. Ganancias y pérdidas muestra cada cierre sin el nombre ni el correo del cliente.
+- **Pruebas:** «el arranque deja las 12 referencias cargadas» y «la API pública no expone costos ni márgenes» en `flujo.test.ts`; «registra sin datos personales…» en `negocio.test.ts`; «el expediente es la línea base y cada cierre del MVP queda con su costo y quién lo cerró» en `acceso.test.ts`.
 
 ### 6. Trazabilidad
 

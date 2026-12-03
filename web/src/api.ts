@@ -7,11 +7,13 @@ import type {
   ErrorApi,
   EstadoBaja,
   EventoAuditoria,
+  Llegadas,
   MarcaVehiculo,
   PanelCampanas,
   Referencia,
   ReferenciaInterna,
   Reorden,
+  Resultados,
   SolicitudBandeja,
   Tablero,
   UsuarioSesion,
@@ -94,6 +96,11 @@ export async function crearCotizacion(solicitud: SolicitudEntrada): Promise<Coti
   return (await pedir<{ cotizacion: CotizacionPublica }>('/cotizaciones', conJson('POST', solicitud))).cotizacion;
 }
 
+/** Avisa que alguien llegó con un enlace de campaña o desde otra página. Si falla, no pasa nada. */
+export function registrarLlegada(llegada: { codigo?: string; referente?: string }): void {
+  void pedir<void>('/llegadas', { ...conJson('POST', llegada), keepalive: true }).catch(() => undefined);
+}
+
 // ---------- Lo que llega por correo: consultar la cotización, la oferta, la encuesta y la baja ----------
 
 export async function obtenerCotizacion(codigo: string, signal?: AbortSignal): Promise<CotizacionPublica> {
@@ -168,6 +175,14 @@ export const cambiarPrecio = (sku: string, precioCop: number): Promise<{ sku: st
 
 export async function obtenerTablero(): Promise<Tablero> {
   return (await pedir<{ tablero: Tablero }>('/gerencia/tablero')).tablero;
+}
+
+export async function obtenerResultados(): Promise<Resultados> {
+  return (await pedir<{ resultados: Resultados }>('/gerencia/resultados')).resultados;
+}
+
+export async function obtenerLlegadas(): Promise<Llegadas> {
+  return (await pedir<{ llegadas: Llegadas }>('/gerencia/llegadas')).llegadas;
 }
 
 export async function obtenerAuditoria(): Promise<EventoAuditoria[]> {

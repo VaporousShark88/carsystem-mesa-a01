@@ -69,6 +69,22 @@ export const esquemaSolicitud = z.object({
 export type Solicitud = z.infer<typeof esquemaSolicitud>;
 export type SolicitudEntrada = z.input<typeof esquemaSolicitud>;
 
+/**
+ * Llegada a la tienda: el código del enlace (?c=IG-CMP06) y la página de la que viene la persona.
+ * Lo que no tenga forma válida se descarta sin rechazar la llegada.
+ */
+export const esquemaLlegada = z.object({
+  codigo: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{2,6}-[A-Z0-9]{3,12}$/)
+    .optional()
+    .catch(undefined),
+  referente: z.url({ protocol: /^https?$/ }).max(2000).optional().catch(undefined),
+});
+export type Llegada = z.infer<typeof esquemaLlegada>;
+
 export const esquemaCodigoCotizacion = z.string().regex(/^CS-[A-Z2-9]{6}$/);
 
 export const esquemaTokenBaja = z.string().regex(/^[A-Za-z0-9_-]{22}$/);

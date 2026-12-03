@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'wouter';
 import type { Indicador, Tablero as DatosTablero } from '@shared/tipos';
-import { mensajeDe, obtenerTablero } from '../api';
-import { IconoReiniciar } from '../componentes/iconos';
-import { pesos } from '../formato';
-import { duracion, GraficasTablero, IndicadoresClave, IndicadoresEnBarras, IndicadoresEnRed } from './graficasTablero';
+import { mensajeDe, obtenerLlegadas, obtenerResultados, obtenerTablero } from '../api';
+import { IconoEnlace, IconoFlecha, IconoReiniciar } from '../componentes/iconos';
+import { haceCuanto, pesos } from '../formato';
+import { duracion, GraficasResultados, GraficasTablero, IndicadoresClave, IndicadoresEnBarras, IndicadoresEnRed } from './graficasTablero';
 import { Aviso, botonSecundario, Encabezado, Esqueleto, Etiqueta, Pagina, Resumen, Segmentado } from './piezas';
+import { margen, millones } from './resultados';
 
 // Tablero de gerencia. Dos series en todo el tablero, siempre con el mismo color:
 // azul para el histórico (línea base del expediente) y naranja para hoy (el MVP).
@@ -289,6 +291,171 @@ function Seguimiento({ datos }: { datos: DatosTablero['seguimiento'] }) {
   );
 }
 
+/** Ganancias y pérdidas: lo que dejaron los cierres frente al expediente. El detalle de cada cierre está en Auditoría. */
+function GananciasYPerdidas() {
+  const consulta = useQuery({ queryKey: ['resultados'], queryFn: obtenerResultados, refetchInterval: 10_000 });
+  const datos = consulta.data;
+  return (
+    <section aria-labelledby="titulo-resultados" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="titulo-resultados" className="text-xl font-bold tracking-[-0.02em]">
+            Ganancias y pérdidas
+          </h2>
+          <p className="max-w-3xl text-sm text-texto-suave">
+            Ganancia bruta de lo vendido con el costo promedio del inventario, y lo que se dejó de vender en cada perdida.
+          </p>
+        </div>
+        <Link href="/app/auditoria?vista=resultados" className={botonSecundario}>
+          Ver cada cierre
+          <IconoFlecha size={15} />
+        </Link>
+      </div>
+      {consulta.isError && <Aviso>{mensajeDe(consulta.error)}</Aviso>}
+      {consulta.isPending && <Esqueleto filas={2} />}
+      {datos && (
+        <>
+          <Resumen
+            datos={[
+              { etiqueta: 'Vendido hoy', valor: millones(datos.mvp.vendidoCop), nota: datos.mvp.ganadas === 1 ? '1 ganada' : `${datos.mvp.ganadas} ganadas` },
+              { etiqueta: 'Ganancia bruta', valor: millones(datos.mvp.gananciaCop), nota: datos.mvp.margenPct === null ? 'sin ventas' : `margen ${margen(datos.mvp.margenPct)}` },
+              { etiqueta: 'Dejado de vender', valor: millones(datos.mvp.perdidoCop), nota: datos.mvp.perdidas === 1 ? '1 perdida' : `${datos.mvp.perdidas} perdidas` },
+              { etiqueta: 'En juego', valor: millones(datos.mvp.enJuegoCop), nota: datos.mvp.abiertas === 1 ? '1 abierta' : `${datos.mvp.abiertas} abiertas` },
+              { etiqueta: 'Margen del expediente', valor: margen(datos.historico.margenPct), nota: `sobre ${millones(datos.historico.vendidoCop)}` },
+            ]}
+          />
+          <GraficasResultados datos={datos} />
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Llegadas a la tienda por enlace de campaña o desde otra página, en vivo. */
+function Llegadas() {
+  const consulta = useQuery({ queryKey: ['llegadas'], queryFn: obtenerLlegadas, refetchInterval: 10_000 });
+  const datos = consulta.data;
+  const mayor = Math.max(1, ...(datos?.porOrigen.map((o) => o.llegadas) ?? []));
+  return (
+    <section aria-labelledby="titulo-llegadas" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="titulo-llegadas" className="text-xl font-bold tracking-[-0.02em]">
+            Llegadas por campaña
+          </h2>
+          <p className="max-w-3xl text-sm text-texto-suave">
+            Quién entra a la tienda con un enlace con código (<span className="font-mono text-[13px]">?c=IG-CMP06</span>) o desde una red social, una landing page
+            o un buscador. Solo se guarda la hora, el código y el dominio de la página anterior.
+          </p>
+        </div>
+        <Etiqueta tono="disponible" punto>
+          En vivo
+        </Etiqueta>
+      </div>
+      {consulta.isError && <Aviso>{mensajeDe(consulta.error)}</Aviso>}
+      {consulta.isPending && <Esqueleto filas={2} />}
+      {datos && (
+        <>
+          <Resumen
+            datos={[
+              { etiqueta: 'Llegadas', valor: datos.total, nota: `${datos.hoy} hoy` },
+              { etiqueta: 'Con código de campaña', valor: datos.conCodigo },
+              {
+                etiqueta: 'Cotizaron con código',
+                valor: datos.cotizacionesConCodigo,
+                nota: datos.conCodigo > 0 ? `${numero.format((datos.cotizacionesConCodigo / datos.conCodigo) * 100)}${NB}% de las llegadas con código` : undefined,
+              },
+            ]}
+          />
+          {datos.porOrigen.length > 0 && (
+            <div className="grid gap-4 xl:grid-cols-5">
+              <div tabIndex={0} role="region" aria-label="Llegadas por canal" className="overflow-x-auto rounded-2xl border border-linea xl:col-span-3">
+                <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-linea bg-superficie text-xs text-texto-suave">
+                      <th scope="col" className="px-5 py-3 font-semibold">Canal</th>
+                      <th scope="col" className="px-4 py-3 font-semibold">Llegadas</th>
+                      <th scope="col" className="px-4 py-3 text-right font-semibold">Cotizaciones</th>
+                      <th scope="col" className="px-5 py-3 text-right font-semibold">Ganadas</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {datos.porOrigen.map((o) => (
+                      <tr key={o.origen} className="border-b border-linea last:border-b-0">
+                        <th scope="row" className="px-5 py-3 text-left font-normal">
+                          <span className="block font-semibold">{o.origen}</span>
+                          {o.tipo !== o.origen && <span className="block text-xs text-texto-suave">{o.tipo}</span>}
+                        </th>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <div className="h-2 w-28 shrink-0 rounded-full bg-superficie">
+                              <div className="h-full rounded-full bg-serie-mvp" style={{ width: `${(o.llegadas / mayor) * 100}%`, minWidth: o.llegadas > 0 ? 4 : 0 }} />
+                            </div>
+                            <span className="font-semibold tabular-nums">{o.llegadas}</span>
+                            {o.conCodigo > 0 && o.conCodigo < o.llegadas && <span className="text-xs text-texto-suave">{o.conCodigo} con código</span>}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums">{o.cotizaciones}</td>
+                        <td className="px-5 py-3 text-right tabular-nums">{o.ganadas}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex flex-col gap-3 rounded-2xl border border-linea p-5 xl:col-span-2">
+                <h3 className="text-[15px] font-semibold">Últimas llegadas</h3>
+                {datos.recientes.length === 0 ? (
+                  <p className="text-sm text-texto-suave">Las cotizaciones con código aparecen arriba; las visitas, aquí.</p>
+                ) : (
+                  <ol className="m-0 flex list-none flex-col p-0">
+                    {datos.recientes.map((l) => (
+                      <li key={l.id} className="flex items-start justify-between gap-3 border-b border-linea py-2.5 last:border-b-0">
+                        <span className="flex min-w-0 flex-col">
+                          <span className="text-sm font-semibold">
+                            {l.origen}
+                            {l.codigo && <span className="ml-2 font-mono text-[12px] font-normal text-texto-suave">{l.codigo}</span>}
+                          </span>
+                          <span className="truncate text-xs text-texto-suave">{l.campana ?? (l.referente ? `Desde ${l.referente}` : l.tipo)}</span>
+                        </span>
+                        <time dateTime={l.llegadaEn} className="shrink-0 text-xs whitespace-nowrap text-texto-suave">
+                          {haceCuanto(l.llegadaEn)}
+                        </time>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            </div>
+          )}
+          {datos.enlaces.length > 0 && (
+            <div className="flex flex-col gap-2.5 rounded-2xl bg-superficie px-5 py-4">
+              <p className="text-sm text-texto-suave">
+                {datos.total === 0 ? 'Todavía no llega nadie con código. ' : ''}Pruébalo: abre un enlace del lanzamiento en otra pestaña y la llegada aparece aquí.
+              </p>
+              <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                {datos.enlaces.map((e) => (
+                  <li key={e.codigo}>
+                    <a
+                      href={e.url}
+                      target="_blank"
+                      rel="noopener"
+                      className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-linea-fuerte bg-panel px-3 text-sm font-semibold transition-colors duration-150 hover:bg-superficie pointer-coarse:min-h-11"
+                    >
+                      <span className="font-mono text-[13px]">{e.codigo}</span>
+                      <span className="font-normal text-texto-suave">{e.canal}</span>
+                      <IconoEnlace size={14} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Tablero de gerencia: se refresca solo cada diez segundos y al pulsar «Actualizar». */
 export function Tablero() {
   const consulta = useQuery({ queryKey: ['tablero'], queryFn: obtenerTablero, refetchInterval: 10_000 });
@@ -335,7 +502,9 @@ export function Tablero() {
           <IndicadoresClave datos={datos} />
           <GraficasTablero datos={datos} />
           <Indicadores indicadores={datos.indicadores} />
+          <GananciasYPerdidas />
           <Seguimiento datos={datos.seguimiento} />
+          <Llegadas />
           <Campanas campanas={datos.campanas} />
         </>
       )}

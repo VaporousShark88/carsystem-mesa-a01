@@ -7,13 +7,17 @@ import { fechaColombia } from './precios.js';
 // El código del enlace de entrada (?c=WA-CMP01) queda en la cotización; con él se suma lo que el MVP
 // vende a lo que el expediente ya atribuía, se calcula el ROAS y se avisa cuando cae bajo el umbral.
 
-/** Prefijo del código según el canal por el que se difunde el enlace. */
-const PREFIJOS: { prefijo: string; canal: string; aplica: RegExp }[] = [
+/**
+ * Prefijo del código según el canal por el que se difunde el enlace. LP es el botón de una landing
+ * page: lo llevan las campañas del MVP, que se miden de punta a punta con el código.
+ */
+export const PREFIJOS: { prefijo: string; canal: string; aplica: RegExp }[] = [
   { prefijo: 'WA', canal: 'WhatsApp', aplica: /whatsapp/i },
   { prefijo: 'IG', canal: 'Instagram', aplica: /instagram/i },
   { prefijo: 'FB', canal: 'Facebook', aplica: /facebook/i },
   { prefijo: 'GO', canal: 'Google', aplica: /google/i },
   { prefijo: 'CO', canal: 'Correo', aplica: /correo/i },
+  { prefijo: 'LP', canal: 'Landing page', aplica: /landing/i },
 ];
 
 /** WA-CMP03 → CMP-03: del código del enlace a la campaña. */
@@ -92,7 +96,7 @@ export function crearServicioCampanas(db: BaseDatos, config: Config, reloj: () =
 
   function enlacesDe(fila: FilaCampana): CampanaPanel['enlaces'] {
     const numero = fila.id.replace('-', '');
-    return PREFIJOS.filter((p) => p.aplica.test(fila.canal)).map((p) => ({
+    return PREFIJOS.filter((p) => p.aplica.test(fila.canal) || (fila.delMvp && p.prefijo === 'LP')).map((p) => ({
       codigo: `${p.prefijo}-${numero}`,
       canal: p.canal,
       url: `${config.urlApp}/?c=${p.prefijo}-${numero}`,

@@ -2,12 +2,15 @@ Carsystem CONNECT
 Bootcamp 2 «Carsystem 360» · nivel alto · mesa A-01 · ESUMER
 
 INTEGRANTES
-(Por completar: nombre completo, documento o código y disciplina de cada integrante.)
+Nombre · disciplina · documento o código (lo completa cada integrante)
 
-1. Sebastián Jiménez ·
-2.
-3.
-4.
+1. Sebastián Jiménez · IA y automatización · dueño del repositorio · documento: __________
+2. Eliana Marcela Orozco Arias · Cloud y ciberseguridad · documento: __________
+3. Felipe Carrillo · Análisis y visualización de datos · documento: __________
+4. Trinidad Elena Sánchez Ospina · IA y automatización · documento: __________
+5. Angie Pamplona · IA y automatización · documento: __________
+
+Qué aportó cada integrante y dónde se ve: docs/aportes.md
 
 DIRECCIONES
 Aplicación publicada:  https://carsystem-connect.web.app

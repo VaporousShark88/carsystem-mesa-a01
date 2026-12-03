@@ -3,12 +3,13 @@ import path from 'node:path';
 import { parse } from 'csv-parse/sync';
 import request from 'supertest';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Cartera, EntradaConocimiento, PanelCampanas, Reorden } from '@shared/tipos';
+import type { Cartera, EntradaConocimiento, Llegadas, PanelCampanas, Reorden } from '@shared/tipos';
 import { crearApp } from '../src/app.js';
 import type { Config } from '../src/config.js';
 import { cargarDatosIniciales } from '../src/db/carga.js';
 import { abrirBase, type BaseDatos } from '../src/db/conexion.js';
 import { campanaDelCodigo, crearServicioCampanas } from '../src/dominio/campanas.js';
+import { clasificarLlegada } from '../src/dominio/llegadas.js';
 import { crearServicioSesiones } from '../src/seguridad/sesiones.js';
 import { crearConocimiento } from '../src/servicios/conocimiento.js';
 import { clasificarConReglas, clasificarPqrConReglas, revisarBorrador, type CasoIA } from '../src/servicios/ia.js';
@@ -105,7 +106,7 @@ describe('Marketing · campañas', () => {
   it('el lanzamiento trae sus enlaces con código y arranca sin ventas', async () => {
     const lanzamiento = (await panelDeGerencia()).campanas.find((c) => c.id === 'CMP-06');
     expect(lanzamiento?.delMvp).toBe(true);
-    expect(lanzamiento?.enlaces.map((e) => e.codigo)).toEqual(['WA-CMP06', 'IG-CMP06', 'CO-CMP06']);
+    expect(lanzamiento?.enlaces.map((e) => e.codigo)).toEqual(['WA-CMP06', 'IG-CMP06', 'CO-CMP06', 'LP-CMP06']);
     expect(lanzamiento?.enlaces[0]?.url).toBe('http://localhost:3000/?c=WA-CMP06');
     expect(lanzamiento?.ventas).toBe(0);
   });
@@ -200,6 +201,57 @@ describe('Marketing · campañas', () => {
     expect(await campanas.avisarRoasBajo()).toBe(0);
     ahora = new Date(AHORA.getTime() + 31 * 60_000);
     expect(await campanas.avisarRoasBajo()).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('Marketing · llegadas por campaña', () => {
+  it('clasifica por el código y, sin código, por la página anterior', () => {
+    const propio = 'carsystem-connect.web.app';
+    expect(clasificarLlegada({ codigo: 'IG-CMP06' }, propio)).toEqual({ codigo: 'IG-CMP06', origen: 'Instagram', tipo: 'Red social', referente: null });
+    expect(clasificarLlegada({ codigo: 'LP-CMP06' }, propio)?.tipo).toBe('Landing page');
+    // El código manda aunque la página anterior diga otra cosa.
+    expect(clasificarLlegada({ codigo: 'WA-CMP06', referente: 'https://l.facebook.com/l.php?u=x' }, propio)).toMatchObject({ origen: 'WhatsApp', referente: 'l.facebook.com' });
+    expect(clasificarLlegada({ referente: 'https://l.instagram.com/?u=x' }, propio)).toMatchObject({ origen: 'Instagram', tipo: 'Red social' });
+    expect(clasificarLlegada({ referente: 'https://www.google.com.co/' }, propio)).toMatchObject({ origen: 'Google', tipo: 'Buscador', referente: 'google.com.co' });
+    expect(clasificarLlegada({ referente: 'https://mail.google.com/mail/u/0/' }, propio)?.origen).toBe('Correo');
+    expect(clasificarLlegada({ referente: 'https://promo-carsystem.netlify.app/' }, propio)).toMatchObject({ origen: 'Otra página', tipo: 'Otra página' });
+    // Moverse dentro de la tienda o entrar directo no es una llegada.
+    expect(clasificarLlegada({ referente: `https://${propio}/ayuda` }, propio)).toBeNull();
+    expect(clasificarLlegada({}, propio)).toBeNull();
+  });
+
+  it('registra sin datos personales, une las cotizaciones con código y solo gerencia ve el panel', async () => {
+    await request(app).post('/api/llegadas').send({ codigo: 'ig-cmp06' }).expect(204);
+    await request(app).post('/api/llegadas').send({ referente: 'https://www.instagram.com/' }).expect(204);
+    await request(app).post('/api/llegadas').send({ codigo: 'LP-CMP06', referente: 'https://promo.example.com/oferta?correo=ana@example.com' }).expect(204);
+    // Entrar directo, un código con forma extraña o un cuerpo que no sirve no guardan nada y no fallan.
+    await request(app).post('/api/llegadas').send({}).expect(204);
+    await request(app).post('/api/llegadas').send({ codigo: '<script>', referente: 'javascript:alert(1)' }).expect(204);
+    await request(app).post('/api/llegadas').set('Content-Type', 'application/json').send('[1,2]').expect(204);
+    await request(app)
+      .post('/api/cotizaciones')
+      .send({ nombre: 'Ana Pérez', correo: 'ana@example.com', tipoCliente: 'Particular', canal: 'Instagram', sku: 'FI-601', cantidad: 1, aceptaTratamiento: true, campana: 'IG-CMP06' })
+      .expect(201);
+
+    await request(app).get('/api/gerencia/llegadas').expect(401);
+    const asesor = await ingresar('asesor');
+    await asesor.get('/api/gerencia/llegadas').expect(403);
+    const gerencia = await ingresar('gerencia');
+    const panel = (await gerencia.get('/api/gerencia/llegadas').expect(200)).body.llegadas as Llegadas;
+
+    expect(panel).toMatchObject({ total: 3, hoy: 3, conCodigo: 2, cotizacionesConCodigo: 1 });
+    expect(panel.porOrigen.find((o) => o.origen === 'Instagram')).toEqual({
+      origen: 'Instagram',
+      tipo: 'Red social',
+      llegadas: 2,
+      conCodigo: 1,
+      cotizaciones: 1,
+      ganadas: 0,
+    });
+    expect(panel.recientes[0]).toMatchObject({ codigo: 'LP-CMP06', origen: 'Landing page', referente: 'promo.example.com', campana: 'Lanzamiento de la nueva imagen' });
+    expect(panel.enlaces.map((e) => e.codigo)).toContain('LP-CMP06');
+    // Del referente solo queda el dominio: ni la ruta ni lo que traía en la dirección.
+    expect(JSON.stringify(db.prepare('SELECT * FROM llegadas').all())).not.toContain('ana@example.com');
   });
 });
 

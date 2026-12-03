@@ -20,6 +20,8 @@ Todo se puede probar en la publicación, sin instalar nada. Cada paso dice qué 
 
 **Debe pasar:** en la misma pantalla aparecen el precio, la vigencia de 48 horas y un código `CS-…`. Al correo llega la cotización con el botón «Ver mi cotización», que abre `/cotizacion/CÓDIGO`. Sin la autorización de datos, el formulario no se envía (Ley 1581 de 2012).
 
+Si además se marca «También quiero la confirmación en mi WhatsApp» y se escribe un celular, al enviar se abre WhatsApp en otra pestaña con la cotización escrita. El número no se guarda.
+
 ### 2. La rama sin existencias
 
 1. Repetir el paso anterior con las mismas pastillas, pero pedir **20 unidades** (en bodega hay 12).
@@ -43,10 +45,12 @@ Todo se puede probar en la publicación, sin instalar nada. Cada paso dice qué 
 | Dónde | Qué mirar | Qué debe pasar |
 |---|---|---|
 | `/app/tablero` | Los indicadores frente a la línea base y la meta | El tiempo de respuesta pasa de 4 horas a segundos; la tasa de cierre y los motivos cambian con los cierres del paso 3 |
+| `/app/tablero`, bloque «Ganancias y pérdidas» | Lo vendido frente al costo y lo que se dejó de vender | El expediente: $27.515.000 vendidos, 32,4 % de margen bruto y $35.556.000 sin vender; los cierres del paso 3 mueven la fila «Hoy» |
+| `/app/tablero`, bloque «Llegadas por campaña» | Abrir en otra pestaña uno de los enlaces del bloque (por ejemplo `?c=IG-CMP06`) | La llegada aparece en «Últimas llegadas» con su canal y su campaña; recargar la pestaña no la cuenta dos veces |
 | `/app/campanas` | ROAS, embudo, costo máximo por venta y escenario con 20 % menos | ROAS de la pauta 1,07; costo máximo por venta $202.455; la opción recomendada pausa CMP-01 |
 | `/app/cartera` | Regla por segmento, puntaje RFM y punto de reorden | 12 clientes en cuatro segmentos; las referencias por pedir aparecen primero |
 | `/app/precios` | Cambiar un precio; luego intentar uno muy bajo | El cambio se guarda; el precio bajo el margen mínimo del 20 % se rechaza con un mensaje |
-| `/app/auditoria` | El registro | Aparecen la respuesta, los cierres y el cambio de precio, con usuario y hora |
+| `/app/auditoria` | El registro y la pestaña «Ganancias y pérdidas» | Aparecen la respuesta, los cierres y el cambio de precio, con usuario y hora; cada cierre muestra su valor, su costo y quién lo cerró |
 
 ### 5. Seguimiento: recordatorio, oferta, encuesta y baja
 
@@ -163,7 +167,7 @@ npm install
 npm run dev          # API en :3000 e interfaz con recarga en :5173
 npm run typecheck
 npm test             # 97 pruebas de la API
-npm run auditar      # con la app corriendo: accesibilidad (WCAG 2.2 AA), desbordes y tamaño táctil en 92 escenas
+npm run auditar      # con la app corriendo: accesibilidad (WCAG 2.2 AA), desbordes y tamaño táctil en 96 escenas
 npm run ia:evaluar   # mide la IA contra el modelo real (necesita GEMINI_API_KEY)
 npm run rfm:generar  # vuelve a calcular el puntaje RFM desde el expediente
 ```

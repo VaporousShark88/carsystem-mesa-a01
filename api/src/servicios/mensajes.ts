@@ -126,9 +126,28 @@ export function crearServicioMensajes(
     }
   }
 
+  const tokenDeBaja = db.prepare('SELECT baja_token FROM cotizaciones WHERE id = ?');
+
+  /**
+   * Todo correo al cliente lleva su enlace de baja, no solo los de seguimiento. El aviso al asesor
+   * es interno: va al equipo, no a un cliente.
+   */
+  function conEnlaceDeBaja(mensaje: MensajeNuevo): MensajeNuevo {
+    if (mensaje.tipo === 'aviso_asesor' || mensaje.plantilla.enlaceBaja) return mensaje;
+    const fila = tokenDeBaja.get(mensaje.cotizacionId) as { baja_token: string } | undefined;
+    if (!fila) return mensaje;
+    const enlaceBaja = `${config.urlApp}/baja/${fila.baja_token}`;
+    return {
+      ...mensaje,
+      cuerpo: `${mensaje.cuerpo}\nPara no recibir más mensajes: ${enlaceBaja}`,
+      plantilla: { ...mensaje.plantilla, enlaceBaja },
+    };
+  }
+
   return {
     /** Registra el mensaje y lo entrega a Make sin detener la respuesta al cliente. */
-    registrar(mensaje: MensajeNuevo): number {
+    registrar(nuevo: MensajeNuevo): number {
+      const mensaje = conEnlaceDeBaja(nuevo);
       const url = webhookPara(mensaje.tipo);
       const { lastInsertRowid } = insertar.run({
         cotizacionId: mensaje.cotizacionId,
