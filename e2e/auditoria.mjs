@@ -238,7 +238,30 @@ const ESCENAS = [
     },
   },
   { nombre: 'campanas', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/campanas`); await p.getByRole('heading', { name: 'Enlaces con código' }).waitFor(); } },
-  { nombre: 'cartera', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/cartera`); await p.getByRole('heading', { name: 'Punto de reorden' }).waitFor(); } },
+  { nombre: 'cartera', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/cartera`); await p.getByRole('heading', { name: 'Inventario y pedidos' }).waitFor(); } },
+  // Pedido al proveedor: el formulario de la fila más urgente, abierto sin enviarlo.
+  {
+    nombre: 'cartera-pedido',
+    rol: 'gerencia',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/app/cartera#inventario`);
+      await p.getByRole('heading', { name: 'Inventario y pedidos' }).waitFor();
+      await p.getByRole('region', { name: 'Inventario y pedidos' }).getByRole('button').first().click();
+      await p.getByRole('button', { name: /^Registrar (pedido|llegada)$/ }).waitFor();
+      await p.waitForTimeout(400);
+    },
+  },
+  // La campana de gerencia con el panel de lo que toca pedir.
+  {
+    nombre: 'avisos-inventario',
+    rol: 'gerencia',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/app/tablero`);
+      await p.getByRole('button', { name: /^Inventario,/ }).click();
+      await p.getByRole('dialog', { name: 'Inventario' }).getByRole('link', { name: 'Ver todo el inventario' }).waitFor();
+      await p.waitForTimeout(400);
+    },
+  },
   {
     nombre: 'ayuda',
     preparar: async (p) => {

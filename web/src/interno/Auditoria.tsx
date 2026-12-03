@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { EventoAuditoria } from '@shared/tipos';
 import { mensajeDe, obtenerAuditoria, obtenerResultados } from '../api';
-import { fechaHora, pesos } from '../formato';
+import { fechaCorta, fechaHora, pesos, unidades } from '../formato';
 import { Aviso, Encabezado, Esqueleto, Pagina, Segmentado, Vacio } from './piezas';
 import { CierresResultados, ComparacionResultados } from './resultados';
 
@@ -11,6 +11,8 @@ const ACCIONES: Record<string, string> = {
   cerrar_ganada: 'Cerró como ganada',
   cerrar_perdida: 'Cerró como perdida',
   cambiar_precio: 'Cambió el precio',
+  pedir_reposicion: 'Pidió al proveedor',
+  recibir_pedido: 'Registró la llegada a bodega',
   seguimiento_recordatorio: 'Envió el recordatorio',
   seguimiento_oferta: 'Envió la oferta por precio',
   seguimiento_encuesta: 'Envió la encuesta',
@@ -39,6 +41,12 @@ function cambio(evento: EventoAuditoria): string {
   if (typeof antes.existencias === 'number' && typeof despues.existencias === 'number' && antes.existencias !== despues.existencias) {
     partes.push(`bodega ${antes.existencias} → ${despues.existencias}`);
   }
+  if (typeof despues.recibidas === 'number') {
+    partes.push(typeof despues.pedido === 'number' ? `llegaron ${despues.recibidas} de ${despues.pedido}` : `llegaron ${despues.recibidas}`);
+  } else if (typeof despues.pedido === 'number') {
+    partes.push(unidades(despues.pedido));
+  }
+  if (typeof despues.llegaEn === 'string') partes.push(`llega hacia el ${fechaCorta(despues.llegaEn)}`);
   if (typeof despues.motivo === 'string') partes.push(`motivo: ${despues.motivo}`);
   if (typeof despues.version === 'string') partes.push(`versión ${despues.version}`);
   if (typeof antes.origen === 'string') partes.push(`desde ${antes.origen}`);

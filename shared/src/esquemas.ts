@@ -133,3 +133,12 @@ export const esquemaPrecio = z.object({
     .min(1000, 'El precio mínimo es $1.000.')
     .max(5_000_000, 'El precio máximo es $5.000.000.'),
 });
+
+/** Unidades de un pedido al proveedor o de su llegada a bodega. */
+export const esquemaUnidades = z.object({
+  unidades: z
+    .number('Escribe cuántas unidades.')
+    .int('Las unidades deben ser un número entero.')
+    .min(1, 'Debe ser al menos una unidad.')
+    .max(500, 'El máximo es 500 unidades por movimiento.'),
+});

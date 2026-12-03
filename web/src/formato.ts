@@ -27,6 +27,22 @@ export const fechaHora = (iso: string): string => momento.format(new Date(iso));
 
 export const segundos = (valor: number): string => `${decimal.format(valor)} s`;
 
+const diaYMes = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const diaEnColombia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' });
+
+/** «2026-12-13» → «13 dic». Para fechas sin hora, como la llegada estimada de un pedido. */
+export const fechaCorta = (fecha: string): string => diaYMes.format(new Date(`${fecha}T12:00:00Z`)).replace('.', '');
+
+/** El día de hoy en Colombia, como AAAA-MM-DD. */
+export const hoyEnColombia = (ahora: Date = new Date()): string => diaEnColombia.format(ahora);
+
+/** «2026-12-03» más 10 días: «2026-12-13». */
+export function sumarDias(fecha: string, dias: number): string {
+  const dia = new Date(`${fecha}T12:00:00Z`);
+  dia.setUTCDate(dia.getUTCDate() + dias);
+  return dia.toISOString().slice(0, 10);
+}
+
 export const unidades = (cantidad: number): string => (cantidad === 1 ? '1 unidad' : `${cantidad} unidades`);
 
 /** «hace 5 minutos», «hace 2 horas», «ayer». */

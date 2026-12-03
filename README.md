@@ -40,7 +40,7 @@ Si además se marca «También quiero la confirmación en mi WhatsApp» y se esc
 
 **Debe pasar:** la ganada descuenta las unidades de la bodega. La perdida no se guarda sin motivo. Con este usuario, `/app/tablero` no está en el menú y devuelve a la bandeja.
 
-### 4. Gerencia: indicadores, campañas, cartera, precios y auditoría (usuario `gerencia`)
+### 4. Gerencia: indicadores, campañas, cartera, inventario, precios y auditoría (usuario `gerencia`)
 
 | Dónde | Qué mirar | Qué debe pasar |
 |---|---|---|
@@ -48,7 +48,8 @@ Si además se marca «También quiero la confirmación en mi WhatsApp» y se esc
 | `/app/tablero`, bloque «Ganancias y pérdidas» | Lo vendido frente al costo y lo que se dejó de vender | El expediente: $27.515.000 vendidos, 32,4 % de margen bruto y $35.556.000 sin vender; los cierres del paso 3 mueven la fila «Hoy» |
 | `/app/tablero`, bloque «Llegadas por campaña» | Abrir en otra pestaña uno de los enlaces del bloque (por ejemplo `?c=IG-CMP06`) | La llegada aparece en «Últimas llegadas» con su canal y su campaña; recargar la pestaña no la cuenta dos veces |
 | `/app/campanas` | ROAS, embudo, costo máximo por venta y escenario con 20 % menos | ROAS de la pauta 1,07; costo máximo por venta $202.455; la opción recomendada pausa CMP-01 |
-| `/app/cartera` | Regla por segmento, puntaje RFM y punto de reorden | 12 clientes en cuatro segmentos; las referencias por pedir aparecen primero |
+| `/app/cartera` | Regla por segmento, puntaje RFM e «Inventario y pedidos» | 12 clientes en cuatro segmentos; las cinco referencias en su punto de reorden aparecen primero, con la cantidad sugerida |
+| Campana de la barra superior | Pulsar «Pedir» en una referencia; después, «Recibir» en el panel o en la tabla de `/app/cartera` con otra cantidad | El aviso pasa a «En camino» y el número de la campana baja; al recibir, la bodega sube. La auditoría registra los dos pasos. Con el usuario `asesor` no hay campana, la API responde 403 y en `/app/precios` se ve qué está por pedir y qué viene en camino |
 | `/app/precios` | Cambiar un precio; luego intentar uno muy bajo | El cambio se guarda; el precio bajo el margen mínimo del 20 % se rechaza con un mensaje |
 | `/app/auditoria` | El registro y la pestaña «Ganancias y pérdidas» | Aparecen la respuesta, los cierres y el cambio de precio, con usuario y hora; cada cierre muestra su valor, su costo y quién lo cerró |
 
@@ -187,7 +188,7 @@ npm install
 npm run dev          # API en :3000 e interfaz con recarga en :5173
 npm run typecheck
 npm test             # 97 pruebas de la API
-npm run auditar      # con la app corriendo: accesibilidad (WCAG 2.2 AA), desbordes y tamaño táctil en 108 escenas
+npm run auditar      # con la app corriendo: accesibilidad (WCAG 2.2 AA), desbordes y tamaño táctil en 116 escenas
 npm run ia:evaluar   # mide la IA contra el modelo real (necesita GEMINI_API_KEY)
 npm run rfm:generar  # vuelve a calcular el puntaje RFM desde el expediente
 ```

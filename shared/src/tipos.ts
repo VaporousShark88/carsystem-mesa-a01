@@ -335,6 +335,9 @@ export interface ReferenciaInterna {
   /** Precio más bajo que conserva el margen mínimo. */
   precioMinimoCop?: number;
   margenPct?: number;
+  /** La misma regla del inventario de gerencia: está en su punto de reorden y nadie la ha pedido. */
+  pedir: boolean;
+  pedido: PedidoProveedor | null;
 }
 
 /** Un indicador del tablero frente a su línea base y su meta. */
@@ -534,7 +537,22 @@ export interface Reorden {
   puntoReorden: number;
   /** Días que duran las existencias al ritmo del trimestre; null si no se vendió ninguna. */
   diasCobertura: number | null;
+  /** Está en su punto de reorden o por debajo y no tiene un pedido en camino. */
   pedir: boolean;
+  /** Unidades que dejan la bodega en el punto de reorden más un mes de ventas (al menos 1). */
+  sugerido: number;
+  /** El pedido al proveedor que está en camino, si lo hay. */
+  pedido: PedidoProveedor | null;
+}
+
+/** Un pedido al proveedor que todavía no llega. */
+export interface PedidoProveedor {
+  unidades: number;
+  pedidoEn: string;
+  /** Fecha estimada de llegada (AAAA-MM-DD): el día del pedido más el tiempo de reposición. */
+  llegaEn: string;
+  /** Ya es la fecha estimada o pasó: toca registrar la llegada o llamar al proveedor. */
+  porRecibir: boolean;
 }
 
 // ---------- Contenidos: base de conocimiento ----------

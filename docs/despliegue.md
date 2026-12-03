@@ -60,7 +60,8 @@ Cada control tiene su prueba automática (`npm test`) y una comprobación a mano
 
 - Tres roles: cliente, asesor y gerencia. La API decide en cada ruta (`exigirRol`); el menú solo es comodidad.
 - Solo gerencia cambia precios y consulta el tablero, las campañas, la cartera, la auditoría, las ganancias y pérdidas (`GET /api/gerencia/resultados`) y las llegadas por campaña (`GET /api/gerencia/llegadas`).
-- **Pruebas:** «Control 2 · permisos por rol» en `acceso.test.ts`; «solo gerencia las consulta» (ganancias y pérdidas) en `acceso.test.ts`; «el panel es solo para gerencia» y «registra sin datos personales, une las cotizaciones con código y solo gerencia ve el panel» en `negocio.test.ts`.
+- Solo gerencia repone el inventario: consulta qué pedir (`GET /api/gerencia/inventario`), pide al proveedor (`POST /api/gerencia/inventario/SKU/pedido`) y registra lo que llega (`POST /api/gerencia/inventario/SKU/recepcion`), que suma a las existencias.
+- **Pruebas:** «Control 2 · permisos por rol» en `acceso.test.ts`; «solo gerencia las consulta» (ganancias y pérdidas) en `acceso.test.ts`; «el panel es solo para gerencia» y «registra sin datos personales, une las cotizaciones con código y solo gerencia ve el panel» y «solo gerencia pide al proveedor y registra la llegada» en `negocio.test.ts`.
 - **A mano:** con el usuario `asesor`, `/app/tablero` devuelve a la bandeja y `GET /api/gerencia/tablero` responde 403.
 
 ### 3. Validación de entradas
@@ -69,6 +70,7 @@ Cada control tiene su prueba automática (`npm test`) y una comprobación a mano
 - Las consultas usan parámetros; ningún texto del usuario se concatena en SQL. La base repite las reglas con `CHECK` y disparadores.
 - Cuerpo máximo de 100 kB y veinte solicitudes por minuto por dirección de origen.
 - La ruta pública de llegadas (`POST /api/llegadas`) tiene su propio límite de treinta por minuto. Un código con forma extraña o una dirección que no sea `http` o `https` se descarta, y la ruta siempre responde 204 sin guardar nada inválido.
+- Las unidades de un pedido o de una llegada son enteros de 1 a 500, y solo puede haber un pedido en camino por referencia (índice único en `pedidos_proveedor`). Prueba: «rechaza unidades fuera de rango y referencias que no existen» en `negocio.test.ts`.
 - Lo que escribe una persona se escapa antes de ir a una plantilla de correo.
 - **Pruebas:** «Validación y Ley 1581» y «un texto malicioso en el buscador no altera la base» en `flujo.test.ts`; «los comodines y las comillas de la búsqueda son texto» en `negocio.test.ts`; «nada de lo que escribe una persona llega como HTML» en `mensajes.test.ts`; «clasifica por el código y, sin código, por la página anterior» en `negocio.test.ts`.
 - **A mano:** buscar `'; DROP TABLE referencias;--` en el catálogo no devuelve resultados y el catálogo sigue completo.
@@ -93,7 +95,7 @@ Cada control tiene su prueba automática (`npm test`) y una comprobación a mano
 
 ### 6. Trazabilidad
 
-- Cada respuesta, cierre, cambio de precio y mensaje de seguimiento queda en `auditoria` con usuario, hora, antes y después.
+- Cada respuesta, cierre, cambio de precio, pedido al proveedor, llegada a bodega y mensaje de seguimiento queda en `auditoria` con usuario, hora, antes y después.
 - La base rechaza modificar o borrar el registro (disparadores en `api/src/db/esquema.ts`).
 - **Pruebas:** «ganar una cotización descuenta existencias y registra usuario y hora» y «el registro de auditoría no se puede modificar ni borrar» en `acceso.test.ts`.
 - **A mano:** con `gerencia`, cambiar un precio en `/app/precios` y verlo en `/app/auditoria`.

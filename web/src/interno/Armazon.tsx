@@ -21,6 +21,7 @@ import {
 } from '../componentes/iconos';
 import { useEsEscritorio, useMenuColapsado, useTema, useTitulo } from '../preferencias';
 import { INICIO_POR_ROL, NOMBRE_ROL, useGuardarSesion, useSesion } from '../sesion';
+import { AvisosInventario } from './inventario';
 import { botonIcono, iniciales } from './piezas';
 
 const Bandeja = lazy(() => import('./Bandeja').then((m) => ({ default: m.Bandeja })));
@@ -246,6 +247,7 @@ export function Armazon() {
               </span>
               <span className="font-semibold">{actual.etiqueta}</span>
             </p>
+            {usuario.rol === 'gerencia' && <AvisosInventario />}
           </div>
 
           <main id="contenido" tabIndex={-1} className="min-h-0 flex-1 outline-none lg:overflow-y-auto">

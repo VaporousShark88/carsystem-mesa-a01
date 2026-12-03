@@ -286,10 +286,80 @@ describe('E-Commerce · cartera e inventario', () => {
     const { reorden } = await leer();
     expect(reorden.length).toBeGreaterThan(0);
     for (const fila of reorden) {
-      const esperado = fila.stockMinimo + Math.ceil((fila.vendidasTrimestre / 92) * fila.reposicionDias);
+      const ventaDiaria = fila.vendidasTrimestre / 92;
+      const esperado = fila.stockMinimo + Math.ceil(ventaDiaria * fila.reposicionDias);
       expect(fila.puntoReorden).toBe(esperado);
+      expect(fila.pedido).toBeNull();
       expect(fila.pedir).toBe(fila.existencias <= fila.puntoReorden);
+      // El sugerido deja la bodega en el punto de reorden más un mes de ventas.
+      expect(fila.sugerido).toBe(Math.max(1, esperado + Math.ceil(ventaDiaria * 30) - fila.existencias));
     }
+    // Las cinco del análisis de negocio (docs/negocio.md).
+    expect(reorden.filter((f) => f.pedir).map((f) => f.sku)).toEqual(['EL-401', 'FI-601', 'FR-101', 'MO-201', 'RE-501']);
+  });
+
+  it('solo gerencia pide al proveedor y registra la llegada', async () => {
+    await request(app).get('/api/gerencia/inventario').expect(401);
+    await request(app).post('/api/gerencia/inventario/EL-401/pedido').send({ unidades: 5 }).expect(401);
+    for (const rol of ['asesor', 'cliente'] as const) {
+      const agente = await ingresar(rol);
+      await agente.get('/api/gerencia/inventario').expect(403);
+      await agente.post('/api/gerencia/inventario/EL-401/pedido').send({ unidades: 5 }).expect(403);
+      await agente.post('/api/gerencia/inventario/EL-401/recepcion').send({ unidades: 5 }).expect(403);
+    }
+    const existencias = db.prepare("SELECT existencias FROM inventario WHERE sku = 'EL-401'").pluck().get();
+    expect(existencias).toBe(7);
+    expect(db.prepare('SELECT COUNT(*) FROM pedidos_proveedor').pluck().get()).toBe(0);
+  });
+
+  it('el pedido queda en camino y la llegada suma a la bodega, con auditoría', async () => {
+    const gerencia = await ingresar('gerencia');
+    const antes = ((await gerencia.get('/api/gerencia/inventario').expect(200)).body.inventario as Reorden[]).find((f) => f.sku === 'EL-401')!;
+    expect(antes.pedir).toBe(true);
+
+    const pedida = (await gerencia.post('/api/gerencia/inventario/EL-401/pedido').send({ unidades: antes.sugerido }).expect(201)).body
+      .referencia as Reorden;
+    // Diez días de reposición desde el 5 de diciembre.
+    expect(pedida.pedido).toMatchObject({ unidades: antes.sugerido, llegaEn: '2026-12-15', porRecibir: false });
+    expect(pedida.pedir).toBe(false);
+    expect(pedida.existencias).toBe(antes.existencias);
+
+    // Un solo pedido en camino por referencia.
+    const repetido = await gerencia.post('/api/gerencia/inventario/EL-401/pedido').send({ unidades: 3 }).expect(409);
+    expect(repetido.body.error.codigo).toBe('pedido_en_camino');
+
+    // El asesor ve en Precios que ya viene en camino.
+    const asesor = await ingresar('asesor');
+    const catalogo = (await asesor.get('/api/interno/catalogo').expect(200)).body.referencias as { sku: string; pedir: boolean; pedido: unknown }[];
+    expect(catalogo.find((r) => r.sku === 'EL-401')).toMatchObject({ pedir: false, pedido: { unidades: antes.sugerido } });
+
+    const recibida = (await gerencia.post('/api/gerencia/inventario/EL-401/recepcion').send({ unidades: 10 }).expect(200)).body
+      .referencia as Reorden;
+    expect(recibida.existencias).toBe(antes.existencias + 10);
+    expect(recibida.pedido).toBeNull();
+    expect(db.prepare("SELECT existencias FROM inventario WHERE sku = 'EL-401'").pluck().get()).toBe(antes.existencias + 10);
+
+    const sinPedido = await gerencia.post('/api/gerencia/inventario/EL-401/recepcion').send({ unidades: 1 }).expect(409);
+    expect(sinPedido.body.error.codigo).toBe('sin_pedido');
+
+    const eventos = (await gerencia.get('/api/gerencia/auditoria').expect(200)).body.eventos as {
+      usuario: string;
+      accion: string;
+      entidadId: string;
+      despues: Record<string, unknown>;
+    }[];
+    expect(eventos.filter((e) => e.entidadId === 'EL-401').map((e) => e.accion)).toEqual(['recibir_pedido', 'pedir_reposicion']);
+    expect(eventos[0]).toMatchObject({ usuario: 'gerencia', despues: { existencias: antes.existencias + 10, recibidas: 10 } });
+  });
+
+  it('rechaza unidades fuera de rango y referencias que no existen', async () => {
+    const gerencia = await ingresar('gerencia');
+    for (const unidades of [0, -2, 501, 2.5, '7', null]) {
+      await gerencia.post('/api/gerencia/inventario/EL-401/pedido').send({ unidades }).expect(400);
+    }
+    await gerencia.post('/api/gerencia/inventario/ZZ-999/pedido').send({ unidades: 3 }).expect(404);
+    await gerencia.post('/api/gerencia/inventario/no-es-sku/pedido').send({ unidades: 3 }).expect(404);
+    expect(db.prepare('SELECT COUNT(*) FROM pedidos_proveedor').pluck().get()).toBe(0);
   });
 });
 

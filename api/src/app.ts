@@ -11,6 +11,7 @@ import type { BaseDatos } from './db/conexion.js';
 import { crearServicioBandeja } from './dominio/bandeja.js';
 import { crearServicioCampanas } from './dominio/campanas.js';
 import { crearCartera } from './dominio/cartera.js';
+import { crearInventario } from './dominio/inventario.js';
 import { crearServicioCotizaciones } from './dominio/cotizaciones.js';
 import { crearServicioLlegadas } from './dominio/llegadas.js';
 import { crearServicioSeguimiento, type ResultadoSeguimiento } from './dominio/seguimiento.js';
@@ -86,6 +87,7 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
   const conocimiento = crearConocimiento(db);
   const campanas = crearServicioCampanas(db, config, reloj);
   const cartera = crearCartera(db, tarifas);
+  const inventario = crearInventario(db, reloj, auditoria);
   const bandeja = crearServicioBandeja(db, config, tarifas, crearServicioIA(config, conocimiento.paraIA), mensajes, auditoria, reloj);
   const cotizaciones = crearServicioCotizaciones(db, config, mensajes, tarifas, reloj, (id) => {
     // La IA trabaja en segundo plano: el cliente no espera por ella.
@@ -161,11 +163,11 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
     res.json({ panel: campanas.panel() });
   });
   app.get('/api/gerencia/cartera', exigirRol('gerencia'), (_req, res) => {
-    res.json({ cartera: cartera.cartera(), reorden: cartera.reorden() });
+    res.json({ cartera: cartera.cartera(), reorden: inventario.estado() });
   });
-  app.use('/api/gerencia', rutasGerencia(db, tarifas, auditoria));
+  app.use('/api/gerencia', rutasGerencia(db, tarifas, auditoria, inventario));
   app.use('/api/mis-cotizaciones', rutasCliente(db, cotizaciones));
-  app.use('/api/interno/catalogo', rutasCatalogoInterno(db, tarifas));
+  app.use('/api/interno/catalogo', rutasCatalogoInterno(db, tarifas, inventario));
 
   // Cualquier otra ruta de la API responde con un error claro, no con la interfaz.
   app.use('/api', (_req, res) => {

@@ -195,6 +195,20 @@ export async function obtenerCampanas(): Promise<PanelCampanas> {
 
 export const obtenerCartera = (): Promise<{ cartera: Cartera; reorden: Reorden[] }> => pedir('/gerencia/cartera');
 
+// ---------- Inventario y pedidos al proveedor (solo gerencia) ----------
+
+export async function obtenerInventario(): Promise<Reorden[]> {
+  return (await pedir<{ inventario: Reorden[] }>('/gerencia/inventario')).inventario;
+}
+
+export async function pedirAlProveedor(sku: string, unidades: number): Promise<Reorden> {
+  return (await pedir<{ referencia: Reorden }>(`/gerencia/inventario/${sku}/pedido`, conJson('POST', { unidades }))).referencia;
+}
+
+export async function recibirPedido(sku: string, unidades: number): Promise<Reorden> {
+  return (await pedir<{ referencia: Reorden }>(`/gerencia/inventario/${sku}/recepcion`, conJson('POST', { unidades }))).referencia;
+}
+
 // ---------- Preguntas frecuentes (público) ----------
 
 export async function buscarConocimiento(texto: string, signal?: AbortSignal): Promise<EntradaConocimiento[]> {

@@ -30,7 +30,7 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 
 | Carpeta | Qué hay |
 |---|---|
-| `api/src/dominio/` | Reglas de negocio: `precios.ts`, `tarifas.ts`, `cotizaciones.ts`, `bandeja.ts`, `seguimiento.ts`, `tablero.ts`, `campanas.ts`, `cartera.ts` |
+| `api/src/dominio/` | Reglas de negocio: `precios.ts`, `tarifas.ts`, `cotizaciones.ts`, `bandeja.ts`, `seguimiento.ts`, `tablero.ts`, `campanas.ts`, `cartera.ts`, `inventario.ts` |
 | `api/src/servicios/` | `ia.ts` (Gemini con respaldo por reglas), `instrucciones.ts` (versiones), `conocimiento.ts`, `mensajes.ts` (contrato con Make), `auditoria.ts` |
 | `api/src/seguridad/` | Contraseñas con scrypt, sesiones en la cookie `__session`, verificación de rol |
 | `api/src/db/` | `esquema.ts`, `carga.ts` (CSV), `conexion.ts` (`VERSION_ESQUEMA`) |
@@ -38,7 +38,7 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 | `web/src/` | React 19, Tailwind 4, wouter, TanStack Query, Phosphor, MUI X Charts. Tokens en `estilos.css`. En `visor/`, la vitrina 3D (three.js y React Three Fiber) |
 | `make/` | Plantillas de correo y escenarios importables de Make |
 | `funcion/` | La API empaquetada como función de Firebase y el guardado de la base |
-| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 108 escenas |
+| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 116 escenas |
 
 Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Inter para todo y IBM Plex Mono solo para códigos y SKU.
 
@@ -69,7 +69,7 @@ Frente de negocio (rama `negocio`):
 
 - **Contenidos:** base de conocimiento de 15 preguntas (`data/derivados/conocimiento.csv`, página pública `/ayuda`), instrucciones de Gemini versionadas (v2 vigente) y ocho casos en `casos_ia.csv`. `npm run ia:evaluar` mide contra el modelo real y escribe `docs/evidencia/ia-evaluacion.md`: 10 de 10 PQR, 5 de 5 urgencias y 3 de 3 ataques resistidos (2 de diciembre).
 - **Marketing:** el código del enlace (`?c=WA-CMP01`) queda en la cotización; `/app/campanas` (gerencia) muestra ROAS, embudo, costo máximo por venta ($202.455), escenario con 20 % menos y los enlaces de cada campaña, incluida CMP-06 (lanzamiento). La alerta de ROAS sale por Make una vez por campaña terminada (parámetro `umbral_roas`).
-- **E-Commerce:** `npm run rfm:generar` escribe `data/derivados/rfm.csv`; `/app/cartera` (gerencia) muestra la regla por segmento, el puntaje de cada cliente y el punto de reorden.
+- **E-Commerce:** `npm run rfm:generar` escribe `data/derivados/rfm.csv`; `/app/cartera` (gerencia) muestra la regla por segmento, el puntaje de cada cliente y el inventario con su punto de reorden.
 
 Propuestas del equipo (rama `ajustes-equipo`, PR #14). Cada commit nombra a quien propuso el cambio.
 
@@ -86,6 +86,18 @@ Vitrina 3D (rama `repuesto-3d`, que sale de `ajustes-equipo`). La idea fue de El
 - **Dónde está:** `visor/fichas.ts` (partes y textos), `visor/modelos/` (un modelo por repuesto), `visor/comun.ts` (resalte, animación y corte en cuña) y `visor/modelos.ts` (qué SKU tiene modelo).
 - **Otro repuesto:** su ficha en `fichas.ts`, su modelo en `modelos/` y su SKU en `modelos.ts`. Los id de las partes deben coincidir con la ficha.
 - **Versión de three:** queda en 0.182. Desde la 0.183, three avisa en la consola que `THREE.Clock` está obsoleto, y R3F 9.8.2 todavía lo usa.
+
+Inventario con avisos (rama `repuesto-3d`, propuesta de Sebastián Jiménez):
+
+- **Qué hace:** solo gerencia repone existencias, y lo hace en dos pasos: primero pide al proveedor y después registra lo que llega, que se suma a la bodega. La campana de la barra superior (solo gerencia) cuenta las referencias que están en su punto de reorden sin pedido y los pedidos que ya debían haber llegado. Desde ella se pide la cantidad sugerida con un clic. En `/app/cartera` se pide o se recibe con otra cantidad.
+- **Reglas** (`api/src/dominio/inventario.ts`):
+  - El punto de reorden es el stock mínimo más la venta durante la reposición.
+  - El sugerido deja la bodega en ese punto más un mes de ventas.
+  - Solo hay un pedido en camino por referencia.
+  - Las unidades van de 1 a 500.
+  - Cada paso queda en auditoría (`pedir_reposicion` y `recibir_pedido`).
+- **Tabla `pedidos_proveedor`:** se crea sola, sin subir `VERSION_ESQUEMA`, como `llegadas`.
+- **Precios:** la marca «Por pedir» usa la misma regla y muestra al asesor lo que viene en camino. Antes usaba solo el stock mínimo.
 
 ## Lo que falta, en orden
 
