@@ -51,11 +51,11 @@ async function sesionDe(navegador, rol) {
   return estado;
 }
 
-/** Abre la vitrina 3D del primer repuesto con modelo y espera el lienzo (o el aviso de que no hay WebGL). */
-async function abrirVitrina(p) {
+/** Abre la vitrina 3D de un repuesto y espera el lienzo (o el aviso de que no hay WebGL). */
+async function abrirVitrina(p, producto = 'Batería 12V 60Ah') {
   await p.goto(BASE);
-  await p.getByRole('button', { name: /^Ver en 3D/ }).first().click();
-  await p.getByRole('heading', { level: 2, name: 'Batería 12V 60Ah' }).waitFor();
+  await p.getByRole('button', { name: `Ver en 3D: ${producto}` }).click();
+  await p.getByRole('heading', { level: 2, name: producto }).waitFor();
   await p.locator('dialog canvas').or(p.getByText('Este navegador no puede mostrar el modelo 3D.')).first().waitFor();
   await p.waitForTimeout(1200);
 }
@@ -107,6 +107,19 @@ const ESCENAS = [
       // Sin WebGL el visor muestra la ficha sola y el interruptor queda deshabilitado.
       if (await interruptor.isEnabled()) {
         await p.getByRole('button', { name: 'Seis celdas' }).click();
+        await p.waitForTimeout(1500);
+      }
+    },
+  },
+  {
+    // Otro repuesto, con el interruptor de otra clase: los textos de cada ficha cambian de largo.
+    nombre: 'vitrina-3d-distribucion',
+    preparar: async (p) => {
+      await abrirVitrina(p, 'Kit de distribución');
+      const interruptor = p.getByRole('switch', { name: /Ver en el motor/ });
+      if (await interruptor.isEnabled()) {
+        await interruptor.click();
+        await p.getByRole('button', { name: 'Tensor' }).click();
         await p.waitForTimeout(1500);
       }
     },

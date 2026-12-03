@@ -38,7 +38,7 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 | `web/src/` | React 19, Tailwind 4, wouter, TanStack Query, Phosphor, MUI X Charts. Tokens en `estilos.css`. En `visor/`, la vitrina 3D (three.js y React Three Fiber) |
 | `make/` | Plantillas de correo y escenarios importables de Make |
 | `funcion/` | La API empaquetada como función de Firebase y el guardado de la base |
-| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 104 escenas |
+| `e2e/auditoria.mjs` | Accesibilidad y diseño en un navegador real: 108 escenas |
 
 Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Inter para todo y IBM Plex Mono solo para códigos y SKU.
 
@@ -79,11 +79,12 @@ Propuestas del equipo (rama `ajustes-equipo`, PR #14). Cada commit nombra a quie
 - **Ganancias y pérdidas.** Ruta `GET /api/gerencia/resultados`; pestaña en `/app/auditoria?vista=resultados` y bloque en el tablero.
 - **Llegadas por campaña.** `POST /api/llegadas` público y bloque en vivo en el tablero. Usa la tabla `llegadas`, que se crea sola sin subir `VERSION_ESQUEMA`.
 
-Vitrina 3D (rama `repuesto-3d`, que sale de `ajustes-equipo`):
+Vitrina 3D (rama `repuesto-3d`, que sale de `ajustes-equipo`). La idea fue de Eliana Orozco; Sebastián Jiménez la implementa:
 
-- **Qué hace:** la batería EL-401 está modelada con código, sin archivos de modelo. Se gira y se acerca; cada parte se elige en el modelo o en la lista, y «Ver por dentro» levanta la tapa y muestra las celdas.
-- **Rendimiento:** three.js va en un paquete aparte que se descarga solo al abrir la vitrina, y la escena dibuja solo cuando algo cambia.
-- **Otro repuesto:** agregar su SKU en `web/src/visor/modelos.ts` y su modelo.
+- **Qué hace:** los doce repuestos del catálogo están modelados con código, sin archivos de modelo. Se giran y se acercan, y cada parte se elige en el modelo o en la lista. El interruptor de la ficha cambia según el repuesto: por dentro, en corte, capas separadas, caliente o montado en el motor.
+- **Rendimiento:** three.js va en un paquete aparte y cada modelo en el suyo. Se descargan solo al abrir la vitrina, y la escena dibuja solo cuando algo cambia.
+- **Dónde está:** `visor/fichas.ts` (partes y textos), `visor/modelos/` (un modelo por repuesto), `visor/comun.ts` (resalte, animación y corte en cuña) y `visor/modelos.ts` (qué SKU tiene modelo).
+- **Otro repuesto:** su ficha en `fichas.ts`, su modelo en `modelos/` y su SKU en `modelos.ts`. Los id de las partes deben coincidir con la ficha.
 - **Versión de three:** queda en 0.182. Desde la 0.183, three avisa en la consola que `THREE.Clock` está obsoleto, y R3F 9.8.2 todavía lo usa.
 
 ## Lo que falta, en orden
