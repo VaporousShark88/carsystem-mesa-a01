@@ -6,6 +6,7 @@ import { fechaVigencia, pesos, segundos, unidades } from '../formato';
 import { enlaceWhatsApp, numeroWhatsApp } from '../whatsapp';
 import type { Vehiculo } from './BuscadorVehiculo';
 import { IconoAviso, IconoCerrar, IconoCheck, IconoMas, IconoMenos, IconoReloj, IconoWhatsApp } from './iconos';
+import { MiniaturaRepuesto } from './ImagenRepuesto';
 import {
   Aviso,
   botonGrande,
@@ -160,11 +161,14 @@ export function HojaCotizacion({ referencia, vehiculo, campana, origen = null, o
     >
       <div className="flex min-h-full flex-col">
         <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-linea bg-fondo/90 px-6 py-4 backdrop-blur-md">
-          <div className="flex min-w-0 flex-col">
-            <span className="font-mono text-[13px] font-medium text-texto-suave">{referencia.sku}</span>
-            <h2 id={`${id}-titulo`} className="truncate text-xl leading-snug font-bold tracking-[-0.03em]">
-              {referencia.producto}
-            </h2>
+          <div className="flex min-w-0 items-center gap-3.5">
+            <MiniaturaRepuesto sku={referencia.sku} className="size-12" />
+            <div className="flex min-w-0 flex-col">
+              <span className="font-mono text-[13px] font-medium text-texto-suave">{referencia.sku}</span>
+              <h2 id={`${id}-titulo`} className="truncate text-xl leading-snug font-bold tracking-[-0.03em]">
+                {referencia.producto}
+              </h2>
+            </div>
           </div>
           <button
             type="button"

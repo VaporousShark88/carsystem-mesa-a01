@@ -330,8 +330,16 @@ dialog.vitrina[open]::backdrop {
   }
 }
 
-.escenario-3d {
+/* El escenario de la vitrina y el fondo de estudio de las fotos del catálogo son el mismo. */
+.escenario-3d,
+.estudio {
   background: radial-gradient(120% 90% at 50% 38%, var(--escenario) 0%, var(--escenario-borde) 78%);
+}
+
+/* Las fotos del catálogo tienen una versión por tema (ImagenRepuesto). */
+:root:not([data-tema='oscuro']) .solo-oscuro,
+[data-tema='oscuro'] .solo-claro {
+  display: none;
 }
 
 /* El lienzo recibe el arrastre y el pellizco; la página no se desplaza mientras tanto. */

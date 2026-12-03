@@ -5,6 +5,7 @@ import { cambiarPrecio, catalogoInterno, ErrorDeApi, mensajeDe } from '../api';
 import { IconoEditar } from '../componentes/iconos';
 import { fechaCorta, pesos } from '../formato';
 import { Aviso, botonIcono, botonPrincipal, botonSecundario, claseCampoInterno, Encabezado, Esqueleto, Etiqueta, Pagina, Resumen } from './piezas';
+import { MiniaturaRepuesto } from '../componentes/ImagenRepuesto';
 
 const porcentaje = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 const TOPE_MEDIDOR = 50;
@@ -137,11 +138,14 @@ export function Precios({ rol }: { rol: Rol }) {
                   <Fragment key={referencia.sku}>
                     <tr className="border-b border-linea transition-colors duration-150 last:border-b-0 hover:bg-superficie/50">
                       <td className="px-5 py-3.5">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-sm font-semibold">{referencia.producto}</span>
-                          <span className="text-xs text-texto-suave">
-                            <span className="font-mono">{referencia.sku}</span> · {referencia.marca} · {referencia.categoria}
-                          </span>
+                        <div className="flex items-center gap-3">
+                          <MiniaturaRepuesto sku={referencia.sku} />
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-sm font-semibold">{referencia.producto}</span>
+                            <span className="text-xs text-texto-suave">
+                              <span className="font-mono">{referencia.sku}</span> · {referencia.marca} · {referencia.categoria}
+                            </span>
+                          </div>
                         </div>
                       </td>
                       <td className="px-4 py-3.5">

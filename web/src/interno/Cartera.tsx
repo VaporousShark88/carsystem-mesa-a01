@@ -5,6 +5,7 @@ import { mensajeDe, obtenerCartera } from '../api';
 import { fechaCorta, pesos } from '../formato';
 import { FormularioMovimiento, porUrgencia, useInventario } from './inventario';
 import { Aviso, botonSecundario, Encabezado, Esqueleto, Etiqueta, Pagina, Resumen } from './piezas';
+import { MiniaturaRepuesto } from '../componentes/ImagenRepuesto';
 
 // Cartera e inventario (frente de E-Commerce): puntaje RFM, la regla comercial de cada segmento,
 // el punto de reorden y los pedidos al proveedor. Solo gerencia lo consulta: trae nombres de
@@ -198,9 +199,14 @@ function Inventario({ reorden }: { reorden: Reorden[] }) {
           {filas.map((fila) => (
             <Fragment key={fila.sku}>
               <tr className={claseFila}>
-                <th scope="row" className="min-w-[12rem] px-5 py-3 text-left font-normal">
-                  <span className="block font-semibold">{fila.producto}</span>
-                  <span className="font-mono text-xs text-texto-suave">{fila.sku}</span>
+                <th scope="row" className="min-w-[15rem] px-5 py-3 text-left font-normal">
+                  <span className="flex items-center gap-3">
+                    <MiniaturaRepuesto sku={fila.sku} />
+                    <span>
+                      <span className="block font-semibold">{fila.producto}</span>
+                      <span className="font-mono text-xs text-texto-suave">{fila.sku}</span>
+                    </span>
+                  </span>
                 </th>
                 <td className="px-4 py-3 text-right text-[15px] font-bold tabular-nums">{fila.existencias}</td>
                 <td className="px-4 py-3 text-right tabular-nums">

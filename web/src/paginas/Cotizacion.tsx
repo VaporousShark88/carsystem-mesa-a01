@@ -19,6 +19,7 @@ import {
 import { fechaVigencia, pesos, unidades } from '../formato';
 import { useTitulo } from '../preferencias';
 import { enlaceWhatsApp } from '../whatsapp';
+import { ImagenRepuesto, MiniaturaRepuesto } from '../componentes/ImagenRepuesto';
 
 // La página a la que llevan los correos: el cliente consulta su cotización con el código y, según
 // en qué va, retoma el precio, acepta la oferta o responde la encuesta.
@@ -183,7 +184,13 @@ function Detalle({ cotizacion, alCambiar }: { cotizacion: CotizacionPublica; alC
               <span className="text-[13px] font-semibold text-texto-suave">Total</span>
               <span className="text-[44px] leading-none font-bold tracking-[-0.04em] tabular-nums">{pesos(precio.total)}</span>
             </div>
-            <span className="font-mono text-[13px] font-medium text-texto-suave">{cotizacion.sku}</span>
+            <div className="flex flex-col items-end gap-2">
+              {/* En el teléfono no cabe junto al total; el subtítulo ya nombra el repuesto. */}
+              <span aria-hidden="true" className="estudio hidden w-[132px] overflow-hidden rounded-xl sm:block">
+                <ImagenRepuesto sku={cotizacion.sku} formato="tarjeta" className="aspect-[3/2] w-full object-contain" />
+              </span>
+              <span className="font-mono text-[13px] font-medium text-texto-suave">{cotizacion.sku}</span>
+            </div>
           </div>
           <dl className="m-0 flex flex-col gap-2 border-t border-linea pt-4 text-sm">
             <Renglon etiqueta="Cantidad">{unidades(cotizacion.cantidad)}</Renglon>
@@ -406,11 +413,14 @@ function Encuesta({ cotizacion, alCambiar }: { cotizacion: CotizacionPublica; al
           <ul className="m-0 flex list-none flex-col p-0">
             {encuesta.sugeridas.map((sugerida) => (
               <li key={sugerida.sku} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-linea py-3 first:border-t-0 first:pt-0 last:pb-0">
-                <div className="flex min-w-0 flex-col">
-                  <span className="text-[15px] font-semibold">{sugerida.producto}</span>
-                  <span className="text-[13px] text-texto-suave">
-                    <span className="font-mono">{sugerida.sku}</span> · desde {pesos(sugerida.precioCop)}
-                  </span>
+                <div className="flex min-w-0 items-center gap-3">
+                  <MiniaturaRepuesto sku={sugerida.sku} className="size-12" />
+                  <div className="flex min-w-0 flex-col">
+                    <span className="text-[15px] font-semibold">{sugerida.producto}</span>
+                    <span className="text-[13px] text-texto-suave">
+                      <span className="font-mono">{sugerida.sku}</span> · desde {pesos(sugerida.precioCop)}
+                    </span>
+                  </div>
                 </div>
                 <a href={`/?ref=${sugerida.sku}&desde=${cotizacion.codigo}`} className={botonSecundario} aria-label={`Cotizar ${sugerida.producto}`}>
                   Cotizar
