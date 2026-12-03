@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'reac
 import { Link, useLocation, useParams } from 'wouter';
 import type { CotizacionPublica, EstadoCotizacion } from '@shared/tipos';
 import { aceptarOferta, ErrorDeApi, mensajeDe, obtenerCotizacion, responderEncuesta } from '../api';
-import { IconoAviso, IconoCheck, IconoFlecha, IconoReloj } from '../componentes/iconos';
+import { IconoAviso, IconoCheck, IconoFlecha, IconoReloj, IconoWhatsApp } from '../componentes/iconos';
 import { MarcoPublico } from '../componentes/MarcoPublico';
 import {
   Aviso,
@@ -17,6 +17,7 @@ import {
 } from '../componentes/ui';
 import { fechaVigencia, pesos, unidades } from '../formato';
 import { useTitulo } from '../preferencias';
+import { enlaceWhatsApp } from '../whatsapp';
 
 // La página a la que llevan los correos: el cliente consulta su cotización con el código y, según
 // en qué va, retoma el precio, acepta la oferta o responde la encuesta.
@@ -208,6 +209,13 @@ function Detalle({ cotizacion, alCambiar }: { cotizacion: CotizacionPublica; alC
           Cotizar de nuevo
           <IconoFlecha size={16} />
         </Link>
+      )}
+
+      {(cotizacion.estado === 'respondida' || cotizacion.estado === 'pendiente_asesor') && !vencida && (
+        <a href={enlaceWhatsApp(cotizacion)} target="_blank" rel="noopener noreferrer" className={`${botonSecundario} self-start`}>
+          <IconoWhatsApp size={17} />
+          Enviármela por WhatsApp
+        </a>
       )}
 
       {cotizacion.estado === 'perdida' && cotizacion.oferta && <Oferta cotizacion={cotizacion} />}

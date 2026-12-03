@@ -3,8 +3,9 @@ import { esquemaSolicitud, type SolicitudEntrada } from '@shared/esquemas';
 import { CANALES, type Canal, type CotizacionPublica, type Referencia, type Segmento } from '@shared/tipos';
 import { crearCotizacion, ErrorDeApi } from '../api';
 import { fechaVigencia, pesos, segundos, unidades } from '../formato';
+import { enlaceWhatsApp, numeroWhatsApp } from '../whatsapp';
 import type { Vehiculo } from './BuscadorVehiculo';
-import { IconoAviso, IconoCerrar, IconoCheck, IconoMas, IconoMenos, IconoReloj } from './iconos';
+import { IconoAviso, IconoCerrar, IconoCheck, IconoMas, IconoMenos, IconoReloj, IconoWhatsApp } from './iconos';
 import {
   Aviso,
   botonGrande,
@@ -69,6 +70,9 @@ export function HojaCotizacion({ referencia, vehiculo, campana, origen = null, o
   const [canal, setCanal] = useState<Canal | ''>(CANAL_POR_PREFIJO[campana?.split('-')[0] ?? ''] ?? '');
   const [aceptaTratamiento, setAceptaTratamiento] = useState(false);
   const [autorizaSeguimiento, setAutorizaSeguimiento] = useState(false);
+  // Copia por WhatsApp: el celular solo arma el enlace, no viaja a la API ni se guarda.
+  const [porWhatsApp, setPorWhatsApp] = useState(false);
+  const [celular, setCelular] = useState('');
 
   const [errores, setErrores] = useState<Errores>({});
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
@@ -108,20 +112,31 @@ export function HojaCotizacion({ referencia, vehiculo, campana, origen = null, o
 
     // Aviso inmediato en la interfaz; la validación que cuenta la repite la API.
     const revision = esquemaSolicitud.safeParse(solicitud);
-    if (!revision.success) {
+    const numero = porWhatsApp ? numeroWhatsApp(celular) : '';
+    if (!revision.success || numero === null) {
       const nuevos: Errores = {};
-      for (const problema of revision.error.issues) nuevos[String(problema.path[0])] ??= problema.message;
+      for (const problema of revision.success ? [] : revision.error.issues) nuevos[String(problema.path[0])] ??= problema.message;
+      if (numero === null) nuevos.celular = 'Escribe tu celular de 10 dígitos, por ejemplo 300 123 4567.';
       setErrores(nuevos);
       const primero = Object.keys(nuevos)[0];
       if (primero) document.getElementById(`${id}-${primero}`)?.focus();
       return;
     }
 
+    // La pestaña de WhatsApp se abre en el mismo clic (si no, el navegador la bloquea) y recibe el
+    // mensaje cuando la API responde.
+    const pestana = porWhatsApp ? window.open('', '_blank') : null;
     setErrores({});
     setEnviando(true);
     try {
-      setResultado(await crearCotizacion(solicitud as SolicitudEntrada));
+      const cotizacion = await crearCotizacion(solicitud as SolicitudEntrada);
+      setResultado(cotizacion);
+      if (pestana) {
+        pestana.opener = null;
+        pestana.location.href = enlaceWhatsApp(cotizacion, numero);
+      }
     } catch (error) {
+      pestana?.close();
       if (error instanceof ErrorDeApi) {
         setErrores(error.campos);
         setErrorGeneral(error.message);
@@ -162,7 +177,7 @@ export function HojaCotizacion({ referencia, vehiculo, campana, origen = null, o
         </header>
 
         {resultado ? (
-          <Respuesta cotizacion={resultado} onCerrar={cerrar} />
+          <Respuesta cotizacion={resultado} whatsapp={porWhatsApp ? (numeroWhatsApp(celular) ?? '') : ''} onCerrar={cerrar} />
         ) : (
           <form onSubmit={enviar} noValidate className="flex flex-1 flex-col gap-5 px-6 pt-5">
             {errorGeneral && <Aviso>{errorGeneral}</Aviso>}
@@ -281,6 +296,36 @@ export function HojaCotizacion({ referencia, vehiculo, campana, origen = null, o
               />
             </Campo>
 
+            {/* Copia por WhatsApp: abre WhatsApp con la confirmación escrita. El correo sigue siendo el canal oficial. */}
+            <div className="-mt-1 flex flex-col gap-3">
+              <Casilla id={`${id}-porWhatsApp`} marcada={porWhatsApp} onCambio={setPorWhatsApp}>
+                <span className="inline-flex items-center gap-1.5">
+                  <IconoWhatsApp size={16} className="shrink-0" />
+                  También quiero la confirmación en mi WhatsApp
+                </span>
+              </Casilla>
+              {porWhatsApp && (
+                <Campo id={`${id}-celular`} etiqueta="Tu celular" error={errores.celular}>
+                  <input
+                    id={`${id}-celular`}
+                    type="tel"
+                    inputMode="tel"
+                    value={celular}
+                    onChange={(e) => setCelular(e.target.value)}
+                    autoComplete="tel-national"
+                    maxLength={20}
+                    placeholder="300 123 4567"
+                    aria-invalid={Boolean(errores.celular)}
+                    aria-describedby={`${id}-celular-ayuda${errores.celular ? ` ${id}-celular-error` : ''}`}
+                    className={claseCampo}
+                  />
+                  <p id={`${id}-celular-ayuda`} className="text-[13px] leading-snug text-texto-suave">
+                    Al enviar se abre WhatsApp en otra pestaña con tu cotización escrita: solo pulsa enviar. No guardamos tu número; si lo dejas vacío, eliges el chat.
+                  </p>
+                </Campo>
+              )}
+            </div>
+
             {/* 3. Canal: todas las opciones a la vista, un toque. */}
             <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
               <legend className={`mb-1.5 p-0 ${claseEtiqueta}`}>¿Por dónde nos conociste?</legend>
@@ -364,7 +409,7 @@ function Casilla({
 }
 
 /** La respuesta: precio y vigencia si hubo existencias; si no, el aviso de que sigue un asesor. */
-function Respuesta({ cotizacion, onCerrar }: { cotizacion: CotizacionPublica; onCerrar: () => void }) {
+function Respuesta({ cotizacion, whatsapp, onCerrar }: { cotizacion: CotizacionPublica; whatsapp: string; onCerrar: () => void }) {
   const precio = cotizacion.precio;
 
   return (
@@ -449,7 +494,17 @@ function Respuesta({ cotizacion, onCerrar }: { cotizacion: CotizacionPublica; on
         cuando quieras.
       </p>
 
-      <div className="mt-auto pt-1">
+      <div className="mt-auto flex flex-col gap-2.5 pt-1">
+        {/* Por si el navegador bloqueó la pestaña, o la persona la quiere después. */}
+        <a
+          href={enlaceWhatsApp(cotizacion, whatsapp)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${botonSecundario} ${botonGrande} w-full`}
+        >
+          <IconoWhatsApp size={18} />
+          Enviármela por WhatsApp
+        </a>
         <button
           type="button"
           onClick={onCerrar}
