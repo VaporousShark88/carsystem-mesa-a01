@@ -78,10 +78,10 @@ const ESCENAS = [
     preparar: async (p) => {
       await p.goto(BASE);
       await p.getByRole('button', { name: /^Cotizar / }).first().click();
-      const mensaje = p.getByLabel(/Mensaje para el asesor/);
+      const asesor = p.getByText('Te responde un asesor.', { exact: false });
       const agregar = p.getByRole('button', { name: 'Agregar una unidad' });
-      while (!(await mensaje.isVisible()) && (await agregar.isEnabled())) await agregar.click();
-      await mensaje.fill('La necesito para hoy, tengo un carro varado.');
+      while (!(await asesor.isVisible()) && (await agregar.isEnabled())) await agregar.click();
+      await p.getByLabel(/Mensaje para el asesor/).fill('La necesito para hoy, tengo un carro varado.');
     },
   },
   {

@@ -99,8 +99,7 @@ export function HojaCotizacion({ referencia, vehiculo, campana, origen = null, o
         vehiculo.marca && vehiculo.linea
           ? { marca: vehiculo.marca, linea: vehiculo.linea, anio: vehiculo.anio ?? null }
           : undefined,
-      // Solo se envía lo que la persona ve: el campo aparece cuando la solicitud pasa a un asesor.
-      mensaje: superaExistencias && mensaje.trim() ? mensaje : undefined,
+      mensaje: mensaje.trim() ? mensaje : undefined,
       aceptaTratamiento,
       autorizaSeguimiento,
       campana: campana ?? undefined,
@@ -209,29 +208,29 @@ export function HojaCotizacion({ referencia, vehiculo, campana, origen = null, o
               </div>
             </div>
 
-            {/* Sin existencias responde un asesor: aquí la persona le cuenta para cuándo lo necesita. La IA lee este texto para la urgencia. */}
-            {superaExistencias && (
-              <div className="aparecer flex flex-col gap-1.5">
-                <label htmlFor={`${id}-mensaje`} className={claseEtiqueta}>
-                  Mensaje para el asesor <span className="font-normal text-texto-suave">Opcional</span>
-                </label>
-                <textarea
-                  id={`${id}-mensaje`}
-                  value={mensaje}
-                  onChange={(e) => setMensaje(e.target.value)}
-                  rows={3}
-                  maxLength={500}
-                  placeholder="Ej.: la necesito para hoy, tengo un carro varado."
-                  aria-describedby={`${id}-mensaje-ayuda`}
-                  aria-invalid={Boolean(errores.mensaje)}
-                  className={`${claseCampo} py-2.5 leading-relaxed`}
-                />
-                <p id={`${id}-mensaje-ayuda`} className="text-[13px] leading-snug text-texto-suave">
-                  Dinos para cuándo la necesitas: lo urgente se atiende primero.
-                </p>
-                {errores.mensaje && <p className={claseError}>{errores.mensaje}</p>}
-              </div>
-            )}
+            {/* El mensaje siempre está a la vista y queda en la solicitud. Cuando pasa al asesor, la IA lo lee para la urgencia. */}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={`${id}-mensaje`} className={claseEtiqueta}>
+                Mensaje para el asesor <span className="font-normal text-texto-suave">Opcional</span>
+              </label>
+              <textarea
+                id={`${id}-mensaje`}
+                value={mensaje}
+                onChange={(e) => setMensaje(e.target.value)}
+                rows={3}
+                maxLength={500}
+                placeholder="Ej.: la necesito para hoy, tengo un carro varado."
+                aria-describedby={`${id}-mensaje-ayuda`}
+                aria-invalid={Boolean(errores.mensaje)}
+                className={`${claseCampo} py-2.5 leading-relaxed`}
+              />
+              <p id={`${id}-mensaje-ayuda`} className="text-[13px] leading-snug text-texto-suave">
+                {superaExistencias
+                  ? 'Dinos para cuándo la necesitas: un asesor lo lee y atiende primero lo urgente.'
+                  : 'Tu precio llega al instante. El asesor ve tu mensaje junto a la solicitud.'}
+              </p>
+              {errores.mensaje && <p className={claseError}>{errores.mensaje}</p>}
+            </div>
 
             {/* 2. Quién pide. */}
             <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
