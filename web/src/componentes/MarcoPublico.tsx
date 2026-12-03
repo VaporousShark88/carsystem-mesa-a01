@@ -16,7 +16,7 @@ export function MarcoPublico({ children }: { children: ReactNode }) {
             href="/"
             className="-ml-2 inline-flex min-h-10 items-center gap-2 rounded-full px-2 text-[15px] font-semibold tracking-[-0.01em] transition-colors duration-150 hover:bg-superficie pointer-coarse:min-h-11"
           >
-            <Marca tamano={24} />
+            <Marca tamano={26} />
           </Link>
           <button
             type="button"

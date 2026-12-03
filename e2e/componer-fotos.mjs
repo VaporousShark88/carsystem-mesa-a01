@@ -84,8 +84,8 @@ const ESCENAS = [
         preparar: async (p) => {
           await irA(p, '/app/tablero', 'heading', 1500);
           await p.getByRole('heading', { name: 'Qué cambió y por qué importa' }).evaluate((e) => {
-            const contenido = e.closest('main');
-            contenido.scrollTop += e.getBoundingClientRect().top - contenido.getBoundingClientRect().top - 28;
+            e.scrollIntoView({ block: 'start' });
+            e.closest('main').scrollTop -= 28;
           });
           await esperar(p, 600);
         },
@@ -216,7 +216,7 @@ async function detectarYRecortar(src) {
     let fin = 0;
     cola[fin++] = inicio;
     marca[inicio] = id;
-    const r = { id, area: 0, minX: W, minY: H, maxX: 0, maxY: 0, sup: [Infinity], inf: [-Infinity], der: [-Infinity], izq: [Infinity] };
+    const r = { id, area: 0, minX: W, minY: H, maxX: 0, maxY: 0 };
     while (cabeza < fin) {
       const i = cola[cabeza++];
       const x = i % W;
@@ -226,11 +226,6 @@ async function detectarYRecortar(src) {
       if (x > r.maxX) r.maxX = x;
       if (y < r.minY) r.minY = y;
       if (y > r.maxY) r.maxY = y;
-      // Esquinas: extremos en las diagonales.
-      if (x + y < r.sup[0]) r.sup = [x + y, x, y];
-      if (x + y > r.inf[0]) r.inf = [x + y, x, y];
-      if (x - y > r.der[0]) r.der = [x - y, x, y];
-      if (x - y < r.izq[0]) r.izq = [x - y, x, y];
       for (const j of [i - 1, i + 1, i - W, i + W]) {
         if (j < 0 || j >= W * H || marca[j]) continue;
         if ((j === i - 1 && x === 0) || (j === i + 1 && x === W - 1)) continue;
@@ -242,14 +237,72 @@ async function detectarYRecortar(src) {
     }
     regiones.push(r);
   }
+  /*
+    Esquinas: no se toma el píxel más lejano de cada diagonal, porque un pulgar sobre la pantalla o
+    las esquinas redondeadas lo corren. Se toma el contorno convexo del verde y se le quitan lados
+    cortos prolongando los vecinos hasta que se cruzan, hasta quedar con cuatro: los cuatro bordes
+    rectos de la pantalla y sus esquinas reales, aunque estén tapadas o redondeadas.
+  */
+  const resta = (a, b) => [a[0] - b[0], a[1] - b[1]];
+  const cruz = (a, b) => a[0] * b[1] - a[1] * b[0];
+  const punto = (a, b) => a[0] * b[0] + a[1] * b[1];
+  function contorno(r) {
+    const puntos = [];
+    for (let y = r.minY; y <= r.maxY; y += 1) {
+      let izq = -1;
+      let der = -1;
+      for (let x = r.minX; x <= r.maxX; x += 1) {
+        if (marca[y * W + x] !== r.id) continue;
+        if (izq < 0) izq = x;
+        der = x;
+      }
+      if (izq >= 0) puntos.push([izq, y], [der + 1, y], [izq, y + 1], [der + 1, y + 1]);
+    }
+    puntos.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const mitad = (lista) => {
+      const salida = [];
+      for (const p of lista) {
+        while (salida.length >= 2 && cruz(resta(salida.at(-1), salida.at(-2)), resta(p, salida.at(-2))) <= 0) salida.pop();
+        salida.push(p);
+      }
+      salida.pop();
+      return salida;
+    };
+    return [...mitad(puntos), ...mitad([...puntos].reverse())];
+  }
+  function cuadrilatero(casco) {
+    let p = casco;
+    while (p.length > 4) {
+      const n = p.length;
+      let mejor = null;
+      for (let i = 0; i < n; i += 1) {
+        const a = p[(i - 1 + n) % n];
+        const b = p[i];
+        const c = p[(i + 1) % n];
+        const e = p[(i + 2) % n];
+        const ab = resta(b, a);
+        const ec = resta(c, e);
+        const den = cruz(ab, ec);
+        if (Math.abs(den) < 1e-9) continue;
+        const t = cruz(resta(e, a), ec) / den;
+        const q = [a[0] + ab[0] * t, a[1] + ab[1] * t];
+        // El cruce tiene que quedar por fuera, más allá de b y de c.
+        if (punto(resta(q, b), ab) < 0 || punto(resta(q, c), ec) < 0) continue;
+        const area = Math.abs(cruz(resta(c, b), resta(q, b))) / 2;
+        if (!mejor || area < mejor.area) mejor = { i, q, area };
+      }
+      if (!mejor) break;
+      p = p.flatMap((v, k) => (k === mejor.i ? [mejor.q] : k === (mejor.i + 1) % n ? [] : [v]));
+    }
+    // Orden: superior izquierda, superior derecha, inferior derecha, inferior izquierda.
+    const cx = p.reduce((s, v) => s + v[0], 0) / p.length;
+    const cy = p.reduce((s, v) => s + v[1], 0) / p.length;
+    return [...p].sort((u, v) => Math.atan2(u[1] - cy, u[0] - cx) - Math.atan2(v[1] - cy, v[0] - cx));
+  }
   const pantallas = regiones
     .filter((r) => r.area > W * H * 0.003)
     .sort((a, b) => b.area - a.area)
-    .map((r) => ({
-      area: r.area,
-      caja: [r.minX, r.minY, r.maxX, r.maxY],
-      esquinas: [r.sup.slice(1), r.der.slice(1), r.inf.slice(1), r.izq.slice(1)],
-    }));
+    .map((r) => ({ area: r.area, caja: [r.minX, r.minY, r.maxX, r.maxY], esquinas: cuadrilatero(contorno(r)) }));
 
   // Recorte suave del verde, solo alrededor de cada pantalla (en la foto puede haber plantas).
   const borde = 8;
@@ -351,7 +404,11 @@ async function capturar(pantalla, datos) {
     hasTouch: Boolean(d.movil),
     reducedMotion: 'reduce',
   });
-  await contexto.addInitScript(() => localStorage.setItem('carsystem-tema', 'claro'));
+  await contexto.addInitScript(() => {
+    localStorage.setItem('carsystem-tema', 'claro');
+    // Sin la presentación del loader, que taparía la captura.
+    sessionStorage.setItem('carsystem-carga', 'vista');
+  });
   if (pantalla.rol) {
     const r = await contexto.request.post(`${BASE}/api/sesion`, { data: { usuario: pantalla.rol, clave: claves[pantalla.rol] } });
     if (!r.ok()) throw new Error(`No se pudo ingresar como ${pantalla.rol}: ${r.status()}`);
@@ -377,12 +434,15 @@ for (const escena of ESCENAS) {
 
   const capas = [];
   for (const [i, pantalla] of escena.pantallas.entries()) {
-    const esquinas = agrandar(pantallas[i].esquinas, 4);
+    if (pantallas[i].esquinas.length !== 4) throw new Error(`${escena.nombre}: la pantalla ${i + 1} no tiene cuatro esquinas claras.`);
+    const diagonal = distancia(pantallas[i].esquinas[0], pantallas[i].esquinas[2]);
+    const esquinas = agrandar(pantallas[i].esquinas, Math.min(4, Math.max(1.5, diagonal * 0.008)));
     const ancho = Math.max(distancia(esquinas[0], esquinas[1]), distancia(esquinas[3], esquinas[2]));
     const captura = await capturar(pantalla, datos);
     const reducida = await taller.evaluate(reducir, [captura, Math.round(ancho * 1.4)]);
     capas.push({ ...reducida, transformacion: matriz3d(reducida.w, reducida.h, esquinas) });
     console.log(`${escena.nombre} · pantalla ${i + 1}: ${pantalla.dispositivo}, ${Math.round(ancho)} px de ancho en la foto`);
+    if (REVISION) console.log(`  esquinas: ${pantallas[i].esquinas.map((p) => p.map(Math.round).join(',')).join(' · ')}`);
   }
 
   // Composición: capturas proyectadas abajo, foto recortada encima. Un brillo muy suave hace de vidrio.

@@ -103,9 +103,9 @@ Inventario con avisos (rama `repuesto-3d`, propuesta de Sebastián Jiménez):
 Identidad y fotos (rama `repuesto-3d`, pedido de Sebastián Jiménez):
 
 - **Marca:** `componentes/Marca.tsx` mezcla las propuestas A (disco) y B (tacómetro). El favicon es `web/public/icono.svg` (cambia con el tema del sistema) y `icono-180.png` el del iPhone.
-- **Pantalla de carga:** el barrido de la aguja. Su CSS y una copia del SVG viven en `web/index.html`, porque se ve antes de que cargue la app; sale solo si la carga pasa de 300 ms. `Cargando` reutiliza esas clases en las esperas de la app. Si cambia la geometría del símbolo, hay que copiarla allá.
-- **Fotos:** generadas con ChatGPT (personas ficticias, declarado en el pie y en `docs/uso-de-ia.md`). `componentes/Foto.tsx` las registra con su tamaño y texto alternativo; van en el inicio (portada y `Escenas.tsx`), el ingreso, la ayuda y la cotización.
-- **Rehacer las fotos:** `node e2e/componer-fotos.mjs URL` con la app corriendo **sobre una copia de la base con clientes ficticios**: las capturas muestran nombres y correos. Las cotizaciones locales tienen datos reales del equipo.
+- **Pantalla de carga:** el barrido de la aguja. Su CSS y una copia del SVG viven en `web/index.html`, porque se ve antes de que cargue la app. La primera carga de cada pestaña es una presentación: se ve desde el primer instante y `main.tsx` la retira cuando la aguja llega a fondo (1,4 s). En las recargas (`tema.js` marca `data-carga="vista"`) y en las esperas de la app (`Cargando`) solo aparece si pasa de 300 ms. La auditoría y `componer-fotos` la dan por vista. Si cambia la geometría del símbolo, hay que copiarla allá.
+- **Fotos:** generadas con ChatGPT (personas ficticias, declarado en el pie y en `docs/uso-de-ia.md`). `componentes/Foto.tsx` las registra con su tamaño y texto alternativo; van en el inicio (portada con la `08`, la de las manos con el celular, y `Escenas.tsx`), el ingreso, la ayuda y la cotización.
+- **Rehacer las fotos:** las esquinas de cada pantalla salen de prolongar sus bordes rectos, así un dedo encima o una esquina redondeada no la tuercen. `node e2e/componer-fotos.mjs URL` con la app corriendo **sobre una copia de la base con clientes ficticios**: las capturas muestran nombres y correos. Las cotizaciones locales tienen datos reales del equipo.
 
 ## Lo que falta, en orden
 

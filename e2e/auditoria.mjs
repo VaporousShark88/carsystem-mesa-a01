@@ -340,7 +340,11 @@ for (const tamano of TAMANOS) {
           locale: 'es-CO',
           storageState: escena.rol ? SESIONES[escena.rol] : undefined,
         });
-        await contexto.addInitScript((elegido) => localStorage.setItem('carsystem-tema', elegido), tema);
+        // La presentación del loader (primera carga de la pestaña) taparía la página: se da por vista.
+        await contexto.addInitScript((elegido) => {
+          localStorage.setItem('carsystem-tema', elegido);
+          sessionStorage.setItem('carsystem-carga', 'vista');
+        }, tema);
         const pagina = await contexto.newPage();
         pagina.setDefaultTimeout(12_000);
         sesiones.set(clave, { contexto, pagina });

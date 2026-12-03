@@ -7,9 +7,9 @@ import { useState, type CSSProperties } from 'react';
   aguja de un tacómetro que va a fondo y deja el punto naranja de la marca en la abertura. Habla de
   la promesa del MVP: la cotización pasa de horas a segundos.
 
-  El loader es el barrido de agujas que hace el tablero de un carro al encenderlo. Su CSS vive en
-  index.html, porque también se ve antes de que cargue la aplicación; si cambia la geometría de
-  aquí, hay que copiarla allá.
+  El loader es el barrido de agujas que hace el tablero de un carro al encenderlo. Su CSS y una
+  copia del SVG viven en index.html, porque se ve antes de que cargue la aplicación (main.tsx lo
+  retira); si cambia la geometría de aquí, hay que copiarla allá.
 */
 
 const R = 15;
@@ -26,8 +26,16 @@ const CICLO_MS = 2600;
 type PropsSimbolo = { tamano?: number; animado?: boolean; className?: string };
 
 export function Simbolo({ tamano = 24, animado = false, className = '' }: PropsSimbolo) {
+  // Quieto se recorta al disco para que se vea más grande; animado deja aire para el pulso del punto.
   return (
-    <svg viewBox="0 0 48 48" width={tamano} height={tamano} aria-hidden="true" focusable="false" className={`shrink-0 ${className}`}>
+    <svg
+      viewBox={animado ? '0 0 48 48' : '4 4 40 40'}
+      width={tamano}
+      height={tamano}
+      aria-hidden="true"
+      focusable="false"
+      className={`shrink-0 ${className}`}
+    >
       {animado && <path d={ANILLO} fill="none" strokeWidth={GROSOR} className="carga-pista" />}
       <path
         d={ANILLO}
@@ -47,9 +55,9 @@ export function Simbolo({ tamano = 24, animado = false, className = '' }: PropsS
 }
 
 /** El símbolo con el nombre. Toma el tamaño de letra de quien lo contiene. */
-export function Marca({ tamano = 22, className = '' }: { tamano?: number; className?: string }) {
+export function Marca({ tamano = 24, className = '' }: { tamano?: number; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2 whitespace-nowrap ${className}`}>
+    <span className={`inline-flex items-center gap-2.5 whitespace-nowrap ${className}`}>
       <Simbolo tamano={tamano} />
       <span className="font-bold tracking-[-0.03em]">
         Carsystem{' '}

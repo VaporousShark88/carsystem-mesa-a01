@@ -144,7 +144,7 @@ export function Cotizacion() {
           <aside className="hidden xl:block">
             <figure className="sticky top-24 flex flex-col gap-3">
               <div className="overflow-hidden rounded-[24px] bg-superficie">
-                <Foto nombre="08-cotizacion" sizes="520px" className="aspect-square w-full object-cover" />
+                <Foto nombre="01-portada" sizes="520px" className="aspect-square w-full object-cover object-[85%_50%]" />
               </div>
               <figcaption className="max-w-[44ch] text-sm leading-snug text-texto-suave">
                 Esta página es tu cotización: ábrela desde el celular cuando la necesites, también en el taller.

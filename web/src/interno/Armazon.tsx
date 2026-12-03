@@ -150,7 +150,7 @@ export function Armazon() {
       >
         <div className={`flex min-h-11 items-center gap-2 ${angosto ? 'lg:justify-center' : 'justify-between pl-3'}`}>
           <Link href={inicio} className={`flex min-h-11 items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] whitespace-nowrap ${angosto ? 'lg:hidden' : ''}`}>
-            <Marca tamano={22} />
+            <Marca tamano={24} />
           </Link>
           <button
             type="button"

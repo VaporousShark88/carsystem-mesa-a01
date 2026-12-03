@@ -157,7 +157,7 @@ export function Inicio() {
 
       <header className="sticky top-0 z-30 border-b border-linea/70 bg-fondo/80 backdrop-blur-xl">
         <div className="contenedor flex min-h-14 items-center justify-between gap-6">
-          <Marca tamano={24} className="text-[16px]" />
+          <Marca tamano={26} className="text-[16px]" />
           <div className="flex items-center gap-2">
             <p className="mr-3 hidden text-[13px] text-texto-suave md:block">
               Guayabal, Medellín · Lun a vie 7:30–18:00 · Sáb 7:30–13:00
@@ -194,7 +194,7 @@ export function Inicio() {
               </p>
             </div>
             <div className="entrada entrada-2 hidden overflow-hidden rounded-[24px] bg-superficie lg:block">
-              <Foto nombre="01-portada" sizes="(min-width: 1024px) 580px, 100vw" className="aspect-[4/3] w-full object-cover object-[64%_50%]" />
+              <Foto nombre="08-cotizacion" sizes="(min-width: 1024px) 580px, 100vw" className="aspect-[5/4] w-full object-cover object-[50%_80%]" />
             </div>
           </div>
 

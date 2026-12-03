@@ -11,8 +11,12 @@
     <style>
       /*
         Loader de Carsystem CONNECT: el barrido de agujas del tablero al encender el carro.
-        Aparece solo si la carga pasa de 300 ms. Usa colores fijos, los mismos de --fondo, --linea,
-        --texto y --senal en estilos.css, porque se pinta antes de que cargue la hoja de estilos.
+        La primera vez que se abre la pestaña se ve desde el primer instante y main.tsx lo retira
+        cuando la aguja llega a fondo: es la presentación de la marca. En las recargas siguientes
+        (tema.js marca data-carga="vista") solo aparece si la carga pasa de 300 ms. Las esperas
+        dentro de la app (componente Cargando) también esperan 300 ms. Usa colores fijos, los mismos
+        de --fondo, --linea, --texto y --senal en estilos.css, porque se pinta antes de que cargue la
+        hoja de estilos.
         El componente Cargando (Marca.tsx) reutiliza estas mismas clases.
       */
       html { background: #ffffff; }
@@ -43,7 +47,11 @@
         animation: carga-punto 2600ms var(--carga-fase, 0ms) infinite;
       }
       .carga-cubo { fill: var(--carga-tinta); }
+      #carga { animation: none; }
+      html[data-carga='vista'] #carga { animation: carga-aparece 240ms ease-out 300ms both; }
+      html #carga.carga-sale { animation: carga-sale 380ms ease-in forwards; pointer-events: none; }
       @keyframes carga-aparece { from { opacity: 0; } }
+      @keyframes carga-sale { to { opacity: 0; } }
       /* La aguja sube a fondo, se sostiene y vuelve; el disco se llena detrás de ella. */
       @keyframes carga-aguja {
         0% { transform: rotate(-1deg); animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1); }
@@ -62,19 +70,18 @@
     </style>
   </head>
   <body>
-    <div id="raiz">
-      <div class="carga" role="status">
-        <svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true" focusable="false">
-          <path d="M39 23.74A15 15 0 1 1 29.38 10" fill="none" stroke-width="7" class="carga-pista" />
-          <path d="M39 23.74A15 15 0 1 1 29.38 10" pathLength="292" fill="none" stroke-width="7" class="carga-avance" />
-          <g class="carga-aguja">
-            <line x1="24" y1="24" x2="39" y2="24" stroke-width="3.2" stroke-linecap="round" class="carga-senal" />
-            <circle cx="39" cy="24" r="4.6" class="carga-punto" />
-          </g>
-          <circle cx="24" cy="24" r="3.2" class="carga-cubo" />
-        </svg>
-        <span class="carga-texto">Cargando…</span>
-      </div>
+    <div id="raiz"></div>
+    <div id="carga" class="carga" role="status">
+      <svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true" focusable="false">
+        <path d="M39 23.74A15 15 0 1 1 29.38 10" fill="none" stroke-width="7" class="carga-pista" />
+        <path d="M39 23.74A15 15 0 1 1 29.38 10" pathLength="292" fill="none" stroke-width="7" class="carga-avance" />
+        <g class="carga-aguja">
+          <line x1="24" y1="24" x2="39" y2="24" stroke-width="3.2" stroke-linecap="round" class="carga-senal" />
+          <circle cx="39" cy="24" r="4.6" class="carga-punto" />
+        </g>
+        <circle cx="24" cy="24" r="3.2" class="carga-cubo" />
+      </svg>
+      <span class="carga-texto">Cargando…</span>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
