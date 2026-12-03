@@ -127,6 +127,23 @@ const ESCENAS = [
     },
   },
   {
+    // Una solicitud del asesor ya cerrada conserva la urgencia y el borrador de la IA.
+    nombre: 'bandeja-cerrada-con-ia',
+    rol: 'asesor',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/app/bandeja`);
+      await p.getByRole('button', { name: 'Cerradas' }).click();
+      const enlaces = p.locator('a[href^="/app/bandeja/"]');
+      await enlaces.first().waitFor();
+      const propuesta = p.getByRole('heading', { name: 'Lo que propuso la IA' });
+      for (let i = 0; i < (await enlaces.count()); i++) {
+        await enlaces.nth(i).click();
+        if (await propuesta.waitFor({ timeout: 3000 }).then(() => true, () => false)) return;
+      }
+      throw new Error('No hay una solicitud del asesor cerrada para revisar.');
+    },
+  },
+  {
     nombre: 'precios-gerencia',
     rol: 'gerencia',
     preparar: async (p) => {
