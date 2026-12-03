@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import type { MarcaVehiculo, Referencia } from '@shared/tipos';
-import { buscarReferencias, obtenerVehiculos } from '../api';
+import { buscarReferencias, obtenerVehiculos, registrarLlegada } from '../api';
 import { BuscadorVehiculo, type Vehiculo } from '../componentes/BuscadorVehiculo';
 import { Link } from 'wouter';
 import { IconoBuscar, IconoCerrar, IconoLuna, IconoSol, IconoTexto, IconoUsuario, IconoVehiculo } from '../componentes/iconos';
@@ -23,6 +23,29 @@ type Estado =
 function campanaDelEnlace(): string | null {
   const codigo = new URLSearchParams(window.location.search).get('c')?.trim().toUpperCase();
   return codigo && /^[A-Z0-9]{2,6}-[A-Z0-9]{3,12}$/.test(codigo) ? codigo : null;
+}
+
+/**
+ * Quien llega con un enlace de campaña o desde otra página (una red social, una landing page) queda
+ * en el panel de llegadas del tablero. Una vez por pestaña, y de la página anterior solo va el dominio.
+ */
+function avisarLlegada(codigo: string | null): void {
+  let referente: string | undefined;
+  try {
+    const anterior = document.referrer ? new URL(document.referrer) : null;
+    if (anterior && anterior.host !== window.location.host) referente = anterior.origin;
+  } catch {
+    // Una página anterior ilegible se ignora.
+  }
+  if (!codigo && !referente) return;
+  const clave = `llegada:${codigo ?? referente}`;
+  try {
+    if (window.sessionStorage.getItem(clave)) return;
+    window.sessionStorage.setItem(clave, '1');
+  } catch {
+    // Sin almacenamiento del navegador se avisa igual.
+  }
+  registrarLlegada({ codigo: codigo ?? undefined, referente });
 }
 
 /** Quien llega desde su encuesta trae la referencia sugerida (?ref=) y su cotización de origen (?desde=). */
@@ -61,6 +84,7 @@ export function Inicio() {
   const [intento, setIntento] = useState(0);
   const [enCotizacion, setEnCotizacion] = useState<Referencia | null>(null);
   const campana = useMemo(campanaDelEnlace, []);
+  useEffect(() => avisarLlegada(campana), [campana]);
   const [tema, alternarTema] = useTema();
   useTitulo('Catálogo de repuestos');
 

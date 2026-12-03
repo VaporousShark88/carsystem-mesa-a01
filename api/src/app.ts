@@ -4,6 +4,7 @@ import path from 'node:path';
 import express, { type Express, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
+import { esquemaLlegada } from '@shared/esquemas';
 import type { ErrorApi, RespuestaSalud } from '@shared/tipos';
 import type { Config } from './config.js';
 import type { BaseDatos } from './db/conexion.js';
@@ -11,6 +12,7 @@ import { crearServicioBandeja } from './dominio/bandeja.js';
 import { crearServicioCampanas } from './dominio/campanas.js';
 import { crearCartera } from './dominio/cartera.js';
 import { crearServicioCotizaciones } from './dominio/cotizaciones.js';
+import { crearServicioLlegadas } from './dominio/llegadas.js';
 import { crearServicioSeguimiento, type ResultadoSeguimiento } from './dominio/seguimiento.js';
 import { crearResultados } from './dominio/resultados.js';
 import { crearTablero } from './dominio/tablero.js';
@@ -73,6 +75,7 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
           handler: (_req, _res, next) => next(new ErrorHttp(429, 'demasiadas_solicitudes', mensaje)),
         });
   const limiteSolicitudes = limitar(20, 'Recibimos muchas solicitudes seguidas. Espera un minuto e intenta de nuevo.');
+  const limiteLlegadas = limitar(30, 'Demasiadas visitas seguidas desde la misma conexión.');
   // Frena los intentos de adivinar contraseñas.
   const limiteIngreso = limitar(8, 'Demasiados intentos de ingreso. Espera un minuto e intenta de nuevo.');
 
@@ -119,6 +122,14 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
   });
   app.use('/api/cotizaciones', rutasCotizaciones(cotizaciones, seguimiento, limiteSolicitudes));
   app.use('/api/bajas', rutasBajas(seguimiento, limiteSolicitudes));
+  // Llegadas por enlace de campaña o desde otra página. Pública, con su propio límite, y siempre
+  // responde 204: lo que no trae código ni viene de otra página simplemente no se guarda.
+  const llegadas = crearServicioLlegadas(db, config, reloj, campanas);
+  app.post('/api/llegadas', limiteLlegadas, (req, res) => {
+    const llegada = esquemaLlegada.safeParse(req.body ?? {});
+    if (llegada.success) llegadas.registrar(llegada.data);
+    res.status(204).end();
+  });
 
   // La función de la nube no tiene reloj: una tarea programada llama aquí cada minuto con la clave.
   // Sin clave configurada la ruta no existe.
@@ -141,6 +152,9 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
   const resultados = crearResultados(db, reloj);
   app.get('/api/gerencia/resultados', exigirRol('gerencia'), (_req, res) => {
     res.json({ resultados: resultados() });
+  });
+  app.get('/api/gerencia/llegadas', exigirRol('gerencia'), (_req, res) => {
+    res.json({ llegadas: llegadas.panel() });
   });
   // Paneles de negocio, solo para gerencia: campañas (Marketing) y cartera e inventario (E-Commerce).
   app.get('/api/gerencia/campanas', exigirRol('gerencia'), (_req, res) => {

@@ -159,7 +159,8 @@ const ESCENAS = [
     preparar: async (p) => {
       await p.goto(`${BASE}/app/tablero`);
       await p.getByRole('heading', { name: 'Todos los indicadores frente a línea base y meta' }).waitFor();
-      await p.getByText('Cada $100 cotizados').waitFor();
+      await p.getByText('Cada $100 cotizados', { exact: true }).waitFor();
+      await p.getByText(/Pruébalo: abre un enlace/).waitFor();
     },
   },
   // Las otras dos vistas de los indicadores y las variaciones de las últimas tarjetas.

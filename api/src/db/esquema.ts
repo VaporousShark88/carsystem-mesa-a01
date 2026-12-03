@@ -380,4 +380,19 @@ CREATE TRIGGER IF NOT EXISTS auditoria_sin_cambios BEFORE UPDATE ON auditoria
 BEGIN SELECT RAISE(ABORT, 'El registro de auditoría no se modifica'); END;
 CREATE TRIGGER IF NOT EXISTS auditoria_sin_borrados BEFORE DELETE ON auditoria
 BEGIN SELECT RAISE(ABORT, 'El registro de auditoría no se borra'); END;
+
+-- Llegadas a la tienda con un enlace de campaña (?c=IG-CMP06) o desde otra página: red social,
+-- landing page, buscador. Sin datos personales: la hora, el código y el dominio de la página anterior.
+-- Tabla nueva sin cambiar VERSION_ESQUEMA: se crea sola en el arranque y no toca las demás.
+CREATE TABLE IF NOT EXISTS llegadas (
+  id         INTEGER PRIMARY KEY,
+  llegada_en TEXT NOT NULL,
+  codigo     TEXT CHECK (codigo IS NULL OR codigo GLOB '[A-Z0-9]*-[A-Z0-9]*'),
+  origen     TEXT NOT NULL CHECK (length(origen) BETWEEN 2 AND 40),
+  tipo       TEXT NOT NULL CHECK (tipo IN ('Red social','Mensajería','Buscador','Correo','Landing page','Otra página')),
+  referente  TEXT CHECK (referente IS NULL OR length(referente) <= 120),
+  CHECK (codigo IS NOT NULL OR referente IS NOT NULL)
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS idx_llegadas_fecha ON llegadas (llegada_en);
 `;
