@@ -296,7 +296,6 @@ export default function Escena({
         gl.domElement.setAttribute('aria-hidden', 'true');
         onListo();
       }}
-      onPointerLeave={() => onResaltar(null)}
     >
       <Entorno />
       <directionalLight position={[3.5, 6, 4.5]} intensity={2.3} color="#fff6ec" />

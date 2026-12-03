@@ -235,7 +235,7 @@ export interface Modelo {
   m: Materiales;
   interior: ReturnType<typeof interior>;
   /** Materiales que se iluminan al señalar cada parte. */
-  partes: Record<Parte, Material[]>;
+  partes: Record<Parte, MeshStandardMaterial[]>;
   listo: Promise<void>;
   liberar: () => void;
 }

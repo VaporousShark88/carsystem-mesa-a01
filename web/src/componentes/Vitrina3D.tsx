@@ -124,6 +124,11 @@ export function Vitrina3D({ referencia, onCerrar }: Props) {
   }
 
   const senalada = resaltada ?? seleccionada;
+  // El rótulo conserva el último nombre mientras se desvanece: así no se encoge antes de irse.
+  const [rotulo, setRotulo] = useState<Parte | null>(null);
+  useEffect(() => {
+    if (senalada) setRotulo(senalada);
+  }, [senalada]);
   const especificaciones = referencia.especificacion.split(' · ');
 
   return (
@@ -195,7 +200,7 @@ export function Vitrina3D({ referencia, onCerrar }: Props) {
             aria-live="polite"
             className={`pointer-events-none absolute bottom-4 left-4 max-w-[60%] rounded-full bg-panel px-3.5 py-2 text-sm font-semibold shadow-ficha transition-opacity duration-200 ${senalada ? 'opacity-100' : 'opacity-0'}`}
           >
-            {senalada ? infoParte(senalada).nombre : ''}
+            {(senalada ?? rotulo) ? infoParte((senalada ?? rotulo)!).nombre : ''}
           </p>
 
           {webgl && (

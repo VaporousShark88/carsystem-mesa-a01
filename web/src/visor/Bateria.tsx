@@ -1,6 +1,6 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { MathUtils, Mesh, type Group, type Object3D } from 'three';
+import { Color, MathUtils, Mesh, type Group, type Object3D } from 'three';
 import { ALTURA, BORNE, crearModelo } from './modelo';
 import type { Parte } from './partes';
 
@@ -14,10 +14,19 @@ interface Props {
 }
 
 /**
- * La parte bajo el puntero se aclara con luz blanca, sin cambiar su color: el capuchón sigue rojo y
- * las placas siguen marrón y gris. La parte elegida no se tiñe; la señalan el encuadre y la lista.
+ * Resalte de la parte bajo el puntero. La pieza se ilumina sin cambiar de color (el capuchón sigue
+ * rojo y las placas siguen marrón y gris): su color se multiplica y suma un brillo blanco mínimo,
+ * para que también se note en el plástico negro. Entra rápido y sale despacio.
+ * La parte elegida no se tiñe; la señalan el encuadre, la lista y el rótulo.
  */
-const RESALTE = 0.07;
+const RESALTE = { multiplicar: 0.9, brillo: 0.018, entrada: 16, salida: 8 } as const;
+
+/**
+ * Margen para que el resalte no parpadee en el borde entre dos piezas: entrar desde el vacío es
+ * inmediato, pasar a otra pieza exige quedarse un instante sobre ella y salir espera un poco más.
+ */
+const ESPERA = { cambio: 90, salida: 160 } as const;
+
 const sinRayo: Object3D['raycast'] = () => undefined;
 
 function rayos(objeto: Object3D | null, activos: boolean) {
@@ -45,20 +54,50 @@ export function Bateria({ dentro, seleccionada, resaltada, reducido, onResaltar,
     return () => modelo.liberar();
   }, [modelo, invalidate]);
 
+  const partes = useMemo(
+    () =>
+      (Object.entries(modelo.partes) as [Parte, typeof modelo.partes.carcasa][]).map(([parte, materiales]) => ({
+        parte,
+        materiales: materiales.map((material) => {
+          material.emissive.set('#ffffff');
+          material.emissiveIntensity = 0;
+          return { material, base: material.color.clone() };
+        }),
+      })),
+    [modelo],
+  );
+  const brillo = useRef(new Map<Parte, number>());
+
+  // Intención del puntero: la parte que propone el modelo antes de confirmarla con el margen.
+  // «puesta» es la última que confirmó el modelo. Al salir del modelo, si mientras tanto la lista del
+  // panel señaló otra parte, el temporizador no la apaga.
+  const intencion = useRef<{ parte: Parte | null; puesta: Parte | null; temporizador?: number }>({ parte: null, puesta: null });
+  const ultima = useRef(resaltada);
   useEffect(() => {
-    for (const [parte, lista] of Object.entries(modelo.partes) as [Parte, typeof modelo.partes.carcasa][]) {
-      for (const material of lista) {
-        if (!('emissive' in material)) continue;
-        const conBrillo = material as typeof m.carcasa;
-        conBrillo.emissive.set('#ffffff');
-        conBrillo.emissiveIntensity = parte === resaltada ? RESALTE : 0;
-      }
+    ultima.current = resaltada;
+  }, [resaltada]);
+  useEffect(() => () => window.clearTimeout(intencion.current.temporizador), []);
+
+  function proponer(parte: Parte | null) {
+    const estado = intencion.current;
+    if (parte === estado.parte) return;
+    estado.parte = parte;
+    window.clearTimeout(estado.temporizador);
+    const confirmar = () => {
+      estado.puesta = estado.parte;
+      onResaltar(estado.parte);
+    };
+    if (parte !== null && ultima.current === null) {
+      confirmar();
+      return;
     }
-    invalidate();
-  }, [modelo, m, resaltada, invalidate]);
+    estado.temporizador = window.setTimeout(() => {
+      if (estado.parte !== null || ultima.current === estado.puesta) confirmar();
+    }, parte === null ? ESPERA.salida : ESPERA.cambio);
+  }
 
   // Cada cambio de estado pide cuadros solo mientras dura la animación.
-  useEffect(() => invalidate(), [dentro, seleccionada, invalidate]);
+  useEffect(() => invalidate(), [dentro, seleccionada, resaltada, invalidate]);
 
   useFrame((_, delta) => {
     const paso = Math.min(delta, 1 / 30);
@@ -71,6 +110,21 @@ export function Bateria({ dentro, seleccionada, resaltada, reducido, onResaltar,
       sigue = true;
       return siguiente;
     };
+    // El resalte es un cambio de luz, no un movimiento: se desvanece también con movimiento reducido.
+    for (const { parte, materiales } of partes) {
+      const actual = brillo.current.get(parte) ?? 0;
+      const meta = parte === resaltada ? 1 : 0;
+      if (actual === meta) continue;
+      let siguiente = MathUtils.damp(actual, meta, meta > actual ? RESALTE.entrada : RESALTE.salida, paso);
+      if (Math.abs(siguiente - meta) < 0.003) siguiente = meta;
+      else sigue = true;
+      brillo.current.set(parte, siguiente);
+      for (const { material, base } of materiales) {
+        material.color.copy(base).multiplyScalar(1 + RESALTE.multiplicar * siguiente);
+        material.emissiveIntensity = RESALTE.brillo * siguiente;
+      }
+    }
+
     estado.despiece = hacia(estado.despiece, dentro ? 1 : 0, 4.2);
     estado.asa = hacia(estado.asa, seleccionada === 'asa' ? 1 : 0, 5);
 
@@ -111,11 +165,11 @@ export function Bateria({ dentro, seleccionada, resaltada, reducido, onResaltar,
   const eventos = (parte: Parte) => ({
     onPointerOver: (evento: ThreeEvent<PointerEvent>) => {
       evento.stopPropagation();
-      onResaltar(parte);
+      proponer(parte);
     },
     onPointerOut: (evento: ThreeEvent<PointerEvent>) => {
       evento.stopPropagation();
-      onResaltar(null);
+      proponer(null);
     },
     onClick: (evento: ThreeEvent<MouseEvent>) => {
       evento.stopPropagation();
