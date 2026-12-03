@@ -74,6 +74,17 @@ const ESCENAS = [
     },
   },
   {
+    nombre: 'cotizacion-sin-existencias',
+    preparar: async (p) => {
+      await p.goto(BASE);
+      await p.getByRole('button', { name: /^Cotizar / }).first().click();
+      const mensaje = p.getByLabel(/Mensaje para el asesor/);
+      const agregar = p.getByRole('button', { name: 'Agregar una unidad' });
+      while (!(await mensaje.isVisible()) && (await agregar.isEnabled())) await agregar.click();
+      await mensaje.fill('La necesito para hoy, tengo un carro varado.');
+    },
+  },
+  {
     nombre: 'cotizacion-por-codigo',
     preparar: async (p) => {
       await p.goto(`${BASE}/cotizacion/${CODIGO}`);

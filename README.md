@@ -163,7 +163,7 @@ npm install
 npm run dev          # API en :3000 e interfaz con recarga en :5173
 npm run typecheck
 npm test             # 97 pruebas de la API
-npm run auditar      # con la app corriendo: accesibilidad (WCAG 2.2 AA), desbordes y tamaño táctil en 72 escenas
+npm run auditar      # con la app corriendo: accesibilidad (WCAG 2.2 AA), desbordes y tamaño táctil en 76 escenas
 npm run ia:evaluar   # mide la IA contra el modelo real (necesita GEMINI_API_KEY)
 npm run rfm:generar  # vuelve a calcular el puntaje RFM desde el expediente
 ```
