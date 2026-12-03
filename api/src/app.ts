@@ -12,6 +12,7 @@ import { crearServicioCampanas } from './dominio/campanas.js';
 import { crearCartera } from './dominio/cartera.js';
 import { crearServicioCotizaciones } from './dominio/cotizaciones.js';
 import { crearServicioSeguimiento, type ResultadoSeguimiento } from './dominio/seguimiento.js';
+import { crearResultados } from './dominio/resultados.js';
 import { crearTablero } from './dominio/tablero.js';
 import { crearTarifas } from './dominio/tarifas.js';
 import { ErrorHttp, manejarErrores } from './errores.js';
@@ -135,6 +136,11 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
   const tablero = crearTablero(db, reloj, campanas);
   app.get('/api/gerencia/tablero', exigirRol('gerencia'), (_req, res) => {
     res.json({ tablero: tablero() });
+  });
+  // Ganancias y pérdidas: la consultan la auditoría y el tablero; solo gerencia.
+  const resultados = crearResultados(db, reloj);
+  app.get('/api/gerencia/resultados', exigirRol('gerencia'), (_req, res) => {
+    res.json({ resultados: resultados() });
   });
   // Paneles de negocio, solo para gerencia: campañas (Marketing) y cartera e inventario (E-Commerce).
   app.get('/api/gerencia/campanas', exigirRol('gerencia'), (_req, res) => {

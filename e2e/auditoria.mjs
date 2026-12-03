@@ -153,7 +153,15 @@ const ESCENAS = [
     },
   },
   { nombre: 'precios-asesor', rol: 'asesor', preparar: async (p) => { await p.goto(`${BASE}/app/precios`); await p.getByRole('table').waitFor(); } },
-  { nombre: 'tablero', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/tablero`); await p.getByRole('heading', { name: 'Todos los indicadores frente a línea base y meta' }).waitFor(); } },
+  {
+    nombre: 'tablero',
+    rol: 'gerencia',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/app/tablero`);
+      await p.getByRole('heading', { name: 'Todos los indicadores frente a línea base y meta' }).waitFor();
+      await p.getByText('Cada $100 cotizados').waitFor();
+    },
+  },
   // Las otras dos vistas de los indicadores y las variaciones de las últimas tarjetas.
   ...['Red', 'Barras'].map((vista) => ({
     nombre: `tablero-${vista.toLowerCase()}`,
@@ -178,6 +186,16 @@ const ESCENAS = [
     },
   },
   { nombre: 'auditoria', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/auditoria`); await p.getByRole('heading', { name: 'Auditoría' }).waitFor(); await p.waitForTimeout(400); } },
+  // Ganancias y pérdidas: el MVP frente al expediente y cada cierre con su resultado.
+  {
+    nombre: 'auditoria-resultados',
+    rol: 'gerencia',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/app/auditoria?vista=resultados`);
+      await p.getByRole('heading', { name: 'Cada cierre' }).waitFor();
+      await p.waitForTimeout(400);
+    },
+  },
   { nombre: 'campanas', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/campanas`); await p.getByRole('heading', { name: 'Enlaces con código' }).waitFor(); } },
   { nombre: 'cartera', rol: 'gerencia', preparar: async (p) => { await p.goto(`${BASE}/app/cartera`); await p.getByRole('heading', { name: 'Punto de reorden' }).waitFor(); } },
   {

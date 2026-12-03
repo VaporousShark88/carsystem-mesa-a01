@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import type { EventoAuditoria } from '@shared/tipos';
-import { mensajeDe, obtenerAuditoria } from '../api';
+import { mensajeDe, obtenerAuditoria, obtenerResultados } from '../api';
 import { fechaHora, pesos } from '../formato';
-import { Aviso, Encabezado, Esqueleto, Pagina, Vacio } from './piezas';
+import { Aviso, Encabezado, Esqueleto, Pagina, Segmentado, Vacio } from './piezas';
+import { CierresResultados, ComparacionResultados } from './resultados';
 
 const ACCIONES: Record<string, string> = {
   responder: 'Respondió la solicitud',
@@ -45,18 +47,102 @@ function cambio(evento: EventoAuditoria): string {
   return partes.join(' · ');
 }
 
-/** Registro de auditoría: quién cambió qué y a qué hora. Solo gerencia lo consulta. */
+type Vista = 'registro' | 'resultados';
+
+/** La vista inicial sale del enlace: el tablero enlaza a «?vista=resultados». */
+function vistaDelEnlace(): Vista {
+  return new URLSearchParams(window.location.search).get('vista') === 'resultados' ? 'resultados' : 'registro';
+}
+
+/** Auditoría para gerencia: el registro de cambios y las ganancias y pérdidas de cada cierre. */
 export function Auditoria() {
-  const registro = useQuery({ queryKey: ['auditoria'], queryFn: obtenerAuditoria, refetchInterval: 20_000 });
-  const eventos = registro.data ?? [];
+  const [vista, setVista] = useState<Vista>(vistaDelEnlace);
+  const cambiar = (nueva: Vista) => {
+    setVista(nueva);
+    const url = new URL(window.location.href);
+    if (nueva === 'resultados') url.searchParams.set('vista', 'resultados');
+    else url.searchParams.delete('vista');
+    window.history.replaceState(window.history.state, '', url);
+  };
 
   return (
     <Pagina>
       <Encabezado
         titulo="Auditoría"
-        descripcion="Cada cambio de estado o de precio queda aquí con usuario y hora. El registro solo crece: la base rechaza modificarlo o borrarlo."
+        descripcion="Quién cambió qué y a qué hora, y lo que dejó en pesos cada cotización cerrada. El registro solo crece: la base rechaza modificarlo o borrarlo."
       />
+      <Segmentado
+        nombre="Vista de la auditoría"
+        valor={vista}
+        onCambio={cambiar}
+        opciones={[
+          { valor: 'registro', etiqueta: 'Registro de cambios' },
+          { valor: 'resultados', etiqueta: 'Ganancias y pérdidas' },
+        ]}
+      />
+      {vista === 'registro' ? <Registro /> : <GananciasYPerdidas />}
+    </Pagina>
+  );
+}
 
+/** Ganancias y pérdidas: el MVP frente al expediente y cada cierre con su resultado. */
+function GananciasYPerdidas() {
+  const consulta = useQuery({ queryKey: ['resultados'], queryFn: obtenerResultados, refetchInterval: 20_000 });
+  const datos = consulta.data;
+  return (
+    <>
+      {consulta.isPending && <Esqueleto filas={4} />}
+      {consulta.isError && <Aviso>{mensajeDe(consulta.error)}</Aviso>}
+      {datos && (
+        <>
+          <section aria-labelledby="titulo-comparacion" className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1">
+              <h2 id="titulo-comparacion" className="text-lg font-bold tracking-[-0.02em]">
+                Lo que dejaron las ventas y lo que se dejó de vender
+              </h2>
+              <p className="max-w-3xl text-sm text-texto-suave">
+                El costo es el costo promedio del inventario (INV-01), así que la ganancia es bruta: no descuenta operación ni pauta. Lo dejado de vender es el
+                valor cotizado de cada perdida.
+              </p>
+            </div>
+            <ComparacionResultados datos={datos} />
+            {(datos.mvp.abiertas > 0 || datos.mvp.descuentosCop > 0) && (
+              <p className="text-[13px] text-texto-suave">
+                {datos.mvp.descuentosCop > 0 && <>Descuentos concedidos en las ventas de hoy: {pesos(datos.mvp.descuentosCop)}. </>}
+                {datos.mvp.abiertas > 0 && (
+                  <>
+                    {datos.mvp.abiertas === 1 ? 'Queda 1 cotización abierta' : `Quedan ${datos.mvp.abiertas} cotizaciones abiertas`} por{' '}
+                    {pesos(datos.mvp.enJuegoCop)}: todavía no suman ni restan.
+                  </>
+                )}
+              </p>
+            )}
+          </section>
+          <section aria-labelledby="titulo-cierres" className="flex flex-col gap-3">
+            <h2 id="titulo-cierres" className="text-lg font-bold tracking-[-0.02em]">
+              Cada cierre
+            </h2>
+            {datos.cierres.length === 0 ? (
+              <Vacio titulo="Todavía no hay cotizaciones cerradas">
+                Cierra una solicitud como ganada o perdida en la bandeja y aquí aparece con su valor, su costo y quién la cerró.
+              </Vacio>
+            ) : (
+              <CierresResultados cierres={datos.cierres} />
+            )}
+          </section>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Registro de auditoría: quién cambió qué y a qué hora. */
+function Registro() {
+  const registro = useQuery({ queryKey: ['auditoria'], queryFn: obtenerAuditoria, refetchInterval: 20_000 });
+  const eventos = registro.data ?? [];
+
+  return (
+    <>
       {registro.isPending && <Esqueleto filas={4} />}
       {registro.isError && <Aviso>{mensajeDe(registro.error)}</Aviso>}
       {registro.isSuccess && eventos.length === 0 && (
@@ -91,6 +177,6 @@ export function Auditoria() {
           </table>
         </div>
       )}
-    </Pagina>
+    </>
   );
 }

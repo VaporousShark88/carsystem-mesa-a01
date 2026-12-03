@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'wouter';
 import type { Indicador, Tablero as DatosTablero } from '@shared/tipos';
-import { mensajeDe, obtenerTablero } from '../api';
-import { IconoReiniciar } from '../componentes/iconos';
+import { mensajeDe, obtenerResultados, obtenerTablero } from '../api';
+import { IconoFlecha, IconoReiniciar } from '../componentes/iconos';
 import { pesos } from '../formato';
-import { duracion, GraficasTablero, IndicadoresClave, IndicadoresEnBarras, IndicadoresEnRed } from './graficasTablero';
+import { duracion, GraficasResultados, GraficasTablero, IndicadoresClave, IndicadoresEnBarras, IndicadoresEnRed } from './graficasTablero';
 import { Aviso, botonSecundario, Encabezado, Esqueleto, Etiqueta, Pagina, Resumen, Segmentado } from './piezas';
+import { margen, millones } from './resultados';
 
 // Tablero de gerencia. Dos series en todo el tablero, siempre con el mismo color:
 // azul para el histórico (línea base del expediente) y naranja para hoy (el MVP).
@@ -289,6 +291,46 @@ function Seguimiento({ datos }: { datos: DatosTablero['seguimiento'] }) {
   );
 }
 
+/** Ganancias y pérdidas: lo que dejaron los cierres frente al expediente. El detalle de cada cierre está en Auditoría. */
+function GananciasYPerdidas() {
+  const consulta = useQuery({ queryKey: ['resultados'], queryFn: obtenerResultados, refetchInterval: 10_000 });
+  const datos = consulta.data;
+  return (
+    <section aria-labelledby="titulo-resultados" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="titulo-resultados" className="text-xl font-bold tracking-[-0.02em]">
+            Ganancias y pérdidas
+          </h2>
+          <p className="max-w-3xl text-sm text-texto-suave">
+            Ganancia bruta de lo vendido con el costo promedio del inventario, y lo que se dejó de vender en cada perdida.
+          </p>
+        </div>
+        <Link href="/app/auditoria?vista=resultados" className={botonSecundario}>
+          Ver cada cierre
+          <IconoFlecha size={15} />
+        </Link>
+      </div>
+      {consulta.isError && <Aviso>{mensajeDe(consulta.error)}</Aviso>}
+      {consulta.isPending && <Esqueleto filas={2} />}
+      {datos && (
+        <>
+          <Resumen
+            datos={[
+              { etiqueta: 'Vendido hoy', valor: millones(datos.mvp.vendidoCop), nota: datos.mvp.ganadas === 1 ? '1 ganada' : `${datos.mvp.ganadas} ganadas` },
+              { etiqueta: 'Ganancia bruta', valor: millones(datos.mvp.gananciaCop), nota: datos.mvp.margenPct === null ? 'sin ventas' : `margen ${margen(datos.mvp.margenPct)}` },
+              { etiqueta: 'Dejado de vender', valor: millones(datos.mvp.perdidoCop), nota: datos.mvp.perdidas === 1 ? '1 perdida' : `${datos.mvp.perdidas} perdidas` },
+              { etiqueta: 'En juego', valor: millones(datos.mvp.enJuegoCop), nota: datos.mvp.abiertas === 1 ? '1 abierta' : `${datos.mvp.abiertas} abiertas` },
+              { etiqueta: 'Margen del expediente', valor: margen(datos.historico.margenPct), nota: `sobre ${millones(datos.historico.vendidoCop)}` },
+            ]}
+          />
+          <GraficasResultados datos={datos} />
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Tablero de gerencia: se refresca solo cada diez segundos y al pulsar «Actualizar». */
 export function Tablero() {
   const consulta = useQuery({ queryKey: ['tablero'], queryFn: obtenerTablero, refetchInterval: 10_000 });
@@ -335,6 +377,7 @@ export function Tablero() {
           <IndicadoresClave datos={datos} />
           <GraficasTablero datos={datos} />
           <Indicadores indicadores={datos.indicadores} />
+          <GananciasYPerdidas />
           <Seguimiento datos={datos.seguimiento} />
           <Campanas campanas={datos.campanas} />
         </>

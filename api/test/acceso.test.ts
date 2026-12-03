@@ -1,7 +1,7 @@
 import path from 'node:path';
 import request from 'supertest';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { CotizacionPublica, DetalleBandeja, SolicitudBandeja } from '@shared/tipos';
+import type { CotizacionPublica, DetalleBandeja, Resultados, SolicitudBandeja } from '@shared/tipos';
 import { crearApp } from '../src/app.js';
 import type { Config } from '../src/config.js';
 import { cargarDatosIniciales } from '../src/db/carga.js';
@@ -352,5 +352,68 @@ describe('Tablero de gerencia', () => {
     const tablero = (await gerencia.get('/api/gerencia/tablero').expect(200)).body.tablero;
     expect(tablero.indicadores.find((i: { clave: string }) => i.clave === 'cierre')).toMatchObject({ actual: 0, muestra: 1 });
     expect(tablero.motivos.find((m: { motivo: string }) => m.motivo === 'Precio')).toEqual({ motivo: 'Precio', historico: 13, mvp: 1 });
+  });
+});
+
+describe('Ganancias y pérdidas', () => {
+  it('solo gerencia las consulta', async () => {
+    await request(app).get('/api/gerencia/resultados').expect(401);
+    const asesor = await ingresar('asesor');
+    await asesor.get('/api/gerencia/resultados').expect(403);
+  });
+
+  it('el expediente es la línea base y cada cierre del MVP queda con su costo y quién lo cerró', async () => {
+    const gerencia = await ingresar('gerencia');
+    const leer = async () => (await gerencia.get('/api/gerencia/resultados').expect(200)).body.resultados as Resultados;
+
+    // Expediente: VTA-01 frente al costo promedio de INV-01; las perdidas al precio de lista.
+    const antes = await leer();
+    expect(antes.historico).toEqual({
+      ganadas: 44,
+      vendidoCop: 27_515_000,
+      costoCop: 18_607_000,
+      gananciaCop: 8_908_000,
+      margenPct: 32.4,
+      perdidas: 52,
+      perdidoCop: 35_556_000,
+      gananciaPerdidaCop: 11_911_000,
+    });
+    expect(antes.motivos.find((m) => m.motivo === 'Precio')?.historico).toEqual({ perdidas: 13, valorCop: 11_817_000 });
+    expect(antes.mvp).toMatchObject({ ganadas: 0, perdidas: 0, margenPct: null, abiertas: 0 });
+
+    const cotizar = async () => (await request(app).post('/api/cotizaciones').send(solicitud).expect(201)).body.cotizacion as CotizacionPublica;
+    const ganada = await cotizar();
+    const perdida = await cotizar();
+    await cotizar();
+    const asesor = await ingresar('asesor');
+    await asesor.post(`/api/bandeja/${ganada.codigo}/cerrar`).send({ resultado: 'ganada' }).expect(200);
+    await asesor.post(`/api/bandeja/${perdida.codigo}/cerrar`).send({ resultado: 'perdida', motivo: 'Precio' }).expect(200);
+
+    // FR-101: lista $128.000, costo $82.000; el taller recibe su descuento.
+    const total = ganada.precio!.total;
+    const despues = await leer();
+    expect(despues.mvp).toMatchObject({
+      ganadas: 1,
+      vendidoCop: total,
+      costoCop: 164_000,
+      gananciaCop: total - 164_000,
+      perdidas: 1,
+      perdidoCop: total,
+      gananciaPerdidaCop: total - 164_000,
+      descuentosCop: 256_000 - total,
+      abiertas: 1,
+      enJuegoCop: total,
+    });
+    expect(despues.motivos.find((m) => m.motivo === 'Precio')?.mvp).toEqual({ perdidas: 1, valorCop: total });
+    const nombreAsesor = hashes.find((u) => u.rol === 'asesor')?.nombre;
+    expect(despues.cierres.map((c) => [c.codigo, c.estado, c.cerradaPor])).toEqual(
+      expect.arrayContaining([
+        [ganada.codigo, 'ganada', nombreAsesor],
+        [perdida.codigo, 'perdida', nombreAsesor],
+      ]),
+    );
+    // Sin datos personales del cliente.
+    expect(JSON.stringify(despues.cierres)).not.toContain('@');
+    expect(JSON.stringify(despues.cierres)).not.toContain(solicitud.nombre);
   });
 });

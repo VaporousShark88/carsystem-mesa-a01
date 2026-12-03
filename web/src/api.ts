@@ -12,6 +12,7 @@ import type {
   Referencia,
   ReferenciaInterna,
   Reorden,
+  Resultados,
   SolicitudBandeja,
   Tablero,
   UsuarioSesion,
@@ -168,6 +169,10 @@ export const cambiarPrecio = (sku: string, precioCop: number): Promise<{ sku: st
 
 export async function obtenerTablero(): Promise<Tablero> {
   return (await pedir<{ tablero: Tablero }>('/gerencia/tablero')).tablero;
+}
+
+export async function obtenerResultados(): Promise<Resultados> {
+  return (await pedir<{ resultados: Resultados }>('/gerencia/resultados')).resultados;
 }
 
 export async function obtenerAuditoria(): Promise<EventoAuditoria[]> {

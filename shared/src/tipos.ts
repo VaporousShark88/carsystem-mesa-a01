@@ -212,6 +212,62 @@ export interface EventoAuditoria {
   despues: Record<string, unknown> | null;
 }
 
+/**
+ * Ganancias y pérdidas de un periodo. El costo sale del costo promedio del inventario (INV-01),
+ * así que la ganancia es bruta: no descuenta gastos de operación ni la pauta.
+ */
+export interface ResumenResultados {
+  ganadas: number;
+  /** Lo que pagaron las cotizaciones ganadas. */
+  vendidoCop: number;
+  costoCop: number;
+  gananciaCop: number;
+  /** Ganancia sobre lo vendido; null sin ventas. */
+  margenPct: number | null;
+  perdidas: number;
+  /** Lo que se cotizó en las perdidas y no se vendió. */
+  perdidoCop: number;
+  /** La ganancia que se habría hecho con esas ventas. */
+  gananciaPerdidaCop: number;
+}
+
+/** Un cierre del MVP con su resultado en pesos. Sin datos personales del cliente. */
+export interface CierreResultado {
+  codigo: string;
+  cerradaEn: string;
+  /** Quien la cerró en la bandeja. */
+  cerradaPor: string | null;
+  segmento: Segmento;
+  sku: string;
+  producto: string;
+  cantidad: number;
+  estado: 'ganada' | 'perdida';
+  motivo: string | null;
+  /** Ganada: lo vendido. Perdida: lo que se dejó de vender. */
+  valorCop: number;
+  costoCop: number;
+  /** Ganada: la ganancia. Perdida: la ganancia que no se hizo. */
+  gananciaCop: number;
+  /** Lo que se rebajó del precio de lista. */
+  descuentoCop: number;
+}
+
+export interface Resultados {
+  actualizadoEn: string;
+  /** El expediente de julio a septiembre de 2026. */
+  historico: ResumenResultados;
+  mvp: ResumenResultados & {
+    descuentosCop: number;
+    /** Cotizaciones sin cerrar y lo que valen. */
+    abiertas: number;
+    enJuegoCop: number;
+  };
+  /** Lo que se dejó de vender por cada motivo, en las dos series. */
+  motivos: { motivo: string; historico: { perdidas: number; valorCop: number }; mvp: { perdidas: number; valorCop: number } }[];
+  /** Cierres del MVP, del más reciente al más antiguo. */
+  cierres: CierreResultado[];
+}
+
 /** El detalle que ve el asesor: datos del cliente, borrador de la IA e historial. */
 export interface DetalleBandeja extends SolicitudBandeja {
   correo: string;

@@ -7,9 +7,10 @@ import { RadarChart } from '@mui/x-charts/RadarChart';
 import { ScatterChart } from '@mui/x-charts/ScatterChart';
 import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Indicador, Tablero } from '@shared/tipos';
+import type { Indicador, ResumenResultados, Resultados, Tablero } from '@shared/tipos';
 import { useEsEscritorio } from '../preferencias';
 import { Etiqueta, Segmentado } from './piezas';
+import { millones } from './resultados';
 
 // Gráficas del tablero con MUI X Charts (versión Community, licencia MIT): SVG, tooltips y
 // resaltado integrados. Dos series en todo el tablero, siempre con el mismo color: azul para el
@@ -911,6 +912,125 @@ export function GraficasTablero({ datos }: { datos: Tablero }) {
           </Tarjeta>
         </div>
       </section>
+    </ThemeProvider>
+  );
+}
+
+// ---------- Ganancias y pérdidas ----------
+
+/** De lo que se cotizó y se cerró: qué parte quedó de ganancia, cuál fue costo y cuál no se vendió. */
+function partesDe(r: ResumenResultados) {
+  const cotizado = r.vendidoCop + r.perdidoCop;
+  if (cotizado === 0) return null;
+  return {
+    ganancia: porcentaje(r.gananciaCop, cotizado),
+    costo: porcentaje(r.costoCop, cotizado),
+    perdido: porcentaje(r.perdidoCop, cotizado),
+  };
+}
+
+/** Las dos gráficas del bloque de ganancias y pérdidas: cada $100 cotizados y la plata que se fue por motivo. */
+export function GraficasResultados({ datos }: { datos: Resultados }) {
+  const { p, temaMui, sinAnimacion, sx } = useGraficas();
+  const base = partesDe(datos.historico);
+  const hoy = partesDe(datos.mvp);
+  const filas = [...(base ? [{ serie: 'Histórico', ...base }] : []), ...(hoy ? [{ serie: 'Hoy', ...hoy }] : [])];
+  const motivos = datos.motivos.map((m) => ({
+    ...m,
+    historicoPct: porcentaje(m.historico.valorCop, datos.historico.perdidoCop),
+    mvpPct: porcentaje(m.mvp.valorCop, datos.mvp.perdidoCop),
+  }));
+  const primero = [...motivos].sort((a, b) => b.historico.valorCop - a.historico.valorCop)[0];
+  // El borde del color del papel separa los tramos de cada barra.
+  const sxTramos = { ...sx, '& .MuiBarElement-root': { stroke: p.papel, strokeWidth: 2 } };
+  const deCada100 = (v: number | null) => `$${numero.format(v ?? 0)} de cada $100`;
+  const sinDatos = (texto: string) => <p className="py-10 text-center text-sm text-texto-suave">{texto}</p>;
+
+  return (
+    <ThemeProvider theme={temaMui}>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Tarjeta
+          titulo="Cada $100 cotizados"
+          lectura={
+            base ? (
+              <>
+                En el expediente, de cada $100 cotizados quedaron{' '}
+                <strong className="font-semibold text-texto">${numero.format(base.ganancia)} de ganancia</strong> y{' '}
+                <strong className="font-semibold text-texto">${numero.format(base.perdido)} no se vendieron</strong>.
+                {hoy ? ` Hoy: $${numero.format(hoy.ganancia)} y $${numero.format(hoy.perdido)}.` : ' Hoy se mide desde el primer cierre.'}
+              </>
+            ) : (
+              'Sin cierres todavía.'
+            )
+          }
+        >
+          {filas.length === 0 ? (
+            sinDatos('Sin cierres todavía.')
+          ) : (
+            <BarChart
+              height={filas.length === 1 ? 170 : 230}
+              layout="horizontal"
+              skipAnimation={sinAnimacion}
+              sx={sxTramos}
+              borderRadius={4}
+              grid={{ vertical: true }}
+              margin={{ top: 24, right: 16, bottom: 8, left: 0 }}
+              yAxis={[{ scaleType: 'band', data: filas.map((f) => f.serie), width: 84 }]}
+              xAxis={[{ min: 0, max: 100, valueFormatter: (v: number) => `$${v}` }]}
+              series={[
+                { data: filas.map((f) => f.ganancia), label: 'Ganancia', stack: 'total', color: p.ganadas, valueFormatter: deCada100 },
+                { data: filas.map((f) => f.costo), label: 'Costo de lo vendido', stack: 'total', color: p.suave, valueFormatter: deCada100 },
+                { data: filas.map((f) => f.perdido), label: 'No se vendió', stack: 'total', color: p.perdidas, valueFormatter: deCada100 },
+              ]}
+            />
+          )}
+        </Tarjeta>
+
+        <Tarjeta
+          titulo="La plata que se fue, por motivo"
+          lectura={
+            primero ? (
+              <>
+                Parte de lo que se dejó de vender que se llevó cada motivo. En el expediente, «{primero.motivo}» se llevó{' '}
+                <strong className="font-semibold text-texto">{millones(primero.historico.valorCop)}</strong>, el {numero.format(primero.historicoPct)}
+                {NB}%.
+              </>
+            ) : (
+              'Sin pérdidas registradas.'
+            )
+          }
+        >
+          {motivos.length === 0 ? (
+            sinDatos('Sin pérdidas registradas.')
+          ) : (
+            <BarChart
+              height={300}
+              layout="horizontal"
+              skipAnimation={sinAnimacion}
+              sx={sx}
+              borderRadius={4}
+              grid={{ vertical: true }}
+              margin={{ top: 24, right: 16, bottom: 8, left: 0 }}
+              yAxis={[{ scaleType: 'band', data: motivos.map((m) => m.motivo), width: 132 }]}
+              xAxis={[{ min: 0, max: 100, valueFormatter: (v: number) => `${v}%` }]}
+              series={[
+                {
+                  data: motivos.map((m) => m.historicoPct),
+                  label: 'Histórico',
+                  color: p.historico,
+                  valueFormatter: (v, { dataIndex }) => `${numero.format(v ?? 0)} % · ${millones(motivos[dataIndex]?.historico.valorCop ?? 0)}`,
+                },
+                {
+                  data: motivos.map((m) => m.mvpPct),
+                  label: 'Hoy',
+                  color: p.mvp,
+                  valueFormatter: (v, { dataIndex }) => `${numero.format(v ?? 0)} % · ${millones(motivos[dataIndex]?.mvp.valorCop ?? 0)}`,
+                },
+              ]}
+            />
+          )}
+        </Tarjeta>
+      </div>
     </ThemeProvider>
   );
 }
