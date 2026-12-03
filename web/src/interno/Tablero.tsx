@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import type { Indicador, Tablero as DatosTablero } from '@shared/tipos';
 import { mensajeDe, obtenerTablero } from '../api';
 import { IconoReiniciar } from '../componentes/iconos';
 import { pesos } from '../formato';
-import { duracion, GraficasTablero, IndicadoresClave } from './graficasTablero';
-import { Aviso, botonSecundario, Encabezado, Esqueleto, Etiqueta, Pagina, Resumen } from './piezas';
+import { duracion, GraficasTablero, IndicadoresClave, IndicadoresEnBarras, IndicadoresEnRed } from './graficasTablero';
+import { Aviso, botonSecundario, Encabezado, Esqueleto, Etiqueta, Pagina, Resumen, Segmentado } from './piezas';
 
 // Tablero de gerencia. Dos series en todo el tablero, siempre con el mismo color:
 // azul para el histórico (línea base del expediente) y naranja para hoy (el MVP).
@@ -73,69 +74,89 @@ function Bala({ indicador }: { indicador: Indicador }) {
   );
 }
 
+type VistaIndicadores = 'tabla' | 'red' | 'barras';
+
+/** Tres formas de ver lo mismo: la tabla con los valores, la red y las barras en una escala común. */
 function Indicadores({ indicadores }: { indicadores: Indicador[] }) {
+  const [vista, setVista] = useState<VistaIndicadores>('tabla');
   return (
     <section aria-labelledby="titulo-indicadores" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-        <h2 id="titulo-indicadores" className="text-xl font-bold tracking-[-0.02em]">
-          Todos los indicadores frente a línea base y meta
-        </h2>
-        <Leyenda />
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div className="flex flex-col gap-2.5">
+          <h2 id="titulo-indicadores" className="text-xl font-bold tracking-[-0.02em]">
+            Todos los indicadores frente a línea base y meta
+          </h2>
+          <Leyenda />
+        </div>
+        <Segmentado
+          nombre="Cómo ver los indicadores"
+          valor={vista}
+          onCambio={setVista}
+          opciones={[
+            { valor: 'tabla', etiqueta: 'Tabla' },
+            { valor: 'red', etiqueta: 'Red' },
+            { valor: 'barras', etiqueta: 'Barras' },
+          ]}
+        />
       </div>
-      <div tabIndex={0} role="region" aria-labelledby="titulo-indicadores" className="overflow-x-auto rounded-2xl border border-linea">
-        <table className="w-full min-w-[860px] border-collapse text-left">
-          <thead>
-            <tr className="border-b border-linea bg-superficie text-xs text-texto-suave">
-              <th scope="col" className="px-5 py-3 font-semibold">Indicador</th>
-              <th scope="col" className="w-[24%] px-4 py-3 font-semibold">Comparación</th>
-              <th scope="col" className="px-4 py-3 text-right font-semibold whitespace-nowrap">Línea base</th>
-              <th scope="col" className="px-4 py-3 text-right font-semibold">Hoy</th>
-              <th scope="col" className="px-4 py-3 text-right font-semibold">Meta</th>
-              <th scope="col" className="px-5 py-3 font-semibold">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {indicadores.map((indicador) => {
-              const estado = cumple(indicador);
-              return (
-                <tr key={indicador.clave} className="border-b border-linea transition-colors duration-150 last:border-b-0 hover:bg-superficie/50">
-                  <th scope="row" className="px-5 py-3.5 text-left font-normal">
-                    <span className="block text-sm font-semibold">{indicador.nombre}</span>
-                    <span className="block text-xs text-texto-suave">{indicador.pendiente ?? indicador.detalle}</span>
-                  </th>
-                  <td className="px-4 py-3.5">{indicador.lineaBase === null && indicador.actual === null ? null : <Bala indicador={indicador} />}</td>
-                  <td className="px-4 py-3.5 text-right text-sm whitespace-nowrap text-texto-suave">{valor(indicador, indicador.lineaBase)}</td>
-                  <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                    <span className="block text-[15px] font-bold tracking-[-0.01em]">{valor(indicador, indicador.actual)}</span>
-                    {indicador.actual !== null && (
-                      <span className="block text-xs text-texto-suave">
-                        {indicador.muestra === 1 ? '1 cotización' : `${indicador.muestra} cotizaciones`}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3.5 text-right text-sm whitespace-nowrap text-texto-suave">
-                    {indicador.meta !== null && (indicador.mejorSiBaja ? '≤ ' : '≥ ')}
-                    {valor(indicador, indicador.meta)}
-                  </td>
-                  <td className="px-5 py-3.5">
-                    {estado === null ? (
-                      <Etiqueta>{indicador.actual === null ? 'Sin datos todavía' : 'En medición'}</Etiqueta>
-                    ) : estado ? (
-                      <Etiqueta tono="disponible" punto>
-                        Cumple la meta
-                      </Etiqueta>
-                    ) : (
-                      <Etiqueta tono="atencion" punto>
-                        Fuera de la meta
-                      </Etiqueta>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      {vista === 'red' && <IndicadoresEnRed indicadores={indicadores} />}
+      {vista === 'barras' && <IndicadoresEnBarras indicadores={indicadores} />}
+      {vista === 'tabla' && (
+        <div tabIndex={0} role="region" aria-labelledby="titulo-indicadores" className="overflow-x-auto rounded-2xl border border-linea">
+          <table className="w-full min-w-[860px] border-collapse text-left">
+            <thead>
+              <tr className="border-b border-linea bg-superficie text-xs text-texto-suave">
+                <th scope="col" className="px-5 py-3 font-semibold">Indicador</th>
+                <th scope="col" className="w-[24%] px-4 py-3 font-semibold">Comparación</th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold whitespace-nowrap">Línea base</th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold">Hoy</th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold">Meta</th>
+                <th scope="col" className="px-5 py-3 font-semibold">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {indicadores.map((indicador) => {
+                const estado = cumple(indicador);
+                return (
+                  <tr key={indicador.clave} className="border-b border-linea transition-colors duration-150 last:border-b-0 hover:bg-superficie/50">
+                    <th scope="row" className="px-5 py-3.5 text-left font-normal">
+                      <span className="block text-sm font-semibold">{indicador.nombre}</span>
+                      <span className="block text-xs text-texto-suave">{indicador.pendiente ?? indicador.detalle}</span>
+                    </th>
+                    <td className="px-4 py-3.5">{indicador.lineaBase === null && indicador.actual === null ? null : <Bala indicador={indicador} />}</td>
+                    <td className="px-4 py-3.5 text-right text-sm whitespace-nowrap text-texto-suave">{valor(indicador, indicador.lineaBase)}</td>
+                    <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                      <span className="block text-[15px] font-bold tracking-[-0.01em]">{valor(indicador, indicador.actual)}</span>
+                      {indicador.actual !== null && (
+                        <span className="block text-xs text-texto-suave">
+                          {indicador.muestra === 1 ? '1 cotización' : `${indicador.muestra} cotizaciones`}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 text-right text-sm whitespace-nowrap text-texto-suave">
+                      {indicador.meta !== null && (indicador.mejorSiBaja ? '≤ ' : '≥ ')}
+                      {valor(indicador, indicador.meta)}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      {estado === null ? (
+                        <Etiqueta>{indicador.actual === null ? 'Sin datos todavía' : 'En medición'}</Etiqueta>
+                      ) : estado ? (
+                        <Etiqueta tono="disponible" punto>
+                          Cumple la meta
+                        </Etiqueta>
+                      ) : (
+                        <Etiqueta tono="atencion" punto>
+                          Fuera de la meta
+                        </Etiqueta>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }
