@@ -131,7 +131,7 @@ versioning_enabled: true
 | Campo | Qué garantiza |
 |---|---|
 | `versioning_enabled: true` | Cada guardado de la base deja la versión anterior (de ahí sale la restauración del control 7) |
-| `lifecycle_config` | Se conservan hasta 300 versiones y cada una dura 30 días después de ser reemplazada |
+| `lifecycle_config` | Una versión anterior se borra cuando ya hay 300 más nuevas o a los 30 días de ser reemplazada, lo que pase primero |
 | `soft_delete_policy` (604.800 s) | Un objeto borrado se puede recuperar durante 7 días |
 | `public_access_prevention: enforced` | El depósito no se puede hacer público, ni por error |
 | `uniform_bucket_level_access: true` | Los permisos se dan solo por IAM al depósito completo, sin listas por archivo |
@@ -164,7 +164,9 @@ gcloud logging read '<filtro de arriba>' --project portafolio-sjm --limit 5 --fr
 
 ### 7. Respaldo y restauración
 
-La copia de seguridad es el propio depósito: guarda la base completa tras cada cambio y conserva las versiones anteriores (hasta 300, durante 30 días).
+La copia de seguridad es el propio depósito: guarda la base completa tras cada escritura y conserva las versiones anteriores.
+
+**Cuánto tiempo atrás se puede volver.** La tarea `carsystemReloj` escribe cada minuto, así que también hay una versión nueva cada minuto, aunque nadie use la app. Con el tope de 300 versiones, la ventana para elegir una versión anterior es de unas 5 horas, no de 30 días. Lo que se borra, sea el archivo vigente o una versión que el tope descartó, queda 7 días en el borrado temporal (`soft_delete_policy`) y se recupera con `gcloud storage restore`. Para el jurado basta: la prueba de borrar y restaurar usa la última versión.
 
 **Restaurar una versión anterior en la nube**
 
