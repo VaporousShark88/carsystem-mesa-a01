@@ -13,6 +13,7 @@ Los dos corren en modo instantáneo: el correo sale apenas la API avisa. Cada ej
 
 - `generar.mjs`: arma los dos escenarios. Aquí viven las plantillas de correo, con los mismos colores y tipografía de la interfaz.
 - `blueprints/`: los escenarios listos para importar, sin identificadores de ninguna cuenta.
+- `simbolo.mjs`: dibuja el símbolo de la marca en `web/public/correo/simbolo.png`. Gmail y Outlook no muestran SVG, así que el encabezado del correo enlaza ese PNG en el sitio publicado: un cambio en él se ve en los correos solo después de desplegar.
 - `muestras.mjs`: envía un mensaje de ejemplo de cada plantilla al correo de `CORREO_PRUEBAS`.
 
 ## Montarlos en otra cuenta de Make
@@ -20,7 +21,7 @@ Los dos corren en modo instantáneo: el correo sale apenas la API avisa. Cada ej
 1. En Make, crear un escenario nuevo y elegir **⋯ → Import blueprint** con `blueprints/mensajes.blueprint.json`.
 2. Abrir el módulo **Aviso de la API**, pulsar **Add** para crear el webhook y copiar su URL en `MAKE_WEBHOOK_COTIZACION` y `MAKE_WEBHOOK_SEGUIMIENTO` del `.env`.
 3. Abrir cada módulo de Gmail y elegir la conexión de la cuenta que envía.
-4. En la programación del escenario elegir **Immediately**, guardar y activar.
+4. En la programación del escenario elegir **Immediately**, guardar y activar. Al importar sobre un escenario que ya existe, Make la cambia a «Every 15 minutes»: hay que volver a ponerla en **Immediately**.
 5. Repetir con `blueprints/alerta-roas.blueprint.json` y `MAKE_WEBHOOK_ALERTAS`.
 6. Comprobar con `npm run make:muestras`: deben llegar seis correos.
 

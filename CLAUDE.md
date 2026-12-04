@@ -58,7 +58,10 @@ Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranj
 
 - Dos escenarios activos (el máximo del plan gratuito): **Carsystem CONNECT · Mensajes** y **Carsystem CONNECT · Alerta de ROAS**.
 - La API envía los datos y el campo `plantilla`; Make elige la plantilla y entrega por Gmail. Los dos webhooks exigen la clave de `MAKE_WEBHOOK_CLAVE`.
-- Cambiar una plantilla: editar `make/generar.mjs`, `npm run make:generar -- --local` e importar `make/local/*.json` en el escenario. `api/test/mensajes.test.ts` vigila que la API y las plantillas usen los mismos campos.
+- Cambiar una plantilla: editar `make/generar.mjs`, `npm run make:generar -- --local` e importar `make/local/*.json` en el escenario (menú ⋯ → Import blueprint). Al importar, Make cambia la programación a «Every 15 minutes»: hay que volver a ponerla en «Immediately» y guardar. `api/test/mensajes.test.ts` vigila que la API y las plantillas usen los mismos campos.
+- El encabezado de los correos lleva el símbolo de la marca como PNG (`web/public/correo/simbolo.png`, lo dibuja `node make/simbolo.mjs`), porque Gmail no muestra SVG. Se enlaza desde el sitio publicado, así que solo se ve en los correos después de desplegar.
+- Webhooks: «Mensajes» es `MAKE_HOOK_MENSAJES` y «Alerta de ROAS» es el 3133378 (`MAKE_HOOK_ALERTAS`). Sin ese número en el `.env`, el webhook de la alerta llega vacío al importar y hay que elegirlo a mano.
+- Las dos plantillas se importaron el 3 de diciembre con el símbolo nuevo y el enlace de baja.
 - Cada correo gasta 2 de los 1.000 créditos mensuales.
 
 ## Lo que ya funciona
@@ -120,20 +123,15 @@ Asistente del catálogo (rama `repuesto-3d`, pedido de Sebastián Jiménez):
 
 ## Lo que falta, en orden
 
-**Orden de fusión:** primero el PR #14 (`ajustes-equipo`) y después el #15 (`repuesto-3d`), que lo contiene. Los dos con commit de fusión, no squash.
+Los PR #14 y #15 se fusionaron el 3 de diciembre con commit de fusión. **Producción va atrás de `main`:** no tiene la vitrina, el asistente, el inventario ni las fotos del catálogo, ni el símbolo de los correos.
 
-**Producción va adelante de `main`.** El 2 de diciembre se desplegó desde la rama `ajustes-equipo`, con el PR #14 sin fusionar. No desplegar desde `main` hasta fusionarlo, o se pierden las propuestas del equipo en la publicación.
-
-1. **Importar la plantilla de Make:** `make/local/mensajes.blueprint.json` en el escenario «Carsystem CONNECT · Mensajes». Si falta en un clon, se genera con `npm run make:generar -- --local`. Sin esto, los correos no muestran el enlace de baja.
+1. **Desplegar desde `main`** (después de fusionar la rama `correo-marca`): `npm run typecheck`, `npm test` y `npm run desplegar`. Hasta entonces, los correos muestran un hueco donde va el símbolo.
 2. **Datos del equipo:** integrantes, disciplinas y aportes ya están en `integrantes.txt` y `docs/aportes.md` (2 de diciembre). El equipo seguirá aportando: cada propuesta nueva entra con su nombre en el commit y en la tabla. Al final, cada integrante confirma su fila, escribe su documento y firma `docs/negocio.md`. Lo ideal es que cada quien lo haga con un commit propio: es la evidencia más fuerte del criterio de aportes. «Diego» es Felipe Carrillo (confirmado el 3 de diciembre).
-3. **Fusionar el PR #14 y después el #15** cuando todo esté listo, con commit de fusión y no squash: `docs/aportes.md` cita los hashes. Después, `npm install` (el #15 suma three.js) y desplegar desde `main`. El dueño decide cuándo; mientras tanto, los cambios nuevos se suman a la rama `repuesto-3d`.
-4. **Formulario docente:** enlace del repositorio, URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
-5. **Compartir el repositorio con el jurado** si sigue privado.
+3. **Formulario docente:** enlace del repositorio (ya es público), URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
 
 Hecho el 2 de diciembre: PR #8 a #10 fusionados; alerta de presupuesto de $50.000 COP al mes en `portafolio-sjm` (avisos al 50, 90 y 100 %); arranque desde una copia limpia comprobado con `./iniciar.sh`; diagramas en `docs/diagramas.md`; plantillas y piezas en `docs/prototipo/` (`node e2e/exportar-piezas.mjs CARPETA_DEL_LIENZO` las regenera desde el lienzo https://claude.ai/artifact/T94fzkfvxh4fJXQiAsahkc).
 
-Publicado el 2 de diciembre con el esquema 6 y `TAREAS_CLAVE` en el secreto: `carsystemReloj` corre cada minuto, la función confía en los 2 servidores de `X-Forwarded-For`, la prueba de borrar y restaurar está anotada en `docs/despliegue.md` (control 7) y la base quedó sin cotizaciones de prueba. `MAKE_HOOK_ALERTAS` vacío en el `.env` es normal: solo sirve para generar las plantillas locales de Make.
-
+Publicado el 2 de diciembre con el esquema 6 y `TAREAS_CLAVE` en el secreto: `carsystemReloj` corre cada minuto, la función confía en los 2 servidores de `X-Forwarded-For`, la prueba de borrar y restaurar está anotada en `docs/despliegue.md` (control 7) y la base quedó sin cotizaciones de prueba.
 Los ocho controles que el jurado sortea: acceso autenticado, permisos por rol, validación de entradas, protección de secretos, uso exclusivo de datos del caso, trazabilidad, respaldo y restauración, límites de la IA.
 
 Línea base verificada del expediente: 96 cotizaciones, 44 ganadas (45,8 %), mediana de 4 horas; talleres 48,1 % y particulares 42,9 %; 73 de 96 con origen; ROAS de la pauta 1,07 (CMP-01 0,09 y CMP-02 1,81).
