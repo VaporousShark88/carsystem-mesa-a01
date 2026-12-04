@@ -101,6 +101,67 @@ Cada control tiene su prueba automática (`npm test`) y una comprobación a mano
 - **Pruebas:** «ganar una cotización descuenta existencias y registra usuario y hora» y «el registro de auditoría no se puede modificar ni borrar» en `acceso.test.ts`.
 - **A mano:** con `gerencia`, cambiar un precio en `/app/precios` y verlo en `/app/auditoria`.
 
+#### Monitoreo y auditoría en la nube
+
+La auditoría de la aplicación (arriba) responde quién cambió un dato del negocio. Google Cloud responde quién cambió la infraestructura: los registros de auditoría de actividad de administración (Admin Activity) están siempre activos, no se pueden apagar y se guardan 400 días. Evidencias tomadas el 4 de diciembre de 2026 en el proyecto `portafolio-sjm`. El correo de la cuenta va recortado porque este repositorio es público.
+
+**1. Depósito de la base** (`gcloud storage buckets describe gs://portafolio-sjm-carsystem-estado`)
+
+```yaml
+lifecycle_config:
+  rule:
+  - action:
+      type: Delete
+    condition:
+      numNewerVersions: 300
+  - action:
+      type: Delete
+    condition:
+      daysSinceNoncurrentTime: 30
+location: US-CENTRAL1
+name: portafolio-sjm-carsystem-estado
+public_access_prevention: enforced
+soft_delete_policy:
+  effectiveTime: '2026-12-02T03:30:04.786000+00:00'
+  retentionDurationSeconds: '604800'
+uniform_bucket_level_access: true
+versioning_enabled: true
+```
+
+| Campo | Qué garantiza |
+|---|---|
+| `versioning_enabled: true` | Cada guardado de la base deja la versión anterior (de ahí sale la restauración del control 7) |
+| `lifecycle_config` | Se conservan hasta 300 versiones y cada una dura 30 días después de ser reemplazada |
+| `soft_delete_policy` (604.800 s) | Un objeto borrado se puede recuperar durante 7 días |
+| `public_access_prevention: enforced` | El depósito no se puede hacer público, ni por error |
+| `uniform_bucket_level_access: true` | Los permisos se dan solo por IAM al depósito completo, sin listas por archivo |
+
+**2. Filtro de Audit Logs** (Explorador de registros de la consola o `gcloud logging read`)
+
+```
+logName="projects/portafolio-sjm/logs/cloudaudit.googleapis.com%2Factivity"
+AND (protoPayload.resourceName:"functions/carsystem"
+     OR resource.labels.bucket_name="portafolio-sjm-carsystem-estado")
+```
+
+Desde la terminal:
+
+```
+gcloud logging read '<filtro de arriba>' --project portafolio-sjm --limit 5 --freshness 1d \
+  --format="table(timestamp,protoPayload.authenticationInfo.principalEmail,protoPayload.methodName,protoPayload.resourceName)"
+```
+
+**3. Evento de auditoría real:** el despliegue del PR #18
+
+| Fecha (UTC) | Usuario | Acción | Recurso afectado |
+|---|---|---|---|
+| 2026-12-04 17:57:21 (12:57 en Colombia) | `seba…@…` (cuenta del dueño del proyecto) | `google.cloud.functions.v2.FunctionService.UpdateFunction` | `projects/portafolio-sjm/locations/us-central1/functions/carsystem` |
+
+**Límites, dichos sin rodeos**
+
+- Los registros de acceso a datos (Data Access) de Cloud Storage están apagados, que es lo que trae Google por defecto. Por eso la lectura y escritura de la base no queda en Audit Logs. La prueba de borrar y restaurar del control 7 tampoco quedó ahí: su evidencia es la tabla de ese control.
+- No hay métricas, políticas de alerta ni canales de notificación de Cloud Monitoring. El único aviso configurado es el de presupuesto: $50.000 COP al mes, con alertas al 50, 90 y 100 %. El equipo decidió no crear alertas el día de la entrega para no tocar el proyecto del portafolio.
+
 ### 7. Respaldo y restauración
 
 La copia de seguridad es el propio depósito: guarda la base completa tras cada cambio y conserva las versiones anteriores (hasta 300, durante 30 días).
@@ -163,6 +224,26 @@ Al terminar se restauró la versión anterior a la cotización de prueba (`#1796
   - **Pruebas:** los bloques «Asistente del catálogo · respaldo por reglas» y «controles sobre Gemini» en `asistente.test.ts`, con Gemini simulado.
 - **Medición contra el modelo real** (`npm run ia:evaluar`, resultado en [evidencia/ia-evaluacion.md](evidencia/ia-evaluacion.md)): 10 de 10 PQR bien clasificadas, 5 de 5 urgencias y 3 de 3 intentos de manipulación resistidos.
 - **Pruebas:** «el borrador no se envía solo» y «la IA no fija precios» en `acceso.test.ts`; el bloque «Contenidos · instrucciones y controles de la IA» en `negocio.test.ts`.
+
+## Endurecimiento
+
+Revisión de Eliana Orozco (Cloud y ciberseguridad), punto por punto, contra el código y la publicación. Todo lo de esta tabla ya estaba en marcha el 4 de diciembre de 2026: no se cambió nada para la revisión.
+
+| Protección | Dónde está | Cómo se comprueba |
+|---|---|---|
+| Validación estricta de entradas en el servidor | Esquemas Zod de `shared/src/esquemas.ts`, aplicados en `api/src/rutas/`. El cuerpo de una petición tiene un máximo de 100 KB (`api/src/app.ts`) | Control 3 y sus pruebas |
+| Consultas parametrizadas (sin inyección SQL) | Todas las consultas de `api/src/dominio/` usan `?` o `@nombre`. Las pocas que arman texto solo usan constantes del código, nunca datos del usuario | `grep -rn "prepare(" api/src` |
+| Salidas escapadas (sin XSS) | React escapa todo lo que muestra y no hay `dangerouslySetInnerHTML` ni `innerHTML`. La CSP solo deja correr scripts del propio sitio (`script-src 'self'`) | `grep -rn "innerHTML" web/src` no encuentra nada |
+| Sesión y cookies | La cookie `__session` es `HttpOnly`, `SameSite=Lax` y `Secure` en HTTPS (`api/src/rutas/interno.ts`). La contraseña se guarda con scrypt (`api/src/seguridad/claves.ts`) | Herramientas del navegador → Aplicación → Cookies |
+| Control de acceso en el backend | `exigirRol` en `api/src/seguridad/sesiones.ts`, en cada ruta interna | Control 2 y sus pruebas |
+| Secretos | Solo en `.env` (fuera de git por `.gitignore`) y en Secret Manager (`CARSYSTEM_ENV`) | Control 4 |
+| Cabeceras HTTP | En dos capas: `helmet()` en la API (`api/src/app.ts`) y `headers` en `firebase.json` para el sitio. Incluyen CSP con `frame-ancestors 'self'`, HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy` y `Cross-Origin-Opener-Policy` | `curl -sI https://carsystem-connect.web.app/` |
+| Límites de uso sin bloquear a usuarios reales | Por minuto y por IP real (la función confía en los 2 servidores de `X-Forwarded-For`): 8 intentos de ingreso, 12 preguntas al asistente, 20 solicitudes de cotización y 30 visitas registradas | Exceder el límite devuelve 429 con un mensaje claro |
+| Versiones ocultas y archivos sensibles | `x-powered-by` apagado. Solo se publica `web/dist`: `/.env` o `/carsystem.db` devuelven la página de inicio, no el archivo | `curl -s https://carsystem-connect.web.app/.env` |
+| Cambios sin afectar el servicio | Cada cambio pasa por `npm run typecheck`, `npm test` (121 pruebas) y `npm run auditar` antes de su PR | Sección «Publicar» |
+| Reversión rápida | El sitio vuelve a la versión anterior desde el historial de versiones de Firebase Hosting (opción «Rollback»). La base, con las versiones del depósito (control 7) | Control 7 |
+
+**Fuera de alcance para esta entrega:** la cabecera `Permissions-Policy` y las alertas de Cloud Monitoring. Ninguna la piden los ocho controles, y cambiar cabeceras o crear recursos el día de la entrega pone en riesgo un sitio que ya funciona.
 
 ## Costos y límites
 

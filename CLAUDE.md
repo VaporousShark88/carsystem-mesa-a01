@@ -129,6 +129,8 @@ Garantía visible (rama `garantias`, PR #18, propuesta de Trinidad Sánchez; Seb
 - **Regla:** `finDeGarantia` en `api/src/dominio/cotizaciones.ts` cuenta meses de calendario desde el día de la venta (hora de Colombia). Si el mes de llegada es más corto, queda en su último día. Sin cambiar tablas.
 - **No se hizo** la marca «original u homologado»: el expediente no trae ese dato e inventarlo choca con el control 5 (uso exclusivo de datos del caso).
 
+Seguridad y nube (rama `seguridad-evidencias`, PR #19, revisión de Eliana Orozco): solo documentación en `docs/despliegue.md`. Agrega «Monitoreo y auditoría en la nube» dentro del control 6 (salida de `buckets describe`, filtro de Audit Logs y el evento del despliegue del PR #18) y la sección «Endurecimiento», que muestra dónde está cada protección. Se decidió no crear alertas de Cloud Monitoring ni tocar cabeceras el día de la entrega.
+
 ## Lo que falta, en orden (para el 4 de diciembre, último bloque de 3 horas)
 
 Estado al cierre del 3 de diciembre: `main` tiene los PR #14, #15 y #16 y está desplegado. Make tiene las plantillas nuevas (símbolo y enlace de baja), probadas con una cotización real en producción. Queda abierto el **PR #17** (`asistente-favicon`).
