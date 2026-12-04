@@ -169,6 +169,23 @@
   animation: aparecer 260ms var(--ease-salida) backwards;
 }
 
+/* El punto verde del asesor virtual late despacio: dice «en línea» sin pedir atención. */
+@keyframes en-linea {
+  0% {
+    opacity: 0.7;
+    scale: 1;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
+
+@utility en-linea {
+  animation: en-linea 2400ms var(--ease-salida) infinite;
+}
+
 /* La campana suena una vez cuando llega un aviso nuevo, y también al entrar si ya hay avisos. */
 @keyframes campanada {
   0%,
@@ -403,8 +420,13 @@ dialog.vitrina[open]::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .aparecer,
   .entrada,
-  .campanada {
+  .campanada,
+  .en-linea {
     animation: none;
+  }
+
+  .en-linea {
+    opacity: 0;
   }
 
   dialog.hoja,

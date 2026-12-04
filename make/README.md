@@ -13,7 +13,7 @@ Los dos corren en modo instantáneo: el correo sale apenas la API avisa. Cada ej
 
 - `generar.mjs`: arma los dos escenarios. Aquí viven las plantillas de correo, con los mismos colores y tipografía de la interfaz.
 - `blueprints/`: los escenarios listos para importar, sin identificadores de ninguna cuenta.
-- `simbolo.mjs`: dibuja el símbolo de la marca en `web/public/correo/simbolo.png`. Gmail y Outlook no muestran SVG, así que el encabezado del correo enlaza ese PNG en el sitio publicado: un cambio en él se ve en los correos solo después de desplegar.
+- `../scripts/iconos.mjs` dibuja el símbolo de la marca en `web/public/correo/simbolo.png`. Gmail y Outlook no muestran SVG, así que el encabezado del correo enlaza ese PNG en el sitio publicado: un cambio en él se ve en los correos solo después de desplegar.
 - `muestras.mjs`: envía un mensaje de ejemplo de cada plantilla al correo de `CORREO_PRUEBAS`.
 
 ## Montarlos en otra cuenta de Make
