@@ -53,7 +53,7 @@ export function Ayuda() {
           </p>
         </header>
 
-        <div className="overflow-hidden rounded-2xl bg-superficie">
+        <div className="relative overflow-hidden rounded-2xl bg-superficie">
           <Foto nombre="10-ayuda" sizes="(min-width: 768px) 768px, 100vw" decorativa className="aspect-[16/7] w-full object-cover object-[60%_62%]" />
         </div>
 
