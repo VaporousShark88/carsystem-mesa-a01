@@ -33,6 +33,11 @@ const diaEnColombia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogo
 /** «2026-12-13» → «13 dic». Para fechas sin hora, como la llegada estimada de un pedido. */
 export const fechaCorta = (fecha: string): string => diaYMes.format(new Date(`${fecha}T12:00:00Z`)).replace('.', '');
 
+const diaMesAnio = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** «2027-06-04» → «4 de junio de 2027». Para fechas sin hora, como el fin de una garantía. */
+export const fechaLarga = (fecha: string): string => diaMesAnio.format(new Date(`${fecha}T12:00:00Z`));
+
 /** El día de hoy en Colombia, como AAAA-MM-DD. */
 export const hoyEnColombia = (ahora: Date = new Date()): string => diaEnColombia.format(ahora);
 

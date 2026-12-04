@@ -5,7 +5,7 @@ import { crearCotizacion, ErrorDeApi } from '../api';
 import { fechaVigencia, pesos, segundos, unidades } from '../formato';
 import { enlaceWhatsApp, numeroWhatsApp } from '../whatsapp';
 import type { Vehiculo } from './BuscadorVehiculo';
-import { IconoAviso, IconoCerrar, IconoCheck, IconoMas, IconoMenos, IconoReloj, IconoWhatsApp } from './iconos';
+import { IconoAviso, IconoCerrar, IconoCheck, IconoGarantia, IconoMas, IconoMenos, IconoReloj, IconoWhatsApp } from './iconos';
 import { MiniaturaRepuesto } from './ImagenRepuesto';
 import {
   Aviso,
@@ -166,7 +166,9 @@ export function HojaCotizacion({ referencia, vehiculo, campana, origen = null, c
           <div className="flex min-w-0 items-center gap-3.5">
             <MiniaturaRepuesto sku={referencia.sku} className="size-12" />
             <div className="flex min-w-0 flex-col">
-              <span className="font-mono text-[13px] font-medium text-texto-suave">{referencia.sku}</span>
+              <span className="text-[13px] text-texto-suave">
+                <span className="font-mono font-medium">{referencia.sku}</span> · Garantía de {referencia.garantiaMeses} meses
+              </span>
               <h2 id={`${id}-titulo`} className="truncate text-xl leading-snug font-bold tracking-[-0.03em]">
                 {referencia.producto}
               </h2>
@@ -454,6 +456,13 @@ function Respuesta({ cotizacion, whatsapp, onCerrar }: { cotizacion: CotizacionP
               <div className="flex justify-between gap-4">
                 <dt className="text-texto-suave">Precio vigente hasta</dt>
                 <dd className="m-0 text-right font-semibold">{fechaVigencia(precio.vigenteHasta)}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="flex items-center gap-1.5 text-texto-suave">
+                  <IconoGarantia size={15} className="shrink-0" />
+                  Garantía
+                </dt>
+                <dd className="m-0 text-right font-semibold">{cotizacion.garantiaMeses} meses desde la compra</dd>
               </div>
             </dl>
           </div>

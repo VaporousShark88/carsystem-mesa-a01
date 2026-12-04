@@ -4,7 +4,7 @@ import { pesos } from '../formato';
 import type { Vehiculo } from './BuscadorVehiculo';
 import { precargarVisor, tieneModelo3D } from '../visor/modelos';
 import { ImagenRepuesto } from './ImagenRepuesto';
-import { IconoAviso, IconoCheck, IconoCubo, IconoFlecha } from './iconos';
+import { IconoAviso, IconoCheck, IconoCubo, IconoFlecha, IconoGarantia } from './iconos';
 import { botonPrincipal, botonSecundario, Etiqueta } from './ui';
 
 interface Props {
@@ -95,6 +95,10 @@ export function TarjetaProducto({ referencia, vehiculo, indice, onCotizar, onVer
         <h3 className="text-xl leading-[1.12] font-bold tracking-[-0.03em] text-balance">{referencia.producto}</h3>
         <p className="text-sm text-texto-suave">
           {referencia.marca} · <span className="font-mono text-[13px]">{referencia.referenciaFabricante}</span>
+        </p>
+        <p className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-texto-suave">
+          <IconoGarantia size={15} className="shrink-0" />
+          Garantía de {referencia.garantiaMeses} meses
         </p>
       </div>
 
