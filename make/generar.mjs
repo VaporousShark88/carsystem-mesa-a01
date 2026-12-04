@@ -37,6 +37,11 @@ const color = {
   atencion: '#B45309',
   disponible: '#0E7A4B',
 };
+/**
+ * El símbolo de la marca en PNG (make/simbolo.mjs lo dibuja), porque los clientes de correo no
+ * muestran SVG. Va con dirección absoluta del sitio publicado: el correo se abre fuera de la app.
+ */
+const simbolo = 'https://carsystem-connect.web.app/correo/simbolo.png';
 const fuente = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 const mono = "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
@@ -124,10 +129,10 @@ function correo({ avance, antetitulo, titular, bloques, pie }) {
         <td style="padding:32px 36px 0;">
           <table role="presentation" cellpadding="0" cellspacing="0" border="0">
             <tr>
-              <td width="28" height="28" align="center" valign="middle" bgcolor="${color.texto}" style="width:28px;height:28px;border-radius:8px;font-size:0;line-height:0;">
-                <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${color.senal};"></span>
+              <td width="32" height="32" valign="middle" style="width:32px;height:32px;font-size:0;line-height:0;">
+                <img src="${simbolo}" width="32" height="32" alt="" style="display:block;width:32px;height:32px;border:0;outline:none;text-decoration:none;">
               </td>
-              <td style="padding-left:10px;font-size:15px;line-height:20px;font-weight:700;letter-spacing:-0.01em;color:${color.texto};">Carsystem <span style="font-weight:500;color:${color.suave};">CONNECT</span></td>
+              <td valign="middle" style="padding-left:10px;font-size:16px;line-height:20px;font-weight:700;letter-spacing:-0.03em;color:${color.texto};white-space:nowrap;">Carsystem <span style="font-size:10px;line-height:20px;font-weight:600;letter-spacing:0.2em;color:${color.suave};vertical-align:1px;">CONNECT</span></td>
             </tr>
           </table>
         </td>
