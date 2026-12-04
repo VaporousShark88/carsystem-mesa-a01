@@ -119,6 +119,10 @@ export interface CotizacionPublica {
   segundosRespuesta: number | null;
   /** Advertencia de compatibilidad de la ficha, si la hay. */
   nota: string | null;
+  /** Meses de garantía de la referencia (productos.csv, garantia_meses). */
+  garantiaMeses: number;
+  /** Último día cubierto (AAAA-MM-DD), contado desde la venta. null si la cotización no está ganada. */
+  garantiaHasta: string | null;
   /** Oferta enviada tras una pérdida por precio, si la hubo. */
   oferta: OfertaPublica | null;
   /** Encuesta enviada tras la compra, si la hubo. */

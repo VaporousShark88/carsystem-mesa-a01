@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'reac
 import { Link, useLocation, useParams } from 'wouter';
 import type { CotizacionPublica, EstadoCotizacion } from '@shared/tipos';
 import { aceptarOferta, ErrorDeApi, mensajeDe, obtenerCotizacion, responderEncuesta } from '../api';
-import { IconoAviso, IconoCheck, IconoFlecha, IconoReloj, IconoWhatsApp } from '../componentes/iconos';
+import { IconoAviso, IconoCheck, IconoFlecha, IconoGarantia, IconoReloj, IconoWhatsApp } from '../componentes/iconos';
 import { Foto } from '../componentes/Foto';
 import { MarcoPublico } from '../componentes/MarcoPublico';
 import {
@@ -16,7 +16,7 @@ import {
   Etiqueta,
   Opciones,
 } from '../componentes/ui';
-import { fechaVigencia, pesos, unidades } from '../formato';
+import { fechaLarga, fechaVigencia, hoyEnColombia, pesos, unidades } from '../formato';
 import { useTitulo } from '../preferencias';
 import { enlaceWhatsApp } from '../whatsapp';
 import { ImagenRepuesto, MiniaturaRepuesto } from '../componentes/ImagenRepuesto';
@@ -206,6 +206,11 @@ function Detalle({ cotizacion, alCambiar }: { cotizacion: CotizacionPublica; alC
             {cotizacion.estado === 'respondida' && (
               <Renglon etiqueta={vencida ? 'Venció el' : 'Precio vigente hasta'}>{fechaVigencia(precio.vigenteHasta)}</Renglon>
             )}
+            {cotizacion.estado !== 'perdida' && (
+              <Renglon etiqueta="Garantía">
+                {cotizacion.garantiaHasta ? `Hasta el ${fechaLarga(cotizacion.garantiaHasta)}` : `${cotizacion.garantiaMeses} meses desde la compra`}
+              </Renglon>
+            )}
           </dl>
         </section>
       )}
@@ -252,8 +257,42 @@ function Detalle({ cotizacion, alCambiar }: { cotizacion: CotizacionPublica; alC
         </Link>
       )}
 
+      {cotizacion.estado === 'ganada' && cotizacion.garantiaHasta && <Garantia cotizacion={cotizacion} hasta={cotizacion.garantiaHasta} />}
+
       {cotizacion.estado === 'ganada' && cotizacion.encuesta && <Encuesta cotizacion={cotizacion} alCambiar={alCambiar} />}
     </>
+  );
+}
+
+/** La garantía de una compra: hasta cuándo cubre y cómo hacerla efectiva (KB-09 y KB-10 de la base de conocimiento). */
+function Garantia({ cotizacion, hasta }: { cotizacion: CotizacionPublica; hasta: string }) {
+  const vigente = hasta >= hoyEnColombia();
+  return (
+    <section aria-label="Tu garantía" className="flex flex-col gap-4 rounded-tarjeta border border-linea p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-lg leading-snug font-bold tracking-[-0.02em]">
+          <IconoGarantia size={20} className="shrink-0" />
+          Tu garantía
+        </h2>
+        <Etiqueta tono={vigente ? 'disponible' : 'neutro'} punto>
+          {vigente ? 'Vigente' : 'Vencida'}
+        </Etiqueta>
+      </div>
+      <p className="text-[15px] leading-relaxed text-texto-suave text-pretty">
+        {vigente ? 'Cubre' : 'Cubrió'} tu compra hasta el{' '}
+        <strong className="font-semibold text-texto">{fechaLarga(hasta)}</strong>: {cotizacion.garantiaMeses} meses desde la compra.
+      </p>
+      {vigente && (
+        <p className="text-[15px] leading-relaxed text-texto-suave text-pretty">
+          Si la pieza falla, escríbenos con el código <span className="font-mono text-sm font-medium text-texto">{cotizacion.codigo}</span> y
+          cuéntanos qué observas. La revisamos con el proveedor antes de decidir el cambio.
+        </p>
+      )}
+      <Link href="/ayuda" className={`${botonSecundario} self-start`}>
+        Cómo funciona la garantía
+        <IconoFlecha size={15} />
+      </Link>
+    </section>
   );
 }
 

@@ -51,6 +51,7 @@ import { ThermometerHotIcon } from '@phosphor-icons/react/dist/csr/ThermometerHo
 import { BellIcon } from '@phosphor-icons/react/dist/csr/Bell';
 import { TruckIcon } from '@phosphor-icons/react/dist/csr/Truck';
 import { HeadsetIcon } from '@phosphor-icons/react/dist/csr/Headset';
+import { ShieldCheckIcon } from '@phosphor-icons/react/dist/csr/ShieldCheck';
 
 // Iconos de Phosphor (licencia MIT). Todos pasan por aquí para que compartan tamaño y grosor,
 // y son decorativos: el texto de al lado dice lo mismo.
@@ -113,3 +114,4 @@ export const IconoAlejar = /* @__PURE__ */ crear(MagnifyingGlassMinusIcon);
 export const IconoCampana = /* @__PURE__ */ crear(BellIcon);
 export const IconoCamion = /* @__PURE__ */ crear(TruckIcon);
 export const IconoAsistente = /* @__PURE__ */ crear(HeadsetIcon, 'fill');
+export const IconoGarantia = /* @__PURE__ */ crear(ShieldCheckIcon);

@@ -5,6 +5,7 @@ import type { CotizacionPublica, DetalleBandeja, Resultados, SolicitudBandeja } 
 import { crearApp } from '../src/app.js';
 import type { Config } from '../src/config.js';
 import { cargarDatosIniciales } from '../src/db/carga.js';
+import { finDeGarantia } from '../src/dominio/cotizaciones.js';
 import { abrirBase, type BaseDatos } from '../src/db/conexion.js';
 import { crearHash, verificarClave } from '../src/seguridad/claves.js';
 import { crearServicioSesiones } from '../src/seguridad/sesiones.js';
@@ -257,6 +258,24 @@ describe('Cierre con motivo y trazabilidad', () => {
       antes: { estado: 'respondida', existencias: 12 },
       despues: { estado: 'ganada', existencias: 10 },
     });
+  });
+
+  it('la compra muestra hasta cuándo cubre la garantía de la referencia (propuesta de Trinidad Sánchez)', async () => {
+    const codigo = await crearRespondida();
+    const antes = await request(app).get(`/api/cotizaciones/${codigo}`).expect(200);
+    expect(antes.body.cotizacion).toMatchObject({ garantiaMeses: 6, garantiaHasta: null });
+
+    const asesor = await ingresar('asesor');
+    await asesor.post(`/api/bandeja/${codigo}/cerrar`).send({ resultado: 'ganada' }).expect(200);
+    const despues = await request(app).get(`/api/cotizaciones/${codigo}`).expect(200);
+    expect(despues.body.cotizacion).toMatchObject({ garantiaMeses: 6, garantiaHasta: finDeGarantia(AHORA.toISOString(), 6) });
+  });
+
+  it('la garantía se cuenta en meses de calendario desde el día de la venta en Colombia', () => {
+    expect(finDeGarantia('2026-12-04T15:00:00.000Z', 6)).toBe('2027-06-04');
+    expect(finDeGarantia('2026-08-31T15:00:00.000Z', 6)).toBe('2027-02-28');
+    expect(finDeGarantia('2026-12-05T03:00:00.000Z', 3)).toBe('2027-03-04');
+    expect(finDeGarantia('2026-10-15T12:00:00.000Z', 12)).toBe('2027-10-15');
   });
 
   it('perder exige un motivo de la lista', async () => {

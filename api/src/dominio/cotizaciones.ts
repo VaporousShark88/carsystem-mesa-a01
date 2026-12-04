@@ -37,6 +37,8 @@ interface FilaCotizacion {
   vigente_hasta: string | null;
   segundos_respuesta: number | null;
   nota: string | null;
+  garantia_meses: number;
+  cerrada_en: string | null;
   oferta_unitario: number | null;
   oferta_total: number | null;
   oferta_vigente_hasta: string | null;
@@ -70,6 +72,18 @@ const fechaLarga = new Intl.DateTimeFormat('es-CO', {
   timeZone: 'America/Bogota',
 });
 
+const diaEnBogota = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' });
+/**
+ * Último día que cubre la garantía: el día de la venta (hora de Colombia) más los meses de la
+ * referencia. Si el mes de llegada es más corto, queda en su último día: 31 de agosto + 6 = 28 de febrero.
+ */
+export function finDeGarantia(cerradaEn: string, meses: number): string {
+  const [anio, mes, dia] = diaEnBogota.format(new Date(cerradaEn)).split('-').map(Number) as [number, number, number];
+  const ultimoDia = new Date(Date.UTC(anio, mes - 1 + meses + 1, 0)).getUTCDate();
+  const fin = new Date(Date.UTC(anio, mes - 1 + meses, Math.min(dia, ultimoDia)));
+  return fin.toISOString().slice(0, 10);
+}
+
 function aPublica(fila: FilaCotizacion, sugeridas: EncuestaPublica['sugeridas']): CotizacionPublica {
   const conPrecio = fila.precio_unitario_cop !== null && fila.total_cop !== null && fila.vigente_hasta !== null;
   return {
@@ -94,6 +108,8 @@ function aPublica(fila: FilaCotizacion, sugeridas: EncuestaPublica['sugeridas'])
       : null,
     segundosRespuesta: fila.segundos_respuesta,
     nota: fila.nota,
+    garantiaMeses: fila.garantia_meses,
+    garantiaHasta: fila.estado === 'ganada' && fila.cerrada_en ? finDeGarantia(fila.cerrada_en, fila.garantia_meses) : null,
     oferta:
       fila.oferta_unitario !== null && fila.oferta_total !== null && fila.oferta_vigente_hasta !== null
         ? {
@@ -143,7 +159,7 @@ export function crearServicioCotizaciones(
   const porCodigo = db.prepare(`
     SELECT c.id, c.codigo, c.creada_en, c.nombre, c.tipo_cliente, c.sku, r.producto, c.cantidad, c.rama,
            c.estado, c.precio_lista_cop, c.precio_unitario_cop, c.total_cop, c.descuento_pct,
-           c.reglas_aplicadas, c.vigente_hasta, c.segundos_respuesta,
+           c.reglas_aplicadas, c.vigente_hasta, c.segundos_respuesta, r.garantia_meses, c.cerrada_en,
            (SELECT nota FROM compatibilidades k WHERE k.sku = c.sku AND k.tipo = 'universal' LIMIT 1) AS nota,
            o.precio_unitario_cop AS oferta_unitario, o.total_cop AS oferta_total, o.vigente_hasta AS oferta_vigente_hasta,
            (SELECT d.codigo FROM cotizaciones d WHERE d.origen_codigo = c.codigo AND d.origen_tipo = 'oferta') AS oferta_aceptada_como,

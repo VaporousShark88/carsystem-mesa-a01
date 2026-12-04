@@ -123,6 +123,12 @@ Asistente del catálogo (rama `repuesto-3d`, pedido de Sebastián Jiménez):
 - **Interfaz:** `componentes/Asistente.tsx` (el botón) y `PanelAsistente.tsx` (se descarga al abrirlo y queda montado para conservar la conversación).
 - **Botón (PR #17):** un círculo naranja con la diadema y un punto verde que late. No dice «Asistente»: al pasar el mouse (o con el teclado) sale el globo «¡Hola! ¿Te ayudo a cotizar? Cuéntame qué carro tienes…». El panel se llama «Asesor virtual de Carsystem» y dice que funciona con IA; no se le pone nombre de persona, por el criterio de IA responsable.
 
+Garantía visible (rama `garantias`, PR #18, propuesta de Trinidad Sánchez; Sebastián Jiménez la implementa):
+
+- **Qué hace:** los meses de garantía (`garantia_meses` de `productos.csv`) se ven en la tarjeta del catálogo, en la hoja de cotización y en `/cotizacion/CÓDIGO`. Si la cotización está ganada, la página pública muestra el bloque «Tu garantía»: hasta cuándo cubre, vigente o vencida, y cómo hacerla efectiva (KB-10).
+- **Regla:** `finDeGarantia` en `api/src/dominio/cotizaciones.ts` cuenta meses de calendario desde el día de la venta (hora de Colombia). Si el mes de llegada es más corto, queda en su último día. Sin cambiar tablas.
+- **No se hizo** la marca «original u homologado»: el expediente no trae ese dato e inventarlo choca con el control 5 (uso exclusivo de datos del caso).
+
 ## Lo que falta, en orden (para el 4 de diciembre, último bloque de 3 horas)
 
 Estado al cierre del 3 de diciembre: `main` tiene los PR #14, #15 y #16 y está desplegado. Make tiene las plantillas nuevas (símbolo y enlace de baja), probadas con una cotización real en producción. Queda abierto el **PR #17** (`asistente-favicon`).
