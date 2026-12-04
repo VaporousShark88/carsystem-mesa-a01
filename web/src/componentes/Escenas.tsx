@@ -56,7 +56,7 @@ function Tarjetas({ escenas }: { escenas: Escena[] }) {
     <ul className="grid gap-x-5 gap-y-10 md:grid-cols-3">
       {escenas.map(({ foto, titulo, texto, posicion = '' }) => (
         <li key={foto} className="flex flex-col gap-5">
-          <div className="overflow-hidden rounded-tarjeta bg-superficie">
+          <div className="relative overflow-hidden rounded-tarjeta bg-superficie">
             <Foto nombre={foto} sizes="(min-width: 768px) 400px, 100vw" className={`aspect-[4/3] w-full object-cover ${posicion}`} />
           </div>
           <div className="flex flex-col gap-1.5 pr-4">

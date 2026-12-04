@@ -29,19 +29,31 @@ type Props = {
   decorativa?: boolean;
 };
 
+/**
+ * Cada foto lleva su marca de «generada con IA», arriba a la derecha. El contenedor de la foto debe
+ * tener `relative` para que la marca quede sobre ella.
+ */
 export function Foto({ nombre, sizes, className = '', decorativa = false }: Props) {
   const foto = FOTOS[nombre];
   return (
-    <img
-      src={`/fotos/${nombre}.webp`}
-      srcSet={`/fotos/${nombre}-800.webp 800w, /fotos/${nombre}.webp ${foto.ancho}w`}
-      sizes={sizes}
-      width={foto.ancho}
-      height={foto.alto}
-      alt={decorativa ? '' : foto.alt}
-      loading="lazy"
-      decoding="async"
-      className={className}
-    />
+    <>
+      <img
+        src={`/fotos/${nombre}.webp`}
+        srcSet={`/fotos/${nombre}-800.webp 800w, /fotos/${nombre}.webp ${foto.ancho}w`}
+        sizes={sizes}
+        width={foto.ancho}
+        height={foto.alto}
+        alt={decorativa ? '' : `${foto.alt} (Imagen generada con IA.)`}
+        loading="lazy"
+        decoding="async"
+        className={className}
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-2.5 right-2.5 z-[1] rounded-full bg-black/55 px-2 py-0.5 text-[10.5px] leading-4 font-medium tracking-[0.01em] text-white backdrop-blur-sm"
+      >
+        Generada con IA · uso educativo
+      </span>
+    </>
   );
 }

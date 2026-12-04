@@ -201,7 +201,7 @@ export function Inicio() {
                 instante; si no, un asesor te responde con la alternativa.
               </p>
             </div>
-            <div className="entrada entrada-2 hidden overflow-hidden rounded-[24px] bg-superficie lg:block">
+            <div className="entrada entrada-2 relative hidden overflow-hidden rounded-[24px] bg-superficie lg:block">
               <Foto nombre="08-cotizacion" sizes="(min-width: 1024px) 580px, 100vw" className="aspect-[5/4] w-full object-cover object-[50%_80%]" />
             </div>
           </div>

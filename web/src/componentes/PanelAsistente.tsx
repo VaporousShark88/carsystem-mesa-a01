@@ -179,19 +179,17 @@ export default function PanelAsistente({ id, abierto, onCerrar, onCotizar }: Pro
       className="aparecer fixed inset-0 z-40 flex flex-col overflow-hidden bg-elevada sm:inset-auto sm:right-6 sm:bottom-[92px] sm:h-[min(640px,calc(100dvh-124px))] sm:w-[400px] sm:rounded-[20px] sm:border sm:border-linea sm:shadow-flotante"
     >
       <header className="flex items-center gap-3 border-b border-linea px-4 py-3">
-        <span className="avatar-claro">
-          <AvatarAsistente tamano={40} />
-        </span>
+        <AvatarAsistente tamano={40} />
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 id={tituloId} className="text-[15px] leading-tight font-bold tracking-[-0.01em]">
             Asesor virtual de Carsystem
           </h2>
           <p className="flex items-center gap-1.5 truncate text-xs text-texto-suave">
-            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-disponible" />
-            En línea las 24 horas · responde con IA
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#16a34a]" />
+            Te atiende a cualquier hora · con IA
           </p>
         </div>
-        <button type="button" onClick={onCerrar} aria-label="Cerrar el asistente" className={botonIcono}>
+        <button type="button" onClick={onCerrar} aria-label="Cerrar el asesor virtual" className={botonIcono}>
           <IconoCerrar size={18} />
         </button>
       </header>
@@ -199,9 +197,9 @@ export default function PanelAsistente({ id, abierto, onCerrar, onCotizar }: Pro
       <div ref={registro} role="log" aria-label="Conversación con el asistente" className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 py-5">
         <div className="flex flex-col gap-3">
           <p className="text-[15px] leading-relaxed text-pretty">
-            Hola, soy el asesor virtual de Carsystem. Dime la marca, la línea y el año de tu carro y te digo qué repuesto
-            le sirve. También resuelvo dudas de entregas, garantía y cotizaciones. Para cotizar te abro el formulario:
-            aquí no necesito tus datos.
+            ¡Hola! Soy el asesor virtual de Carsystem. Cuéntame qué carro tienes (marca, línea y año) y te digo qué
+            repuesto le sirve. Si tienes dudas de entregas, garantía o cotizaciones, también te ayudo. Cuando quieras
+            cotizar te abro el formulario: aquí no necesito tus datos.
           </p>
           {mensajes.length === 0 && (
             <ul aria-label="Preguntas sugeridas" className="m-0 flex list-none flex-wrap gap-2 p-0">

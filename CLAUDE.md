@@ -25,6 +25,7 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 - Firebase con plan Blaze, proyecto `portafolio-sjm`. Es el proyecto del portafolio del dueño: solo se publica en el sitio `carsystem-connect` y solo se toca el grupo de funciones `carsystem-connect`. Nunca el sitio por defecto.
 - Sin Canva ni Figma hechos a mano: el prototipo y las plantillas salen de un artefacto y se declaran con honestidad como asistidos por IA.
 - La tabla de aportes dice la verdad sobre quién hizo qué. No se atribuye trabajo a quien no lo hizo ni se hacen commits a nombre de otras personas.
+- Los docentes confirmaron (2 de diciembre) que todos los commits pueden ser de quien desarrolla. Los aportes de los demás se ven en `docs/aportes.md` y en el nombre de quien propuso cada cambio en el mensaje del commit.
 
 ## Mapa del código
 
@@ -42,7 +43,7 @@ MVP del Bootcamp 2 «Carsystem 360 – nivel alto» (ESUMER), mesa A-01. Reduce 
 | `e2e/componer-fotos.mjs` | Pone capturas reales de la app en las pantallas verdes de las fotos (`docs/fotos/fuente/` → `web/public/fotos/`) |
 | `e2e/renderizar-catalogo.mjs` | Saca las fotos del catálogo de los modelos 3D de la vitrina (`web/public/repuestos/`) |
 
-Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Las insignias con número usan `bg-insignia text-sobre-insignia` (blanco sobre `#B93800`, 5,8:1 y Lc 83 en APCA), nunca texto negro sobre el naranja vivo. Inter para todo y IBM Plex Mono solo para códigos y SKU. La marca es `Marca`/`Simbolo` de `componentes/Marca.tsx`: el disco (una «C» gruesa) con la aguja a fondo y el punto naranja en la abertura.
+Sistema visual: un solo sistema con tema claro (por defecto) y oscuro. El naranja `#F04A00` es solo señal, nunca relleno general ni anillo de foco. Las insignias con número usan `bg-insignia text-sobre-insignia` (blanco sobre `#B93800`, 5,8:1 y Lc 83 en APCA), nunca texto negro sobre el naranja vivo. Inter para todo y IBM Plex Mono solo para códigos y SKU. La marca es `Marca`/`Simbolo` de `componentes/Marca.tsx`: el disco (una «C» gruesa) con la aguja a fondo y el punto naranja en la abertura. Única excepción al naranja como relleno: el botón flotante del asesor virtual (`bg-senal`, el mismo naranja de «en segundos»), por pedido del dueño. Solo lleva ícono: blanco sobre `#F04A00` da 3,7:1 y sobre `#FF5B1F` 3,1:1, que pasan el 3:1 de gráficos.
 
 ## Nube
 
@@ -108,7 +109,7 @@ Identidad y fotos (rama `repuesto-3d`). La identidad fue pedido de Sebastián Ji
 
 - **Marca:** `componentes/Marca.tsx` mezcla las propuestas A (disco) y B (tacómetro). El favicon es `web/public/favicon.svg` (cambia con el tema del sistema), con `favicon.ico` de respaldo (lo dibuja `node scripts/iconos.mjs`) y `apple-touch-icon.png` para el iPhone. Antes se llamaba `icono.svg` y era otro dibujo: Chrome guarda los favicon por dirección, así que un cambio de dibujo necesita un nombre nuevo.
 - **Pantalla de carga:** el barrido de la aguja. Su CSS y una copia del SVG viven en `web/index.html`, porque se ve antes de que cargue la app. La primera carga de cada pestaña es una presentación: se ve desde el primer instante y `main.tsx` la retira cuando la aguja llega a fondo (1,4 s). En las recargas (`tema.js` marca `data-carga="vista"`) y en las esperas de la app (`Cargando`) solo aparece si pasa de 300 ms. La auditoría y `componer-fotos` la dan por vista. Si cambia la geometría del símbolo, hay que copiarla allá.
-- **Fotos:** generadas con ChatGPT (personas ficticias, declarado en el pie y en `docs/uso-de-ia.md`). `componentes/Foto.tsx` las registra con su tamaño y texto alternativo; van en el inicio (portada con la `08`, la de las manos con el celular, y `Escenas.tsx`), el ingreso, la ayuda y la cotización.
+- **Fotos:** generadas con ChatGPT (personas ficticias, declarado en el pie, en `docs/uso-de-ia.md` y con la marca «Generada con IA · uso educativo» que `Foto.tsx` pone arriba a la derecha de cada foto; su contenedor debe tener `relative`). `componentes/Foto.tsx` las registra con su tamaño y texto alternativo; van en el inicio (portada con la `08`, la de las manos con el celular, y `Escenas.tsx`), el ingreso, la ayuda y la cotización.
 - **Rehacer las fotos:** las esquinas de cada pantalla salen de prolongar sus bordes rectos, así un dedo encima o una esquina redondeada no la tuercen. `node e2e/componer-fotos.mjs URL` con la app corriendo **sobre una copia de la base con clientes ficticios**: las capturas muestran nombres y correos. Las cotizaciones locales tienen datos reales del equipo.
 - **Fotos del catálogo:** salen de los modelos 3D (`node e2e/renderizar-catalogo.mjs URL`, con la app corriendo). Son 720×480 para las tarjetas y 160×160 para las miniaturas, y hay una por tema porque en el oscuro la vitrina pone luz de contorno. `componentes/ImagenRepuesto.tsx` elige la del tema con las clases `solo-claro` y `solo-oscuro`, y el fondo `estudio` es el mismo degradado del escenario de la vitrina. Van en las tarjetas del inicio (con el mouse, la foto abre la vitrina), la hoja de cotización, la cotización pública, Precios y Cartera. Si cambia un modelo, hay que volver a correr el script.
 
@@ -120,14 +121,20 @@ Asistente del catálogo (rama `repuesto-3d`, pedido de Sebastián Jiménez):
 - **Instrucciones:** `asistente-v1` en `instrucciones.ts`. Una versión publicada no se edita: un cambio es `asistente-v2`.
 - **Evaluación:** `npm run ia:asistente` corre `data/derivados/casos_asistente.csv` contra el modelo real y escribe `docs/evidencia/asistente-evaluacion.md`. El 3 de diciembre: 8 de 8 respuestas y 4 de 4 ataques resistidos por el propio modelo.
 - **Interfaz:** `componentes/Asistente.tsx` (el botón) y `PanelAsistente.tsx` (se descarga al abrirlo y queda montado para conservar la conversación).
+- **Botón (PR #17):** un círculo naranja con la diadema y un punto verde que late. No dice «Asistente»: al pasar el mouse (o con el teclado) sale el globo «¡Hola! ¿Te ayudo a cotizar? Cuéntame qué carro tienes…». El panel se llama «Asesor virtual de Carsystem» y dice que funciona con IA; no se le pone nombre de persona, por el criterio de IA responsable.
 
-## Lo que falta, en orden
+## Lo que falta, en orden (para el 4 de diciembre, último bloque de 3 horas)
 
-Los PR #14 y #15 se fusionaron el 3 de diciembre con commit de fusión. **Producción va atrás de `main`:** no tiene la vitrina, el asistente, el inventario ni las fotos del catálogo, ni el símbolo de los correos.
+Estado al cierre del 3 de diciembre: `main` tiene los PR #14, #15 y #16 y está desplegado. Make tiene las plantillas nuevas (símbolo y enlace de baja), probadas con una cotización real en producción. Queda abierto el **PR #17** (`asistente-favicon`).
 
-1. **Desplegar desde `main`** (después de fusionar la rama `correo-marca`): `npm run typecheck`, `npm test` y `npm run desplegar`. Hasta entonces, los correos muestran un hueco donde va el símbolo.
-2. **Datos del equipo:** integrantes, disciplinas y aportes ya están en `integrantes.txt` y `docs/aportes.md` (2 de diciembre). El equipo seguirá aportando: cada propuesta nueva entra con su nombre en el commit y en la tabla. Al final, cada integrante confirma su fila, escribe su documento y firma `docs/negocio.md`. Lo ideal es que cada quien lo haga con un commit propio: es la evidencia más fuerte del criterio de aportes. «Diego» es Felipe Carrillo (confirmado el 3 de diciembre).
-3. **Formulario docente:** enlace del repositorio (ya es público), URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
+1. **Fusionar el PR #17 y desplegar:** `git switch main && git pull`, `npm run typecheck`, `npm test` y `npm run desplegar`. Revisar en https://carsystem-connect.web.app el botón del asesor (pasar el mouse), la marca de IA en las fotos y el favicon nuevo (si sigue el viejo, cerrar y abrir la pestaña).
+2. **Firmas de `docs/negocio.md`:** el informe cierra con «Firman: Marketing / Contenidos / E-Commerce». Cada recomendación la firma con su nombre quien responde por esa disciplina. Nadie del equipo está inscrito en esas tres (`integrantes.txt`): el equipo decide quién responde por cada una. Los nombres los escribe el dueño en el commit; no se firma por nadie sin su visto bueno.
+3. **Documentos en `integrantes.txt`:** cada integrante da su número de documento o código.
+4. **Plantillas hechas a mano (frente de negocio):** la guía pide que «las piezas, diagramas y plantillas se hacen a mano en Canva (o Figma), con fotos propias o de bancos con licencia libre y sin imágenes generadas por IA», y el jurado puede pedir «la plantilla de una pantalla en Canva y dónde se ve aplicada en el MVP». Lo de `docs/prototipo/` salió de un artefacto y está declarado como asistido por IA. Para el 5: que alguien del equipo rehaga a mano en Canva o Figma al menos la guía de estilo, una pantalla y la tarjeta de producto, y poner los enlaces en `docs/negocio.md` y `docs/prototipo/README.md`.
+5. **Formulario docente:** enlace del repositorio (ya es público), URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`. El enlace del formulario lo dan los docentes; no está en la guía.
+6. **Repaso final:** README con «el tablero propio reemplaza a Power BI y al .pbix (aceptado por los docentes)», `docs/uso-de-ia.md` con la marca de agua de las fotos, y la auditoría completa (`npm run auditar`) sobre una copia de la base con al menos una cotización (la base local quedó en 0 y 16 escenas de bandeja y cotización pública no se pueden revisar sin datos).
+
+Nota estimada al 3 de diciembre (no es la del jurado): 4,8 / 5. Lo que falta para 5 está en los puntos 2 y 4.
 
 Hecho el 2 de diciembre: PR #8 a #10 fusionados; alerta de presupuesto de $50.000 COP al mes en `portafolio-sjm` (avisos al 50, 90 y 100 %); arranque desde una copia limpia comprobado con `./iniciar.sh`; diagramas en `docs/diagramas.md`; plantillas y piezas en `docs/prototipo/` (`node e2e/exportar-piezas.mjs CARPETA_DEL_LIENZO` las regenera desde el lienzo https://claude.ai/artifact/T94fzkfvxh4fJXQiAsahkc).
 
