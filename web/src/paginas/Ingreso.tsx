@@ -73,7 +73,7 @@ export function Ingreso() {
         <main className="flex flex-1 items-center justify-center pb-24">
           <div className="flex w-full max-w-[360px] flex-col gap-8">
             <div className="flex flex-col gap-2.5">
-              <Marca tamano={30} className="text-[17px]" />
+              <Marca tamano={44} lema className="mb-6 text-[21px]" />
               <h1 className="text-[32px] leading-[1.02] font-bold tracking-[-0.04em]">Ingresa a tu espacio</h1>
               <p className="text-[15px] leading-snug text-texto-suave">Asesores, gerencia y talleres con cuenta entran por aquí.</p>
             </div>

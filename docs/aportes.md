@@ -69,6 +69,7 @@ El 4 de diciembre de 2026 cada integrante dio su visto bueno al MVP por escrito,
 | Seguridad y nube: monitoreo y auditoría de Google Cloud en el control 6 y revisión de endurecimiento | #19 | Eliana Orozco | Sebastián Jiménez | Claude Code |
 | Parrilla de publicaciones del lanzamiento en `/app/campanas` y ventana real del respaldo (control 7) | #20 | Sebastián Jiménez | Sebastián Jiménez | Claude Code |
 | Revisión de exposición, límite de consultas a la cotización pública, archivos para buscadores y asistentes de IA, visto bueno y firma del equipo | #21 | Sebastián Jiménez; los vistos buenos, cada integrante | Sebastián Jiménez | Claude Code |
+| Marca más visible: la insignia en encabezados, menú, pie, ingreso, piezas de redes y favicon, con el lema en el pie | #22 | Observación de los profesores de mercadeo; pedido de Sebastián Jiménez | Sebastián Jiménez | Claude Code |
 
 Todos los commits de código llevan la identidad del dueño del repositorio. Cuando el cambio nació de la propuesta o del hallazgo de otra persona, el mensaje del commit la nombra («Propuesta de…», «Lo detectó…»). Los commits con asistencia de IA lo dicen en su mensaje (`Co-Authored-By`). Ningún commit se hizo a nombre de otra persona.
 

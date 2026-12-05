@@ -149,8 +149,8 @@ export function Armazon() {
         } ${angosto ? 'lg:w-[68px]' : 'lg:w-[248px]'}`}
       >
         <div className={`flex min-h-11 items-center gap-2 ${angosto ? 'lg:justify-center' : 'justify-between pl-3'}`}>
-          <Link href={inicio} className={`flex min-h-11 items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] whitespace-nowrap ${angosto ? 'lg:hidden' : ''}`}>
-            <Marca tamano={24} />
+          <Link href={inicio} className={`flex min-h-11 items-center gap-2 text-[16px] whitespace-nowrap ${angosto ? 'lg:hidden' : ''}`}>
+            <Marca tamano={30} />
           </Link>
           <button
             type="button"

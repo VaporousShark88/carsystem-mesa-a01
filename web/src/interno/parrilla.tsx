@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { Foto, type NombreFoto } from '../componentes/Foto';
-import { Simbolo } from '../componentes/Marca';
+import { Insignia, Simbolo } from '../componentes/Marca';
 import {
   IconoCalendario,
   IconoCarrusel,
@@ -188,11 +188,15 @@ function Imagen({ imagen, estilo, className = '' }: { imagen: Imagen; estilo: Es
   );
 }
 
-function Firma({ claseTexto }: { claseTexto: string }) {
+/** La firma de cada pieza: la insignia con el nombre, como en la aplicación. En el correo va más chica. */
+function Firma({ claseTexto, chica = false }: { claseTexto: string; chica?: boolean }) {
   return (
-    <span className={`flex items-center gap-[1.6cqw] text-[3.6cqw] leading-none font-semibold tracking-[-0.01em] ${claseTexto}`}>
-      <Simbolo tamano={14} className="size-[4.6cqw]" />
-      Carsystem CONNECT
+    <span className={`flex items-center leading-none ${chica ? 'gap-[1.2cqw] text-[2.5cqw]' : 'gap-[2.2cqw] text-[4.6cqw]'} ${claseTexto}`}>
+      <Insignia tamano={20} className={chica ? 'size-[4.4cqw]' : 'size-[8cqw]'} />
+      <span className="flex items-baseline gap-[0.4em] font-bold tracking-[-0.035em]">
+        Carsystem
+        <span className="text-[0.6em] tracking-[0.22em]">CONNECT</span>
+      </span>
     </span>
   );
 }
@@ -213,7 +217,7 @@ export function Pieza({ pieza, className = '', style }: { pieza: PiezaParrilla; 
     return (
       <div className={`${base} flex-row`} style={{ aspectRatio: TAMANO[pieza.proporcion].css, ...style }}>
         <div className="flex w-[54%] flex-col justify-between p-[4cqw]">
-          <Firma claseTexto="text-[2.4cqw]" />
+          <Firma claseTexto="" chica />
           <p className="m-0 text-[5.4cqw] leading-[0.98] font-bold tracking-[-0.04em]">
             {pieza.titulo} <span className={`block ${c.acento}`}>{pieza.acento}</span>
           </p>

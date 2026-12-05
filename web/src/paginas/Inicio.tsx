@@ -8,6 +8,7 @@ import { IconoBuscar, IconoCerrar, IconoLuna, IconoSol, IconoTexto, IconoUsuario
 import { Escenas } from '../componentes/Escenas';
 import { Foto } from '../componentes/Foto';
 import { Marca } from '../componentes/Marca';
+import { Pie } from '../componentes/MarcoPublico';
 import { botonIcono, botonPrincipal, Segmentado } from '../componentes/ui';
 import { useTema, useTitulo } from '../preferencias';
 import { TarjetaCargando, TarjetaProducto } from '../componentes/TarjetaProducto';
@@ -165,7 +166,7 @@ export function Inicio() {
 
       <header className="sticky top-0 z-30 border-b border-linea/70 bg-fondo/80 backdrop-blur-xl">
         <div className="contenedor flex min-h-14 items-center justify-between gap-6">
-          <Marca tamano={26} className="text-[16px]" />
+          <Marca tamano={32} claseInsignia="size-7 sm:size-8" className="text-[16px] sm:text-[18px]" />
           <div className="flex items-center gap-2">
             <p className="mr-3 hidden text-[13px] text-texto-suave md:block">
               Guayabal, Medellín · Lun a vie 7:30–18:00 · Sáb 7:30–13:00
@@ -312,21 +313,8 @@ export function Inicio() {
         <Escenas />
       </main>
 
-      <footer className="border-t border-linea">
-        {/* Abajo queda aire para el botón del asistente, que flota en la esquina. */}
-        <div className="contenedor flex flex-col gap-1.5 pt-6 pb-24 text-[13px] text-texto-suave sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            Carsystem Repuestos S.A.S. · Guayabal, Medellín ·{' '}
-            <a href="/ayuda" className="font-semibold text-texto underline decoration-linea-fuerte underline-offset-4 hover:decoration-texto">
-              Preguntas frecuentes
-            </a>
-          </p>
-          <p>
-            Caso educativo de los Bootcamps Estud-IA: la empresa, los clientes y los registros son ficticios. Las fotos se
-            generaron con IA y las personas no existen.
-          </p>
-        </div>
-      </footer>
+      {/* Abajo queda aire para el botón del asistente, que flota en la esquina. */}
+      <Pie conAire />
 
       {enVitrina && (
         <Suspense fallback={null}>

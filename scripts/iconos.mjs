@@ -5,7 +5,7 @@
 //
 // Las dos llevan su propio fondo oscuro con las esquinas redondeadas dentro de la imagen (Outlook
 // ignora border-radius) y los colores del tema oscuro, como apple-touch-icon.png: así se ven igual
-// sobre fondo claro u oscuro. La geometría es la de web/public/favicon.svg y la de Marca.tsx.
+// sobre fondo claro u oscuro. La geometría es la de web/public/insignia.svg y la de Insignia en Marca.tsx.
 //
 //   node scripts/iconos.mjs
 
