@@ -144,20 +144,14 @@ Estado al cierre del 4 de diciembre: `main` tiene hasta el PR #22 y está desple
 - el README con «el tablero reemplaza a Power BI»;
 - la marca de agua de las fotos en `docs/uso-de-ia.md`.
 
-1. **Códigos en `integrantes.txt`:** cada integrante da su código de estudiante de ESUMER, o «no aplica». **Nunca la cédula:** el repositorio es público y lo que entra a un commit queda en el historial aunque se borre después. Si los docentes exigen la cédula, va en el formulario docente.
-2. **Plantillas hechas a mano (frente de negocio, lo que falta para el 5):**
-   - La guía pide que «las piezas, diagramas y plantillas se hacen a mano en Canva (o Figma), con fotos propias o de bancos con licencia libre y sin imágenes generadas por IA».
-   - El jurado puede pedir «la plantilla de una pantalla en Canva y dónde se ve aplicada en el MVP».
-   - Lo de `docs/prototipo/` y la parrilla de `/app/campanas` salieron con IA y está declarado.
-   - Falta que alguien del equipo rehaga a mano en Canva o Figma al menos la guía de estilo (con la insignia nueva), una pantalla y la tarjeta de producto.
-   - Los enlaces van en `docs/negocio.md` y en `docs/prototipo/README.md`.
-3. **Formulario docente:** entregar
-   - el enlace del repositorio (ya es público);
-   - la URL publicada;
-   - los tres usuarios de prueba (`cliente`, `asesor`, `gerencia`) con sus contraseñas del `.env`;
-   - el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
-
-   El enlace del formulario lo dan los docentes. Las contraseñas nunca van al repositorio ni al chat.
+1. **Códigos en `integrantes.txt`: listos.** Son los de estudiante (IAA-13, G-01, DAT-04, IAA-12 e IAA-05), nunca la cédula. También están en el formulario docente.
+2. **Plantillas (decidido el 4 de diciembre: no se rehacen en Canva ni Figma):**
+   - La guía pide piezas hechas a mano, pero el dueño decidió entregar el prototipo en imagen que ya existe: `docs/prototipo/`, con PNG y PDF.
+   - Está declarado como asistido por IA en `docs/prototipo/README.md` y `docs/uso-de-ia.md`.
+   - Si el jurado pide «la plantilla de una pantalla en Canva», la respuesta es esa declaración y la tabla de «Dónde se ve aplicada cada plantilla en el MVP».
+3. **Formulario docente: listo.**
+   - Es el archivo local `~/Desktop/Carsystem-CONNECT-accesos.txt`, con la URL, el repositorio, el PDF del prototipo, los tres usuarios con sus contraseñas y los integrantes con su rol.
+   - Está fuera del repositorio a propósito: lleva contraseñas. Si hay que rehacerlo, las contraseñas se toman del `.env`.
 4. **Repaso final (opcional):**
    - `docs/uso-de-ia.md` no menciona todavía la parrilla de publicaciones (piezas dibujadas con código y fotos generadas con IA).
    - `docs/guia-de-prueba-equipo.pdf` está sin versionar: si se sube, revisar antes que no tenga contraseñas.
