@@ -135,18 +135,44 @@ Parrilla de publicaciones (rama `respaldo-retencion`, PR #20, pedido de Sebasti�
 
 Revisión de exposición y cierre (rama `limite-consultas`, PR #21): la revisión del 4 de diciembre no encontró claves, base ni contraseñas expuestas (tabla en `docs/despliegue.md`, «Revisión de exposición»). Único hallazgo: `GET /api/cotizaciones/CÓDIGO` sin límite; ahora 60 por minuto. Para buscadores y asistentes de IA: `web/public/robots.txt` (deja fuera `/app/`, `/api/`, `/cotizacion/` y `/baja/`), `sitemap.xml`, `llms.txt` y datos estructurados en `web/index.html`. Lighthouse en `docs/evidencia/lighthouse.md`. Los cinco vistos buenos están en `docs/aportes.md` y el informe de negocio lo firma el equipo completo.
 
-## Lo que falta, en orden (para el 4 de diciembre, último bloque de 3 horas)
+## Lo que falta para la entrega
 
-Estado al cierre del 3 de diciembre: `main` tiene los PR #14, #15 y #16 y está desplegado. Make tiene las plantillas nuevas (símbolo y enlace de baja), probadas con una cotización real en producción. Queda abierto el **PR #17** (`asistente-favicon`).
+Estado al cierre del 4 de diciembre: `main` tiene hasta el PR #22 y está desplegado. Ya está hecho:
+- el visto bueno de los cinco integrantes (`docs/aportes.md`) y la firma del informe por el equipo completo (`docs/negocio.md`);
+- la revisión de exposición (`docs/despliegue.md`);
+- Lighthouse (`docs/evidencia/lighthouse.md`);
+- el README con «el tablero reemplaza a Power BI»;
+- la marca de agua de las fotos en `docs/uso-de-ia.md`.
 
-1. **Fusionar el PR #17 y desplegar:** `git switch main && git pull`, `npm run typecheck`, `npm test` y `npm run desplegar`. Revisar en https://carsystem-connect.web.app el botón del asesor (pasar el mouse), la marca de IA en las fotos y el favicon nuevo (si sigue el viejo, cerrar y abrir la pestaña).
-2. **Firmas de `docs/negocio.md`:** el informe cierra con «Firman: Marketing / Contenidos / E-Commerce». Cada recomendación la firma con su nombre quien responde por esa disciplina. Nadie del equipo está inscrito en esas tres (`integrantes.txt`): el equipo decide quién responde por cada una. Los nombres los escribe el dueño en el commit; no se firma por nadie sin su visto bueno.
-3. **Documentos en `integrantes.txt`:** cada integrante da su número de documento o código.
-4. **Plantillas hechas a mano (frente de negocio):** la guía pide que «las piezas, diagramas y plantillas se hacen a mano en Canva (o Figma), con fotos propias o de bancos con licencia libre y sin imágenes generadas por IA», y el jurado puede pedir «la plantilla de una pantalla en Canva y dónde se ve aplicada en el MVP». Lo de `docs/prototipo/` salió de un artefacto y está declarado como asistido por IA. Para el 5: que alguien del equipo rehaga a mano en Canva o Figma al menos la guía de estilo, una pantalla y la tarjeta de producto, y poner los enlaces en `docs/negocio.md` y `docs/prototipo/README.md`.
-5. **Formulario docente:** enlace del repositorio (ya es público), URL publicada, los tres usuarios de prueba con sus contraseñas y el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`. El enlace del formulario lo dan los docentes; no está en la guía.
-6. **Repaso final:** README con «el tablero propio reemplaza a Power BI y al .pbix (aceptado por los docentes)», `docs/uso-de-ia.md` con la marca de agua de las fotos, y la auditoría completa (`npm run auditar`) sobre una copia de la base con al menos una cotización (la base local quedó en 0 y 16 escenas de bandeja y cotización pública no se pueden revisar sin datos).
+1. **Códigos en `integrantes.txt`:** cada integrante da su código de estudiante de ESUMER, o «no aplica». **Nunca la cédula:** el repositorio es público y lo que entra a un commit queda en el historial aunque se borre después. Si los docentes exigen la cédula, va en el formulario docente.
+2. **Plantillas hechas a mano (frente de negocio, lo que falta para el 5):**
+   - La guía pide que «las piezas, diagramas y plantillas se hacen a mano en Canva (o Figma), con fotos propias o de bancos con licencia libre y sin imágenes generadas por IA».
+   - El jurado puede pedir «la plantilla de una pantalla en Canva y dónde se ve aplicada en el MVP».
+   - Lo de `docs/prototipo/` y la parrilla de `/app/campanas` salieron con IA y está declarado.
+   - Falta que alguien del equipo rehaga a mano en Canva o Figma al menos la guía de estilo (con la insignia nueva), una pantalla y la tarjeta de producto.
+   - Los enlaces van en `docs/negocio.md` y en `docs/prototipo/README.md`.
+3. **Formulario docente:** entregar
+   - el enlace del repositorio (ya es público);
+   - la URL publicada;
+   - los tres usuarios de prueba (`cliente`, `asesor`, `gerencia`) con sus contraseñas del `.env`;
+   - el PDF `docs/prototipo/Carsystem-CONNECT-prototipo.pdf`.
 
-Nota estimada al 3 de diciembre (no es la del jurado): 4,8 / 5. Lo que falta para 5 está en los puntos 2 y 4.
+   El enlace del formulario lo dan los docentes. Las contraseñas nunca van al repositorio ni al chat.
+4. **Repaso final (opcional):**
+   - `docs/uso-de-ia.md` no menciona todavía la parrilla de publicaciones (piezas dibujadas con código y fotos generadas con IA).
+   - `docs/guia-de-prueba-equipo.pdf` está sin versionar: si se sube, revisar antes que no tenga contraseñas.
+   - La escena `bandeja-cerrada-con-ia` de `npm run auditar` necesita una cotización de la rama del asesor ya cerrada. Para verla, crear una con más unidades que las existencias (por ejemplo, 6 alternadores) y cerrarla.
+
+**Del 4 al 12 de diciembre** el jurado califica sin el equipo:
+- No cambiar tablas ni `VERSION_ESQUEMA`, porque la base de producción se recrearía.
+- Evitar despliegues que no sean correcciones.
+- Si alguien prueba la IA del asesor, recordar que Gemini solo interviene cuando no alcanza la bodega. Con existencias, la respuesta es automática y no hay borrador.
+
+**Después del 12 de diciembre:** el retiro de `docs/despliegue.md`:
+- deshabilitar el sitio y borrar las dos funciones;
+- revocar la clave de Gemini y las de los webhooks;
+- desactivar los escenarios de Make;
+- borrar los datos de prueba y eliminar los usuarios de prueba.
 
 Hecho el 2 de diciembre: PR #8 a #10 fusionados; alerta de presupuesto de $50.000 COP al mes en `portafolio-sjm` (avisos al 50, 90 y 100 %); arranque desde una copia limpia comprobado con `./iniciar.sh`; diagramas en `docs/diagramas.md`; plantillas y piezas en `docs/prototipo/` (`node e2e/exportar-piezas.mjs CARPETA_DEL_LIENZO` las regenera desde el lienzo https://claude.ai/artifact/T94fzkfvxh4fJXQiAsahkc).
 
