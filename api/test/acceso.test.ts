@@ -166,6 +166,16 @@ describe('Control 2 · permisos por rol', () => {
   });
 });
 
+describe('Límite de consultas públicas', () => {
+  it('la consulta de una cotización por código admite 60 por minuto y frena la siguiente', async () => {
+    const agente = request.agent(crearApp(db, config, { reloj }));
+    // Las consultas de códigos que no existen también cuentan: así no se pueden probar al azar.
+    for (let i = 0; i < 60; i += 1) await agente.get('/api/cotizaciones/CS-AAAAAA').expect(404);
+    const frenada = await agente.get('/api/cotizaciones/CS-AAAAAA').expect(429);
+    expect(frenada.body.error.codigo).toBe('demasiadas_solicitudes');
+  });
+});
+
 describe('Bandeja del asesor e IA', () => {
   it('una solicitud sin existencias llega con urgencia y borrador', async () => {
     const codigo = await crearPendiente();

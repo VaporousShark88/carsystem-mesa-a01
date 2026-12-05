@@ -70,6 +70,7 @@ Cada control tiene su prueba automática (`npm test`) y una comprobación a mano
 - Las consultas usan parámetros; ningún texto del usuario se concatena en SQL. La base repite las reglas con `CHECK` y disparadores.
 - Cuerpo máximo de 100 kB y veinte solicitudes por minuto por dirección de origen.
 - La ruta pública del asistente (`POST /api/asistente`) tiene su propio límite de doce preguntas por minuto. Acepta hasta 12 mensajes de 500 caracteres, solo con los roles `cliente` y `asistente`, y el último debe ser una pregunta. Prueba: «valida la conversación» en `asistente.test.ts`.
+- La consulta pública de una cotización por su código (`GET /api/cotizaciones/CÓDIGO`) tiene su propio límite de sesenta por minuto. La página la pide una vez por visita; las consultas de códigos que no existen también cuentan, así que no se pueden probar códigos al azar. Prueba: «Límite de consultas públicas» en `acceso.test.ts`.
 - La ruta pública de llegadas (`POST /api/llegadas`) tiene su propio límite de treinta por minuto. Un código con forma extraña o una dirección que no sea `http` o `https` se descarta, y la ruta siempre responde 204 sin guardar nada inválido.
 - Las unidades de un pedido o de una llegada son enteros de 1 a 500, y solo puede haber un pedido en camino por referencia (índice único en `pedidos_proveedor`). Prueba: «rechaza unidades fuera de rango y referencias que no existen» en `negocio.test.ts`.
 - Lo que escribe una persona se escapa antes de ir a una plantilla de correo.
@@ -240,10 +241,27 @@ Revisión de Eliana Orozco (Cloud y ciberseguridad), punto por punto, contra el 
 | Control de acceso en el backend | `exigirRol` en `api/src/seguridad/sesiones.ts`, en cada ruta interna | Control 2 y sus pruebas |
 | Secretos | Solo en `.env` (fuera de git por `.gitignore`) y en Secret Manager (`CARSYSTEM_ENV`) | Control 4 |
 | Cabeceras HTTP | En dos capas: `helmet()` en la API (`api/src/app.ts`) y `headers` en `firebase.json` para el sitio. Incluyen CSP con `frame-ancestors 'self'`, HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy` y `Cross-Origin-Opener-Policy` | `curl -sI https://carsystem-connect.web.app/` |
-| Límites de uso sin bloquear a usuarios reales | Por minuto y por IP real (la función confía en los 2 servidores de `X-Forwarded-For`): 8 intentos de ingreso, 12 preguntas al asistente, 20 solicitudes de cotización y 30 visitas registradas | Exceder el límite devuelve 429 con un mensaje claro |
+| Límites de uso sin bloquear a usuarios reales | Por minuto y por IP real (la función confía en los 2 servidores de `X-Forwarded-For`): 8 intentos de ingreso, 12 preguntas al asistente, 20 solicitudes de cotización, 30 visitas registradas y 60 consultas de una cotización por código | Exceder el límite devuelve 429 con un mensaje claro |
 | Versiones ocultas y archivos sensibles | `x-powered-by` apagado. Solo se publica `web/dist`: `/.env` o `/carsystem.db` devuelven la página de inicio, no el archivo | `curl -s https://carsystem-connect.web.app/.env` |
-| Cambios sin afectar el servicio | Cada cambio pasa por `npm run typecheck`, `npm test` (121 pruebas) y `npm run auditar` antes de su PR | Sección «Publicar» |
+| Cambios sin afectar el servicio | Cada cambio pasa por `npm run typecheck`, `npm test` (122 pruebas) y `npm run auditar` antes de su PR | Sección «Publicar» |
 | Reversión rápida | El sitio vuelve a la versión anterior desde el historial de versiones de Firebase Hosting (opción «Rollback»). La base, con las versiones del depósito (control 7) | Control 7 |
+
+### Revisión de exposición (4 de diciembre de 2026)
+
+Antes de la revisión docente se buscó cualquier cosa expuesta: claves, la base, usuarios y contraseñas, y rutas de la API. Se revisó el repositorio con todo su historial y se probó la publicación desde fuera, sin sesión.
+
+| Qué se revisó | Cómo | Resultado |
+|---|---|---|
+| Claves en el repositorio | `git log --all -p` buscando claves de Gemini, webhooks de Make, llaves privadas, tokens y valores de `CLAVE_*`, `TAREAS_CLAVE` o `MAKE_WEBHOOK_CLAVE` | Nada. Solo están versionados `.env.example` (sin valores) y `funcion/secreto.mjs` (lee el `.env`, no lo contiene) |
+| Archivos sensibles en el historial | Nombres de todos los archivos que alguna vez entraron a git | Nunca entró un `.env`, una base `.db` ni credenciales |
+| Datos personales en archivos | Correos y teléfonos en todo lo versionado | Solo ejemplos (`example.com`) y el correo `noreply` de GitHub |
+| Claves en la web publicada | Todo el JavaScript que descarga el navegador | Ninguna clave ni dirección de webhook: la IA y Make solo se llaman desde la API |
+| Base de datos | `https://storage.googleapis.com/portafolio-sjm-carsystem-estado/estado/carsystem.db` y `/carsystem.db` en el sitio | 403 en el depósito; el sitio devuelve la página de inicio, no el archivo |
+| Rutas internas sin sesión | `GET` a bandeja, gerencia (tablero, auditoría), mis cotizaciones, catálogo interno y sesión, por el sitio y por la URL directa de la función | 401 en todas |
+| Tarea programada | `POST /api/tareas/reloj` sin la clave | 404: sin la clave la ruta no existe |
+| Contraseñas y sesiones | Código de `api/src/seguridad/` | scrypt con sal, ninguna contraseña en claro; la base guarda solo la huella SHA-256 del token de sesión; el ingreso no dice si el usuario existe |
+| Consulta pública de una cotización | `GET /api/cotizaciones/CÓDIGO` | Muestra nombre, producto y precio, nunca el correo. El código tiene unos mil millones de combinaciones. **Único hallazgo:** no tenía límite de intentos; desde el PR #21 admite 60 por minuto |
+| Lo que ven buscadores y asistentes de IA | `robots.txt` | Solo el catálogo y las preguntas frecuentes. `/app/`, `/api/`, `/cotizacion/` y `/baja/` quedan fuera |
 
 **Fuera de alcance para esta entrega:** la cabecera `Permissions-Policy` y las alertas de Cloud Monitoring. Ninguna la piden los ocho controles, y cambiar cabeceras o crear recursos el día de la entrega pone en riesgo un sitio que ya funciona.
 

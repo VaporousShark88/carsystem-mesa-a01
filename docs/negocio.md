@@ -79,8 +79,12 @@ La tercera gana si el lanzamiento vende más de $31.500, es decir, si recupera 0
 
 ---
 
-Firman:
+Firman las tres recomendaciones (Marketing, Contenidos y E-Commerce) los cinco integrantes de la mesa A-01. Ninguno está inscrito en esas disciplinas, así que las tres las firma el equipo completo. Cada uno dio su visto bueno por escrito el 4 de diciembre de 2026 ([aportes.md](aportes.md#visto-bueno-del-equipo)):
 
-- Marketing: ______________________
-- Contenidos: ______________________
-- E-Commerce: ______________________
+- Sebastián Jiménez · IA y automatización
+- Eliana Marcela Orozco Arias · Cloud y ciberseguridad
+- Felipe Carrillo · Análisis y visualización de datos
+- Trinidad Elena Sánchez Ospina · IA y automatización
+- Angie Pamplona · IA y automatización
+
+Medellín, 4 de diciembre de 2026.

@@ -18,6 +18,26 @@ Cada integrante revisa su fila antes de la entrega. Si algo no es exacto, se cor
 
 Los cinco integrantes hicieron las 7 pruebas de la «Guía de prueba Carsystem CONNECT» sobre la aplicación publicada. Lo que encontraron mejoró toda la solución: el campo «Mensaje para el asesor» (prueba 2), la traza de la IA en la bandeja (prueba 3), el enlace de baja en todos los correos y el mensaje siempre disponible para la prueba de manipulación de la IA (prueba 7), la decisión sobre el remitente de los correos y la comprobación en producción de la oferta por precio y de la encuesta. Cada hallazgo entró en un PR con el nombre de quien lo encontró, o del equipo cuando fue de todos.
 
+## Visto bueno del equipo
+
+El 4 de diciembre de 2026 cada integrante dio su visto bueno al MVP por escrito, en el chat del equipo. Se copian tal como los escribieron.
+
+**Sebastián Jiménez** (IA y automatización): «Doy mi visto bueno y apruebo el MVP que construimos en conjunto. La arquitectura lo hace seguro: TypeScript de punta a punta, una API como única puerta a los datos y publicación en Firebase con HTTPS. Las contraseñas están cifradas, cada operación verifica el rol, las claves viven fuera del código y la revisión final no encontró nada expuesto. Está optimizado: en Lighthouse saca 98 en rendimiento, 100 en accesibilidad y 100 en buenas prácticas en el celular, y nuestra auditoría revisa más de cien pantallas en un navegador real. Tiene un diseño sobrio y minimalista, con tema claro y oscuro, y va más allá del reto: vitrina 3D, asesor virtual, inventario con avisos, garantía visible y parrilla de publicaciones. Además está preparado para crecer: como todo pasa por la API, la base de datos o los canales pueden cambiar sin rehacer la interfaz, y está listo para que buscadores y asistentes de IA lo encuentren y lo entiendan.»
+
+**Eliana Marcela Orozco Arias** (Cloud y ciberseguridad):
+
+- «La implementación protege las credenciales mediante autenticación con hash y verificación de roles.
+- Las claves y variables sensibles se mantienen exclusivamente en el servidor.
+- La API centraliza las validaciones, consultas parametrizadas y auditorías de cambios.
+- Se implementan respaldos y mecanismos de restauración de la base de datos SQLite.
+- La publicación exige conexión HTTPS, autorización y verificación de los controles de seguridad.»
+
+**Felipe Carrillo** (Análisis y visualización de datos): «Doy el visto bueno al proyecto que se realizó y cumple con los parámetros suficientes para brindar una solución.»
+
+**Trinidad Elena Sánchez Ospina** (IA y automatización): «Doy mi visto bueno al proyecto realizado, ya que considero que integra de manera acertada la inteligencia artificial y la automatización de procesos para dar respuesta a las necesidades de la empresa. Desde lo aprendido en nuestra formación, considero que esta solución permite optimizar tareas, agilizar la atención al cliente, mejorar el manejo de la información y facilitar la toma de decisiones. Es una propuesta que demuestra cómo podemos aprovechar la tecnología para mejorar los procesos de una empresa y generar resultados de mayor eficiencia.»
+
+**Angie Pamplona** (IA y automatización): «Doy el visto bueno al proyecto que hemos implementado para llevar a cabo al mvp.»
+
 ## Lo que muestra el repositorio
 
 | Entrega | PR | Propuesta o hallazgo de | Autor de los commits | Asistencia de IA |
@@ -48,6 +68,7 @@ Los cinco integrantes hicieron las 7 pruebas de la «Guía de prueba Carsystem C
 | Garantía visible: meses de cada repuesto al cotizar y, tras la compra, hasta cuándo cubre y cómo hacerla efectiva | #18 | Trinidad Sánchez | Sebastián Jiménez | Claude Code |
 | Seguridad y nube: monitoreo y auditoría de Google Cloud en el control 6 y revisión de endurecimiento | #19 | Eliana Orozco | Sebastián Jiménez | Claude Code |
 | Parrilla de publicaciones del lanzamiento en `/app/campanas` y ventana real del respaldo (control 7) | #20 | Sebastián Jiménez | Sebastián Jiménez | Claude Code |
+| Revisión de exposición, límite de consultas a la cotización pública, archivos para buscadores y asistentes de IA, visto bueno y firma del equipo | #21 | Sebastián Jiménez; los vistos buenos, cada integrante | Sebastián Jiménez | Claude Code |
 
 Todos los commits de código llevan la identidad del dueño del repositorio. Cuando el cambio nació de la propuesta o del hallazgo de otra persona, el mensaje del commit la nombra («Propuesta de…», «Lo detectó…»). Los commits con asistencia de IA lo dicen en su mensaje (`Co-Authored-By`). Ningún commit se hizo a nombre de otra persona.
 

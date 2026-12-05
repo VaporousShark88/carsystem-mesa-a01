@@ -10,7 +10,12 @@ function codigoDe(valor: unknown): string {
   return codigo.data;
 }
 
-export function rutasCotizaciones(servicio: ServicioCotizaciones, seguimiento: ServicioSeguimiento, limite: RequestHandler): Router {
+export function rutasCotizaciones(
+  servicio: ServicioCotizaciones,
+  seguimiento: ServicioSeguimiento,
+  limite: RequestHandler,
+  limiteConsultas: RequestHandler,
+): Router {
   const router = Router();
 
   // Solicitud de cotización. La validación (incluida la Ley 1581) ocurre aquí, no solo en el formulario.
@@ -21,9 +26,10 @@ export function rutasCotizaciones(servicio: ServicioCotizaciones, seguimiento: S
     res.status(201).json({ cotizacion });
   });
 
-  // El cliente consulta su cotización con el código que recibió.
-  router.get('/:codigo', (req, res) => {
-    const codigo = esquemaCodigoCotizacion.safeParse(req.params.codigo.toUpperCase());
+  // El cliente consulta su cotización con el código que recibió. Las consultas fallidas también
+  // cuentan para el límite: así no se pueden probar códigos al azar.
+  router.get('/:codigo', limiteConsultas, (req, res) => {
+    const codigo = esquemaCodigoCotizacion.safeParse(String(req.params.codigo ?? '').toUpperCase());
     const cotizacion = codigo.success ? servicio.obtener(codigo.data) : null;
     if (!cotizacion) {
       throw new ErrorHttp(404, 'cotizacion_no_encontrada', 'No encontramos una cotización con ese código.');

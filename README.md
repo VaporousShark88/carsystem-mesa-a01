@@ -147,7 +147,7 @@ El script instala las dependencias, compila, crea la base SQLite, carga los CSV 
 | [docs/prototipo/](docs/prototipo/README.md) | Guía de estilo, plantillas de pantalla y piezas del lanzamiento, con la ruta donde se ve cada una |
 | [docs/aportes.md](docs/aportes.md) | Tabla de aportes |
 | [docs/uso-de-ia.md](docs/uso-de-ia.md) | Nota de uso responsable de la IA, con tres ejemplos reales |
-| [docs/evidencia/](docs/evidencia/) | Evaluación de la IA del asesor y del asistente del catálogo contra el modelo real |
+| [docs/evidencia/](docs/evidencia/) | Evaluación de la IA del asesor y del asistente del catálogo contra el modelo real, y medición de Lighthouse |
 | [make/README.md](make/README.md) | Escenarios de Make y plantillas de correo |
 
 ## Estructura

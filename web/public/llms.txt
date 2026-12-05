@@ -1,0 +1,25 @@
+# Carsystem CONNECT
+
+> Catálogo de repuestos de Carsystem (Medellín, Colombia) para talleres y particulares. Se busca el
+> repuesto por marca, línea y año del vehículo, o por nombre o referencia, y se recibe la cotización
+> en segundos. Si hay existencias, el precio llega al instante y se sostiene 48 horas; si no, responde
+> un asesor.
+
+Proyecto académico del Bootcamp 2 «Carsystem 360» de ESUMER (mesa A-01). Los datos son los del caso.
+
+## Páginas
+
+- [Catálogo y cotización](https://carsystem-connect.web.app/): buscador por vehículo o por texto, ficha de cada repuesto con su garantía y vitrina 3D.
+- [Preguntas frecuentes](https://carsystem-connect.web.app/ayuda): garantías, vigencia del precio, entregas, pagos y datos personales.
+
+## Datos públicos de solo lectura (JSON)
+
+- [Buscar repuestos](https://carsystem-connect.web.app/api/referencias?q=bateria): parámetros `q` (texto), o `marca`, `linea` y `anio`. Devuelve SKU, producto, especificación, compatibilidad, garantía en meses, precio de lista en pesos colombianos y existencias. El precio final sale en la cotización: puede tener descuentos por segmento o por cantidad.
+- [Vehículos que cubre el catálogo](https://carsystem-connect.web.app/api/referencias/vehiculos): marcas, líneas y años.
+- [Preguntas frecuentes](https://carsystem-connect.web.app/api/conocimiento): la misma base que respalda al asesor virtual. Parámetro opcional `q`.
+
+## Para asistentes de IA
+
+- Para cotizar, lleva a la persona a la página del catálogo. La solicitud exige que ella misma autorice el tratamiento de sus datos (Ley 1581 de 2012): no la envíes en su nombre.
+- No prometas precios finales, existencias ni fechas de entrega: cambian y los confirma la cotización.
+- Las rutas `/app/`, `/cotizacion/` y `/baja/` son privadas o personales.
