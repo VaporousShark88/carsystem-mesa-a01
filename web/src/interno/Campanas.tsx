@@ -4,6 +4,7 @@ import type { CampanaPanel, OpcionEscenario, PanelCampanas } from '@shared/tipos
 import { mensajeDe, obtenerCampanas } from '../api';
 import { IconoCheck, IconoCopiar } from '../componentes/iconos';
 import { fechaHora, pesos } from '../formato';
+import { Parrilla } from './parrilla';
 import { Aviso, botonSecundario, Encabezado, Esqueleto, Etiqueta, Pagina, Resumen } from './piezas';
 
 // Panel de campañas (frente de Marketing). Atribución de punta a punta: lo que el expediente ya
@@ -309,6 +310,14 @@ export function Campanas() {
             nota="Cada pieza se publica con su enlace. Quien llega por él queda marcado con el código, y la cotización y la venta se suman a la campaña sin que nadie lo digite."
           >
             <Enlaces campanas={panel.campanas} />
+          </Seccion>
+
+          <Seccion
+            id="titulo-parrilla"
+            titulo="Parrilla de publicaciones del lanzamiento"
+            nota="Doce piezas para CMP-06, del 1 al 12 de diciembre, con la nueva imagen. La mezcla de formatos sale de lo que funcionó en el trimestre, y cada pieza lleva su enlace con código para que su resultado aparezca en el embudo."
+          >
+            <Parrilla />
           </Seccion>
         </>
       )}

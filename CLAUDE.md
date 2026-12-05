@@ -131,6 +131,8 @@ Garantía visible (rama `garantias`, PR #18, propuesta de Trinidad Sánchez; Seb
 
 Seguridad y nube (rama `seguridad-evidencias`, PR #19, revisión de Eliana Orozco): solo documentación en `docs/despliegue.md`. Agrega «Monitoreo y auditoría en la nube» dentro del control 6 (salida de `buckets describe`, filtro de Audit Logs y el evento del despliegue del PR #18) y la sección «Endurecimiento», que muestra dónde está cada protección. Se decidió no crear alertas de Cloud Monitoring ni tocar cabeceras el día de la entrega.
 
+Parrilla de publicaciones (rama `respaldo-retencion`, PR #20, pedido de Sebastián Jiménez): en `/app/campanas`, sección «Parrilla de publicaciones del lanzamiento». Doce piezas de CMP-06 (8 de Instagram, 2 de WhatsApp y 2 por correo) dibujadas con código en `web/src/interno/parrilla.tsx`, con texto, porqué (cifras de `publicaciones.csv`), pauta y enlace con código, más la vista del perfil de Instagram. Es contenido editorial: no pasa por la API ni cambia tablas. Las fotos de personas llevan la marca de IA (`Foto` acepta `claseMarca`). El mismo PR corrige en `docs/despliegue.md` la ventana del respaldo: una versión por minuto, así que las 300 cubren unas 5 horas.
+
 ## Lo que falta, en orden (para el 4 de diciembre, último bloque de 3 horas)
 
 Estado al cierre del 3 de diciembre: `main` tiene los PR #14, #15 y #16 y está desplegado. Make tiene las plantillas nuevas (símbolo y enlace de baja), probadas con una cotización real en producción. Queda abierto el **PR #17** (`asistente-favicon`).

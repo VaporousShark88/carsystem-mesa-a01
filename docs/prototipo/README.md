@@ -40,6 +40,8 @@ Cada pieza lleva su enlace con código, para que la cotización quede atribuida 
 | [Historia y estado de WhatsApp](PiezaHistoria.png) | 1080 × 1920 | `carsystem-connect.web.app/?c=WA-CMP06` |
 | [Cabecera de correo y difusión](PiezaCorreo.png) | 1200 × 628 | `carsystem-connect.web.app/?c=CO-CMP06` |
 
+La parrilla completa del lanzamiento (doce piezas del 1 al 12 de diciembre, con el porqué de cada una y la vista del perfil de Instagram) está en `/app/campanas`, con el usuario `gerencia`, en «Parrilla de publicaciones del lanzamiento».
+
 <img src="PiezaInstagram.png" alt="Publicación de Instagram" width="360"> <img src="PiezaHistoria.png" alt="Historia y estado de WhatsApp" width="253">
 
 ![Cabecera de correo y difusión](PiezaCorreo.png)
