@@ -133,6 +133,8 @@ Seguridad y nube (rama `seguridad-evidencias`, PR #19, revisión de Eliana Orozc
 
 Parrilla de publicaciones (rama `respaldo-retencion`, PR #20, pedido de Sebastián Jiménez): en `/app/campanas`, sección «Parrilla de publicaciones del lanzamiento». Doce piezas de CMP-06 (8 de Instagram, 2 de WhatsApp y 2 por correo) dibujadas con código en `web/src/interno/parrilla.tsx`, con texto, porqué (cifras de `publicaciones.csv`), pauta y enlace con código, más la vista del perfil de Instagram. Es contenido editorial: no pasa por la API ni cambia tablas. Las fotos de personas llevan la marca de IA (`Foto` acepta `claseMarca`). El mismo PR corrige en `docs/despliegue.md` la ventana del respaldo: una versión por minuto, así que las 300 cubren unas 5 horas.
 
+Revisión de exposición y cierre (rama `limite-consultas`, PR #21): la revisión del 4 de diciembre no encontró claves, base ni contraseñas expuestas (tabla en `docs/despliegue.md`, «Revisión de exposición»). Único hallazgo: `GET /api/cotizaciones/CÓDIGO` sin límite; ahora 60 por minuto. Para buscadores y asistentes de IA: `web/public/robots.txt` (deja fuera `/app/`, `/api/`, `/cotizacion/` y `/baja/`), `sitemap.xml`, `llms.txt` y datos estructurados en `web/index.html`. Lighthouse en `docs/evidencia/lighthouse.md`. Los cinco vistos buenos están en `docs/aportes.md` y el informe de negocio lo firma el equipo completo.
+
 ## Lo que falta, en orden (para el 4 de diciembre, último bloque de 3 horas)
 
 Estado al cierre del 3 de diciembre: `main` tiene los PR #14, #15 y #16 y está desplegado. Make tiene las plantillas nuevas (símbolo y enlace de baja), probadas con una cotización real en producción. Queda abierto el **PR #17** (`asistente-favicon`).

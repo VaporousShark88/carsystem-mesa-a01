@@ -1,0 +1,13 @@
+# Carsystem CONNECT
+# Las páginas públicas (catálogo y preguntas frecuentes) se pueden rastrear, también por buscadores
+# y asistentes de IA. Las cotizaciones, las bajas, el espacio del equipo y la API no: llevan datos de
+# cada persona o exigen sesión.
+
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /cotizacion/
+Disallow: /baja/
+
+Sitemap: https://carsystem-connect.web.app/sitemap.xml
