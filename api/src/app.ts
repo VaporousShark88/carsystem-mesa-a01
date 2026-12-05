@@ -79,6 +79,9 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
         });
   const limiteSolicitudes = limitar(20, 'Recibimos muchas solicitudes seguidas. Espera un minuto e intenta de nuevo.');
   const limiteLlegadas = limitar(30, 'Demasiadas visitas seguidas desde la misma conexión.');
+  // Consulta pública de una cotización por su código: la página la pide una vez por visita, así que 60
+  // por minuto alcanza aunque un taller entero comparta la conexión, y frena a quien prueba códigos.
+  const limiteConsultas = limitar(60, 'Consultaste muchas cotizaciones seguidas. Espera un minuto e intenta de nuevo.');
   const limiteAsistente = limitar(12, 'Hiciste muchas preguntas seguidas. Espera un minuto y vuelve a escribir.');
   // Frena los intentos de adivinar contraseñas.
   const limiteIngreso = limitar(8, 'Demasiados intentos de ingreso. Espera un minuto e intenta de nuevo.');
@@ -133,7 +136,7 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
     const { mensajes } = esquemaConversacion.parse(req.body ?? {});
     res.json({ respuesta: await asistente.responder(mensajes) });
   });
-  app.use('/api/cotizaciones', rutasCotizaciones(cotizaciones, seguimiento, limiteSolicitudes));
+  app.use('/api/cotizaciones', rutasCotizaciones(cotizaciones, seguimiento, limiteSolicitudes, limiteConsultas));
   app.use('/api/bajas', rutasBajas(seguimiento, limiteSolicitudes));
   // Llegadas por enlace de campaña o desde otra página. Pública, con su propio límite, y siempre
   // responde 204: lo que no trae código ni viene de otra página simplemente no se guarda.
