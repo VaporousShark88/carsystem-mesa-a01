@@ -52,6 +52,12 @@ import { BellIcon } from '@phosphor-icons/react/dist/csr/Bell';
 import { TruckIcon } from '@phosphor-icons/react/dist/csr/Truck';
 import { HeadsetIcon } from '@phosphor-icons/react/dist/csr/Headset';
 import { ShieldCheckIcon } from '@phosphor-icons/react/dist/csr/ShieldCheck';
+import { InstagramLogoIcon } from '@phosphor-icons/react/dist/csr/InstagramLogo';
+import { EnvelopeSimpleIcon } from '@phosphor-icons/react/dist/csr/EnvelopeSimple';
+import { PlayIcon } from '@phosphor-icons/react/dist/csr/Play';
+import { CopySimpleIcon } from '@phosphor-icons/react/dist/csr/CopySimple';
+import { CalendarDotsIcon } from '@phosphor-icons/react/dist/csr/CalendarDots';
+import { SquaresFourIcon } from '@phosphor-icons/react/dist/csr/SquaresFour';
 
 // Iconos de Phosphor (licencia MIT). Todos pasan por aquí para que compartan tamaño y grosor,
 // y son decorativos: el texto de al lado dice lo mismo.
@@ -115,3 +121,9 @@ export const IconoCampana = /* @__PURE__ */ crear(BellIcon);
 export const IconoCamion = /* @__PURE__ */ crear(TruckIcon);
 export const IconoAsistente = /* @__PURE__ */ crear(HeadsetIcon, 'fill');
 export const IconoGarantia = /* @__PURE__ */ crear(ShieldCheckIcon);
+export const IconoInstagram = /* @__PURE__ */ crear(InstagramLogoIcon);
+export const IconoCorreo = /* @__PURE__ */ crear(EnvelopeSimpleIcon);
+export const IconoReel = /* @__PURE__ */ crear(PlayIcon, 'fill');
+export const IconoCarrusel = /* @__PURE__ */ crear(CopySimpleIcon, 'fill');
+export const IconoCalendario = /* @__PURE__ */ crear(CalendarDotsIcon);
+export const IconoCuadricula = /* @__PURE__ */ crear(SquaresFourIcon);

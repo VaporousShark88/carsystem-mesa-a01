@@ -27,13 +27,15 @@ type Props = {
   className?: string;
   /** Sin texto alternativo cuando la foto solo acompaña y no agrega información. */
   decorativa?: boolean;
+  /** Dónde va la marca de IA, si arriba a la derecha estorba (por ejemplo, en las piezas de la parrilla). */
+  claseMarca?: string;
 };
 
 /**
  * Cada foto lleva su marca de «generada con IA», arriba a la derecha. El contenedor de la foto debe
  * tener `relative` para que la marca quede sobre ella.
  */
-export function Foto({ nombre, sizes, className = '', decorativa = false }: Props) {
+export function Foto({ nombre, sizes, className = '', decorativa = false, claseMarca = 'top-2.5 right-2.5' }: Props) {
   const foto = FOTOS[nombre];
   return (
     <>
@@ -50,7 +52,7 @@ export function Foto({ nombre, sizes, className = '', decorativa = false }: Prop
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-2.5 right-2.5 z-[1] rounded-full bg-black/55 px-2 py-0.5 text-[10.5px] leading-4 font-medium tracking-[0.01em] text-white backdrop-blur-sm"
+        className={`pointer-events-none absolute ${claseMarca} z-[1] rounded-full bg-black/55 px-2 py-0.5 text-[10.5px] leading-4 font-medium tracking-[0.01em] text-white backdrop-blur-sm`}
       >
         Generada con IA · uso educativo
       </span>
