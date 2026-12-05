@@ -347,6 +347,14 @@ dialog.vitrina[open]::backdrop {
   }
 }
 
+/* El filo de la insignia solo se ve en el tema oscuro, donde el cuadro de tinta se confunde con el fondo. */
+.insignia-filo {
+  stroke: transparent;
+}
+[data-tema='oscuro'] .insignia-filo {
+  stroke: rgb(255 255 255 / 0.16);
+}
+
 /* El escenario de la vitrina y el fondo de estudio de las fotos del catálogo son el mismo. */
 .escenario-3d,
 .estudio {

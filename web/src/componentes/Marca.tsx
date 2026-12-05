@@ -54,14 +54,54 @@ export function Simbolo({ tamano = 24, animado = false, className = '' }: PropsS
   );
 }
 
-/** El símbolo con el nombre. Toma el tamaño de letra de quien lo contiene. */
-export function Marca({ tamano = 24, className = '' }: { tamano?: number; className?: string }) {
+/**
+ * La insignia: el símbolo dentro de su cuadro de tinta. Es la forma principal de la marca: la misma
+ * del favicon, del ícono del iPhone, del encabezado de los correos y del avatar en redes. Usa colores
+ * fijos para verse igual en los dos temas; en el oscuro, un filo claro la separa del fondo.
+ */
+export function Insignia({ tamano = 32, className = '' }: { tamano?: number; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 whitespace-nowrap ${className}`}>
-      <Simbolo tamano={tamano} />
-      <span className="font-bold tracking-[-0.03em]">
-        Carsystem{' '}
-        <span className="mr-[-0.2em] ml-px align-[0.12em] text-[0.62em] font-semibold tracking-[0.2em] text-texto-suave">CONNECT</span>
+    <svg viewBox="0 0 48 48" width={tamano} height={tamano} aria-hidden="true" focusable="false" className={`shrink-0 ${className}`}>
+      <rect width="48" height="48" rx="11" fill="#0b0b0f" />
+      <rect x="0.75" y="0.75" width="46.5" height="46.5" rx="10.25" fill="none" strokeWidth="1.5" className="insignia-filo" />
+      <g transform="translate(24 24) scale(0.7) translate(-24 -24)">
+        <path d={ANILLO} fill="none" stroke="#f2f4f5" strokeWidth={7.5} />
+        <g transform={`rotate(${META} 24 24)`}>
+          <line x1="24" y1="24" x2={24 + R} y2="24" stroke="#ff5b1f" strokeWidth={3.8} strokeLinecap="round" />
+          <circle cx={24 + R} cy="24" r={5} fill="#ff5b1f" />
+        </g>
+        <circle cx="24" cy="24" r={3.6} fill="#f2f4f5" />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * La firma: insignia y nombre. «Carsystem» es la empresa y «CONNECT» el producto, en mayúsculas
+ * espaciadas y con el mismo color del texto, para que se lea como parte del nombre y no como nota.
+ * Toma el tamaño de letra de quien la contiene; con `lema`, el nombre lleva debajo la promesa.
+ */
+export function Marca({
+  tamano = 32,
+  lema = false,
+  className = '',
+  claseInsignia = '',
+}: {
+  tamano?: number;
+  lema?: boolean;
+  className?: string;
+  /** Para cambiar el tamaño de la insignia según el ancho de la pantalla. */
+  claseInsignia?: string;
+}) {
+  return (
+    <span className={`inline-flex items-center gap-[0.6em] whitespace-nowrap ${className}`}>
+      <Insignia tamano={tamano} className={claseInsignia} />
+      <span className="flex flex-col leading-none">
+        <span className="flex items-baseline gap-[0.4em] font-bold tracking-[-0.035em]">
+          Carsystem
+          <span className="text-[0.6em] font-bold tracking-[0.22em] mr-[-0.22em]">CONNECT</span>
+        </span>
+        {lema && <span className="mt-[0.45em] text-[0.62em] font-medium tracking-[-0.005em] text-texto-suave">Tu repuesto, cotizado en segundos</span>}
       </span>
     </span>
   );
