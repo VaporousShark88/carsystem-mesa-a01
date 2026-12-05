@@ -36,7 +36,7 @@ El 4 de diciembre de 2026 cada integrante dio su visto bueno al MVP por escrito,
 
 **Trinidad Elena Sánchez Ospina** (IA y automatización): «Doy mi visto bueno al proyecto realizado, ya que considero que integra de manera acertada la inteligencia artificial y la automatización de procesos para dar respuesta a las necesidades de la empresa. Desde lo aprendido en nuestra formación, considero que esta solución permite optimizar tareas, agilizar la atención al cliente, mejorar el manejo de la información y facilitar la toma de decisiones. Es una propuesta que demuestra cómo podemos aprovechar la tecnología para mejorar los procesos de una empresa y generar resultados de mayor eficiencia.»
 
-**Angie Pamplona** (IA y automatización): «Doy el visto bueno al proyecto que hemos implementado para llevar a cabo al mvp.»
+**Angie Pamplona** (IA y automatización): «Participé en la definición y validación de las estrategias y soy el visto bueno de relacionamiento con el cliente dentro del MVP, proponiendo junto al equipo la incorporación del enlace de baja y la disponibilidad permanente de mensajes informativos en las comunicaciones enviadas. Este aporte contribuyó a fortalecer la experiencia del usuario, la transparencia en el tratamiento de la información y el cumplimiento de buenas prácticas de comunicación digital implementadas en la solución.»
 
 ## Lo que muestra el repositorio
 
