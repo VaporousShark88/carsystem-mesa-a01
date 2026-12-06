@@ -52,7 +52,7 @@ Cada control tiene su prueba automática (`npm test`) y una comprobación a mano
 
 - Contraseñas guardadas con scrypt y sal por usuario (`api/src/seguridad/claves.ts`); nunca en claro.
 - La sesión viaja en la cookie `__session`: `HttpOnly`, `Secure` y `SameSite`. El código de la página no puede leerla.
-- Ocho intentos de ingreso por minuto; el mensaje de error no dice si el usuario existe.
+- Ocho intentos de ingreso por minuto y, además, diez intentos fallidos en 15 minutos bloquean la conexión hasta que pase la ventana (un ingreso correcto no cuenta). El mensaje de error no dice si el usuario existe. Pruebas: «Controles de la auditoría externa» en `acceso.test.ts`.
 - **Pruebas:** `api/test/acceso.test.ts`, bloque «Control 1 · acceso autenticado» (seis pruebas).
 - **A mano:** abrir `/app/bandeja` sin sesión lleva a `/ingresar`. `GET /api/bandeja` sin sesión responde 401.
 
@@ -69,7 +69,7 @@ Cada control tiene su prueba automática (`npm test`) y una comprobación a mano
 - Todo lo que entra pasa por un esquema Zod compartido con la interfaz (`shared/src/esquemas.ts`): tipos, longitudes y listas cerradas.
 - Las consultas usan parámetros; ningún texto del usuario se concatena en SQL. La base repite las reglas con `CHECK` y disparadores.
 - Cuerpo máximo de 100 kB y veinte solicitudes por minuto por dirección de origen.
-- La ruta pública del asistente (`POST /api/asistente`) tiene su propio límite de doce preguntas por minuto. Acepta hasta 12 mensajes de 500 caracteres, solo con los roles `cliente` y `asistente`, y el último debe ser una pregunta. Prueba: «valida la conversación» en `asistente.test.ts`.
+- La ruta pública del asistente (`POST /api/asistente`) tiene su propio límite de doce preguntas por minuto y sesenta por hora desde una misma conexión, para que nadie agote solo el tope diario de 400 respuestas con IA. Acepta hasta 12 mensajes de 500 caracteres, solo con los roles `cliente` y `asistente`, y el último debe ser una pregunta. Prueba: «valida la conversación» en `asistente.test.ts`.
 - La consulta pública de una cotización por su código (`GET /api/cotizaciones/CÓDIGO`) tiene su propio límite de sesenta por minuto. La página la pide una vez por visita; las consultas de códigos que no existen también cuentan, así que no se pueden probar códigos al azar. Prueba: «Límite de consultas públicas» en `acceso.test.ts`.
 - La ruta pública de llegadas (`POST /api/llegadas`) tiene su propio límite de treinta por minuto. Un código con forma extraña o una dirección que no sea `http` o `https` se descarta, y la ruta siempre responde 204 sin guardar nada inválido.
 - Las unidades de un pedido o de una llegada son enteros de 1 a 500, y solo puede haber un pedido en camino por referencia (índice único en `pedidos_proveedor`). Prueba: «rechaza unidades fuera de rango y referencias que no existen» en `negocio.test.ts`.
@@ -241,7 +241,7 @@ Revisión de Eliana Orozco (Cloud y ciberseguridad), punto por punto, contra el 
 | Control de acceso en el backend | `exigirRol` en `api/src/seguridad/sesiones.ts`, en cada ruta interna | Control 2 y sus pruebas |
 | Secretos | Solo en `.env` (fuera de git por `.gitignore`) y en Secret Manager (`CARSYSTEM_ENV`) | Control 4 |
 | Cabeceras HTTP | En dos capas: `helmet()` en la API (`api/src/app.ts`) y `headers` en `firebase.json` para el sitio. Incluyen CSP con `frame-ancestors 'self'`, HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy` y `Cross-Origin-Opener-Policy` | `curl -sI https://carsystem-connect.web.app/` |
-| Límites de uso sin bloquear a usuarios reales | Por minuto y por IP real (la función confía en los 2 servidores de `X-Forwarded-For`): 8 intentos de ingreso, 12 preguntas al asistente, 20 solicitudes de cotización, 30 visitas registradas y 60 consultas de una cotización por código | Exceder el límite devuelve 429 con un mensaje claro |
+| Límites de uso sin bloquear a usuarios reales | Por minuto y por IP real (la función confía en los 2 servidores de `X-Forwarded-For`): 8 intentos de ingreso, 12 preguntas al asistente, 20 solicitudes de cotización, 30 visitas registradas y 60 consultas de una cotización por código. Además, 10 ingresos fallidos en 15 minutos y 60 preguntas al asistente por hora | Exceder el límite devuelve 429 con un mensaje claro |
 | Versiones ocultas y archivos sensibles | `x-powered-by` apagado. Solo se publica `web/dist`: `/.env` o `/carsystem.db` devuelven la página de inicio, no el archivo | `curl -s https://carsystem-connect.web.app/.env` |
 | Cambios sin afectar el servicio | Cada cambio pasa por `npm run typecheck`, `npm test` (122 pruebas) y `npm run auditar` antes de su PR | Sección «Publicar» |
 | Reversión rápida | El sitio vuelve a la versión anterior desde el historial de versiones de Firebase Hosting (opción «Rollback»). La base, con las versiones del depósito (control 7) | Control 7 |
@@ -262,6 +262,29 @@ Antes de la revisión docente se buscó cualquier cosa expuesta: claves, la base
 | Contraseñas y sesiones | Código de `api/src/seguridad/` | scrypt con sal, ninguna contraseña en claro; la base guarda solo la huella SHA-256 del token de sesión; el ingreso no dice si el usuario existe |
 | Consulta pública de una cotización | `GET /api/cotizaciones/CÓDIGO` | Muestra nombre, producto y precio, nunca el correo. El código tiene unos mil millones de combinaciones. **Único hallazgo:** no tenía límite de intentos; desde el PR #21 admite 60 por minuto |
 | Lo que ven buscadores y asistentes de IA | `robots.txt` | Solo el catálogo y las preguntas frecuentes. `/app/`, `/api/`, `/cotizacion/` y `/baja/` quedan fuera |
+
+### Auditoría externa de caja negra (5 de diciembre de 2026)
+
+Una persona ajena al código revisó la publicación con autorización del dueño: sondas de solo lectura a la API, revisión del HTML y del JavaScript, trufflehog sobre el paquete descargado y nuclei. No encontró hallazgos de gravedad alta ni media.
+
+Confirmó lo que ya estaba:
+- 401 sin sesión en todas las rutas privadas;
+- CSP, HSTS y las demás cabeceras;
+- CORS cerrado a otros orígenes;
+- un mensaje de ingreso que no dice si el usuario existe;
+- 404 genérico con un código de cotización inventado;
+- ninguna clave en el navegador;
+- ni `.env`, ni `.git`, ni mapas de código publicados.
+
+| Punto de la auditoría | Qué había | Qué se hizo |
+|---|---|---|
+| **BAJO-1.** El asistente responde sin sesión | Es público a propósito: es el asistente de los clientes. Tenía 12 preguntas por minuto, mensajes de máximo 500 caracteres y un tope de 400 respuestas de Gemini al día. Gemini no tiene herramientas ni acciones: recibe el catálogo sin precios y las preguntas frecuentes. Cada respuesta pasa por `revisarRespuesta` (sin precios, enlaces, datos ni promesas), y la evaluación resistió 4 de 4 ataques (`docs/evidencia/asistente-evaluacion.md`) | Se suman **60 preguntas por hora** por conexión: una sola conexión ya no puede gastar el tope diario de todos |
+| **VAL-1.** Atributos de la cookie | `HttpOnly`, `SameSite=Lax` y `Secure` cuando la dirección es HTTPS | Una prueba nueva lo comprueba con la dirección publicada |
+| **VAL-2.** Límite del ingreso y del asistente | 8 intentos por minuto en el ingreso; 12 por minuto en el asistente | Se suma un **bloqueo de 15 minutos tras 10 ingresos fallidos** desde la misma conexión. Se suma también el límite por hora del asistente |
+
+Pruebas: «Controles de la auditoría externa» en `api/test/acceso.test.ts`. Cubren la cookie con `Secure`, los 8 intentos por minuto, el bloqueo tras 10 fallidos aun con la clave correcta, que un ingreso correcto no cuenta, los límites del asistente por minuto y por hora, y el rechazo de mensajes de más de 500 caracteres.
+
+El bloqueo es por conexión, no por cuenta: así nadie puede dejar por fuera a los usuarios de prueba del jurado equivocándose a propósito con su contraseña.
 
 **Fuera de alcance para esta entrega:** la cabecera `Permissions-Policy` y las alertas de Cloud Monitoring. Ninguna la piden los ocho controles, y cambiar cabeceras o crear recursos el día de la entrega pone en riesgo un sitio que ya funciona.
 
