@@ -98,7 +98,8 @@ export function Marca({
       <Insignia tamano={tamano} className={claseInsignia} />
       <span className="flex flex-col leading-none">
         <span className="flex items-baseline gap-[0.4em] font-bold tracking-[-0.035em]">
-          Carsystem
+          {/* El espacio no se ve (el hueco lo da gap), pero hace que se lea «Carsystem CONNECT» y no «CarsystemCONNECT». */}
+          Carsystem{' '}
           <span className="text-[0.6em] font-bold tracking-[0.22em] mr-[-0.22em]">CONNECT</span>
         </span>
         {lema && <span className="mt-[0.45em] text-[0.62em] font-medium tracking-[-0.005em] text-texto-suave">Tu repuesto, cotizado en segundos</span>}

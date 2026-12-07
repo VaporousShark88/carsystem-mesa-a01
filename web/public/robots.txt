@@ -1,5 +1,5 @@
 # Carsystem CONNECT
-# Las páginas públicas (catálogo y preguntas frecuentes) se pueden rastrear, también por buscadores
+# Las páginas públicas (catálogo, preguntas frecuentes, sobre nosotros y privacidad) se pueden rastrear, también por buscadores
 # y asistentes de IA. Las cotizaciones, las bajas, el espacio del equipo y la API no: llevan datos de
 # cada persona o exigen sesión.
 

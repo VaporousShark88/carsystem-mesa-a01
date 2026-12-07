@@ -135,6 +135,13 @@ Parrilla de publicaciones (rama `respaldo-retencion`, PR #20, pedido de Sebasti�
 
 Revisión de exposición y cierre (rama `limite-consultas`, PR #21): la revisión del 4 de diciembre no encontró claves, base ni contraseñas expuestas (tabla en `docs/despliegue.md`, «Revisión de exposición»). Único hallazgo: `GET /api/cotizaciones/CÓDIGO` sin límite; ahora 60 por minuto. Para buscadores y asistentes de IA: `web/public/robots.txt` (deja fuera `/app/`, `/api/`, `/cotizacion/` y `/baja/`), `sitemap.xml`, `llms.txt` y datos estructurados en `web/index.html`. Lighthouse en `docs/evidencia/lighthouse.md`. Los cinco vistos buenos están en `docs/aportes.md` y el informe de negocio lo firma el equipo completo.
 
+Páginas públicas de la empresa (rama `nosotros-privacidad`, pedido de Sebastián Jiménez, 6 de diciembre):
+
+- **Barra y pie compartidos:** `componentes/EncabezadoPublico.tsx` (menú Catálogo, Sobre nosotros y Preguntas frecuentes; «Ingresar» con fondo; en el teléfono, panel con velo que se cierra con Escape) y `Pie` en `MarcoPublico.tsx` (marca, menú, legal y horario). Todas las páginas públicas los usan.
+- **`/nosotros`:** historia, cifras, equipo por área, palabras del gerente y objetivos de 2027. Todo sale del expediente (`Carsystem_CONNECT_Paquete/01_contexto/Expediente_texto_OCR.txt`, fuera del repositorio); la cita es del comunicado GER-01 de Hernán Castaño. Cierra con la mesa A-01.
+- **`/privacidad`:** política de tratamiento (Ley 1581 de 2012 y Decreto 1377 de 2013). Describe solo lo que hace la aplicación: si cambia qué datos se piden, a quién van o cuánto se guardan, hay que actualizarla. La hoja de cotización la enlaza bajo las casillas, en otra pestaña.
+- `App.tsx` vuelve arriba al cambiar de página, salvo que el enlace lleve un ancla.
+
 ## Lo que falta para la entrega
 
 Estado al cierre del 4 de diciembre: `main` tiene hasta el PR #22 y está desplegado. Ya está hecho:
