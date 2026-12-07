@@ -1,6 +1,6 @@
 import path from 'node:path';
 import request from 'supertest';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CotizacionPublica, DetalleBandeja, Resultados, SolicitudBandeja } from '@shared/tipos';
 import { crearApp } from '../src/app.js';
 import type { Config } from '../src/config.js';
@@ -173,6 +173,86 @@ describe('Límite de consultas públicas', () => {
     for (let i = 0; i < 60; i += 1) await agente.get('/api/cotizaciones/CS-AAAAAA').expect(404);
     const frenada = await agente.get('/api/cotizaciones/CS-AAAAAA').expect(429);
     expect(frenada.body.error.codigo).toBe('demasiadas_solicitudes');
+  });
+});
+
+// Auditoría externa del 5 de diciembre: cookie de sesión y límites del ingreso y del asistente.
+describe('Controles de la auditoría externa', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('publicada con https, la cookie de sesión lleva HttpOnly, Secure y SameSite=Lax', async () => {
+    const publicada = crearApp(db, { ...config, urlApp: 'https://carsystem-connect.web.app' }, { reloj, limitarSolicitudes: false });
+    const respuesta = await request(publicada).post('/api/sesion').send({ usuario: 'asesor', clave: config.claves.asesor }).expect(200);
+    const cookie = String(respuesta.headers['set-cookie']);
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/Secure/i);
+    expect(cookie).toMatch(/SameSite=Lax/i);
+  });
+
+  it('el ingreso admite 8 intentos por minuto y frena el siguiente', async () => {
+    const agente = request.agent(crearApp(db, config, { reloj }));
+    for (let i = 0; i < 8; i += 1) await agente.post('/api/sesion').send({ usuario: 'gerencia', clave: 'no-es-la-clave' }).expect(401);
+    const frenada = await agente.post('/api/sesion').send({ usuario: 'gerencia', clave: 'no-es-la-clave' }).expect(429);
+    expect(frenada.body.error.codigo).toBe('demasiadas_solicitudes');
+  });
+
+  it('10 intentos fallidos en 15 minutos bloquean la conexión, aun con la clave correcta', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-05T15:00:00-05:00'));
+    const agente = request.agent(crearApp(db, config, { reloj }));
+    const fallar = (estado: number) => agente.post('/api/sesion').send({ usuario: 'gerencia', clave: 'no-es-la-clave' }).expect(estado);
+
+    for (let i = 0; i < 8; i += 1) await fallar(401);
+    vi.setSystemTime(new Date('2026-12-05T15:01:05-05:00'));
+    await fallar(401);
+    await fallar(401);
+    const frenada = await fallar(429);
+    expect(frenada.body.error.mensaje).toMatch(/15 minutos/);
+    await agente.post('/api/sesion').send({ usuario: 'gerencia', clave: config.claves.gerencia }).expect(429);
+
+    vi.setSystemTime(new Date('2026-12-05T15:16:10-05:00'));
+    await agente.post('/api/sesion').send({ usuario: 'gerencia', clave: config.claves.gerencia }).expect(200);
+  });
+
+  it('un ingreso correcto no cuenta como intento fallido', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-05T15:00:00-05:00'));
+    const agente = request.agent(crearApp(db, config, { reloj }));
+    for (let minuto = 0; minuto < 3; minuto += 1) {
+      vi.setSystemTime(new Date(Date.parse('2026-12-05T15:00:00-05:00') + minuto * 61_000));
+      for (let i = 0; i < 4; i += 1) await agente.post('/api/sesion').send({ usuario: 'asesor', clave: config.claves.asesor }).expect(200);
+      for (let i = 0; i < 3; i += 1) await agente.post('/api/sesion').send({ usuario: 'asesor', clave: 'no-es-la-clave' }).expect(401);
+    }
+    // 12 ingresos correctos y 9 fallidos en tres minutos: todavía no llega a los 10 fallidos.
+    await agente.post('/api/sesion').send({ usuario: 'asesor', clave: config.claves.asesor }).expect(200);
+  });
+
+  it('el asistente admite 12 preguntas por minuto y 60 por hora desde una conexión', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const inicio = Date.parse('2026-12-05T15:00:00-05:00');
+    vi.setSystemTime(new Date(inicio));
+    const agente = request.agent(crearApp(db, config, { reloj }));
+    const preguntar = (estado: number) =>
+      agente.post('/api/asistente').send({ mensajes: [{ rol: 'cliente', texto: '¿A dónde hacen entregas?' }] }).expect(estado);
+
+    for (let i = 0; i < 12; i += 1) await preguntar(200);
+    await preguntar(429);
+    for (let minuto = 1; minuto < 5; minuto += 1) {
+      vi.setSystemTime(new Date(inicio + minuto * 61_000));
+      for (let i = 0; i < 12; i += 1) await preguntar(200);
+    }
+    vi.setSystemTime(new Date(inicio + 5 * 61_000));
+    const frenada = await preguntar(429);
+    expect(frenada.body.error.mensaje).toMatch(/por hora/);
+  });
+
+  it('el asistente rechaza mensajes de más de 500 caracteres', async () => {
+    await request(app)
+      .post('/api/asistente')
+      .send({ mensajes: [{ rol: 'cliente', texto: 'a'.repeat(501) }] })
+      .expect(400);
   });
 });
 

@@ -32,7 +32,7 @@ function codigoDe(valor: string | undefined): string {
   return codigo.data;
 }
 
-export function rutasSesion(sesiones: ServicioSesiones, config: Config, limite: RequestHandler): Router {
+export function rutasSesion(sesiones: ServicioSesiones, config: Config, limites: RequestHandler[]): Router {
   const router = Router();
   const opcionesCookie = {
     httpOnly: true,
@@ -41,7 +41,7 @@ export function rutasSesion(sesiones: ServicioSesiones, config: Config, limite: 
     path: '/',
   };
 
-  router.post('/', limite, async (req, res) => {
+  router.post('/', ...limites, async (req, res) => {
     const { usuario, clave } = esquemaIngreso.parse(req.body);
     const sesion = await sesiones.ingresar(usuario, clave);
     // El mismo mensaje si falla el usuario o la contraseña: no se revela cuál existe.

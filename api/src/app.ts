@@ -67,12 +67,21 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
   app.use(express.json({ limit: '100kb' }));
 
   const sinLimite: RequestHandler = (_req, _res, next) => next();
-  const limitar = (porMinuto: number, mensaje: string): RequestHandler =>
+  /**
+   * Límite por conexión (la IP real, ver `trust proxy`). Por omisión cuenta todo en una ventana de un
+   * minuto; `soloFallos` cuenta solo las respuestas con error, para frenar a quien adivina claves.
+   */
+  const limitar = (
+    porVentana: number,
+    mensaje: string,
+    { ventanaMs = 60_000, soloFallos = false }: { ventanaMs?: number; soloFallos?: boolean } = {},
+  ): RequestHandler =>
     opciones.limitarSolicitudes === false
       ? sinLimite
       : rateLimit({
-          windowMs: 60_000,
-          limit: porMinuto,
+          windowMs: ventanaMs,
+          limit: porVentana,
+          skipSuccessfulRequests: soloFallos,
           standardHeaders: 'draft-8',
           legacyHeaders: false,
           handler: (_req, _res, next) => next(new ErrorHttp(429, 'demasiadas_solicitudes', mensaje)),
@@ -82,9 +91,23 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
   // Consulta pública de una cotización por su código: la página la pide una vez por visita, así que 60
   // por minuto alcanza aunque un taller entero comparta la conexión, y frena a quien prueba códigos.
   const limiteConsultas = limitar(60, 'Consultaste muchas cotizaciones seguidas. Espera un minuto e intenta de nuevo.');
-  const limiteAsistente = limitar(12, 'Hiciste muchas preguntas seguidas. Espera un minuto y vuelve a escribir.');
-  // Frena los intentos de adivinar contraseñas.
-  const limiteIngreso = limitar(8, 'Demasiados intentos de ingreso. Espera un minuto e intenta de nuevo.');
+  // El asistente llama a Gemini: 12 preguntas por minuto y 60 por hora desde una misma conexión, para
+  // que nadie agote solo el tope diario de respuestas con IA (después responde el respaldo por reglas).
+  const limiteAsistente: RequestHandler[] = [
+    limitar(12, 'Hiciste muchas preguntas seguidas. Espera un minuto y vuelve a escribir.'),
+    limitar(60, 'Llegaste al máximo de preguntas por hora desde esta conexión. Vuelve a intentarlo más tarde.', {
+      ventanaMs: 60 * 60_000,
+    }),
+  ];
+  // Frena los intentos de adivinar contraseñas: 8 intentos por minuto y, además, 10 intentos fallidos
+  // en 15 minutos bloquean la conexión hasta que pase la ventana. Un ingreso correcto no cuenta.
+  const limiteIngreso: RequestHandler[] = [
+    limitar(8, 'Demasiados intentos de ingreso. Espera un minuto e intenta de nuevo.'),
+    limitar(10, 'Demasiados intentos fallidos desde esta conexión. Espera 15 minutos e intenta de nuevo.', {
+      ventanaMs: 15 * 60_000,
+      soloFallos: true,
+    }),
+  ];
 
   const mensajes = crearServicioMensajes(db, config, reloj, enSegundoPlano);
   const auditoria = crearAuditoria(db, reloj);
@@ -132,7 +155,7 @@ export function crearAplicacion(db: BaseDatos, config: Config, opciones: Opcione
   // Asistente del catálogo: público, con su propio límite y sin guardar la conversación. Responde con
   // Gemini y, si no está o su respuesta no pasa los controles, con reglas (control 8).
   const asistente = crearAsistente(config, catalogo, conocimiento, reloj);
-  app.post('/api/asistente', limiteAsistente, async (req, res) => {
+  app.post('/api/asistente', ...limiteAsistente, async (req, res) => {
     const { mensajes } = esquemaConversacion.parse(req.body ?? {});
     res.json({ respuesta: await asistente.responder(mensajes) });
   });
