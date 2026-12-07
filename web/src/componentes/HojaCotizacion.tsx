@@ -356,6 +356,20 @@ export function HojaCotizacion({ referencia, vehiculo, campana, origen = null, c
               <Casilla id={`${id}-autorizaSeguimiento`} marcada={autorizaSeguimiento} onCambio={setAutorizaSeguimiento}>
                 Opcional: acepto recibir hasta dos mensajes de seguimiento. Puedo darme de baja cuando quiera.
               </Casilla>
+              {/* En otra pestaña, para no perder lo escrito en el formulario. */}
+              <p className="text-[13px] leading-snug text-texto-suave">
+                Cómo tratamos tus datos:{' '}
+                <a
+                  href="/privacidad"
+                  target="_blank"
+                  rel="noopener"
+                  className="font-semibold text-texto underline decoration-linea-fuerte underline-offset-4 hover:decoration-texto"
+                >
+                  política de privacidad y tratamiento de datos
+                  <span className="sr-only"> (se abre en otra pestaña)</span>
+                </a>
+                .
+              </p>
             </div>
 
             <div className="sticky bottom-0 -mx-6 mt-auto border-t border-linea bg-fondo/90 px-6 py-4 backdrop-blur-md">

@@ -3,14 +3,13 @@ import type { MarcaVehiculo, Referencia } from '@shared/tipos';
 import { buscarReferencias, obtenerVehiculos, registrarLlegada } from '../api';
 import { Asistente } from '../componentes/Asistente';
 import { BuscadorVehiculo, type Vehiculo } from '../componentes/BuscadorVehiculo';
-import { Link } from 'wouter';
-import { IconoBuscar, IconoCerrar, IconoLuna, IconoSol, IconoTexto, IconoUsuario, IconoVehiculo } from '../componentes/iconos';
+import { EncabezadoPublico } from '../componentes/EncabezadoPublico';
+import { IconoBuscar, IconoCerrar, IconoTexto, IconoVehiculo } from '../componentes/iconos';
 import { Escenas } from '../componentes/Escenas';
 import { Foto } from '../componentes/Foto';
-import { Marca } from '../componentes/Marca';
 import { Pie } from '../componentes/MarcoPublico';
-import { botonIcono, botonPrincipal, Segmentado } from '../componentes/ui';
-import { useTema, useTitulo } from '../preferencias';
+import { botonPrincipal, Segmentado } from '../componentes/ui';
+import { useTitulo } from '../preferencias';
 import { TarjetaCargando, TarjetaProducto } from '../componentes/TarjetaProducto';
 import { cargarVitrina } from '../visor/modelos';
 
@@ -96,7 +95,6 @@ export function Inicio() {
   const [enVitrina, setEnVitrina] = useState<Referencia | null>(null);
   const campana = useMemo(campanaDelEnlace, []);
   useEffect(() => avisarLlegada(campana), [campana]);
-  const [tema, alternarTema] = useTema();
   useTitulo('Catálogo de repuestos');
 
   useEffect(() => {
@@ -164,31 +162,7 @@ export function Inicio() {
         Saltar a los repuestos
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-linea/70 bg-fondo/80 backdrop-blur-xl">
-        <div className="contenedor flex min-h-14 items-center justify-between gap-6">
-          <Marca tamano={32} claseInsignia="size-7 sm:size-8" className="text-[16px] sm:text-[18px]" />
-          <div className="flex items-center gap-2">
-            <p className="mr-3 hidden text-[13px] text-texto-suave md:block">
-              Guayabal, Medellín · Lun a vie 7:30–18:00 · Sáb 7:30–13:00
-            </p>
-            <button
-              type="button"
-              onClick={alternarTema}
-              aria-label={tema === 'claro' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro'}
-              className={botonIcono}
-            >
-              {tema === 'claro' ? <IconoLuna size={18} /> : <IconoSol size={18} />}
-            </button>
-            <Link
-              href="/ingresar"
-              className="-mr-2 inline-flex min-h-10 items-center pointer-coarse:min-h-11 gap-2 rounded-full px-3 text-sm font-semibold transition-colors duration-150 hover:bg-superficie"
-            >
-              <IconoUsuario size={16} />
-              Ingresar
-            </Link>
-          </div>
-        </div>
-      </header>
+      <EncabezadoPublico />
 
       <main className="flex flex-1 flex-col">
         <section className="contenedor flex flex-col gap-9 pt-14 pb-12 sm:pt-20 sm:pb-16">
@@ -217,7 +191,14 @@ export function Inicio() {
                 etiqueta: (
                   <>
                     <Icono size={16} />
-                    {etiqueta}
+                    {/* «o referencia» no cabe en los teléfonos de 360 px. */}
+                    {opcion === 'texto' ? (
+                      <span>
+                        Por nombre<span className="max-[399px]:hidden"> o referencia</span>
+                      </span>
+                    ) : (
+                      etiqueta
+                    )}
                   </>
                 ),
               }))}
@@ -253,7 +234,7 @@ export function Inicio() {
           </div>
         </section>
 
-        <section id="resultados" className="contenedor flex scroll-mt-20 flex-col gap-6 pb-20">
+        <section id="resultados" className="contenedor flex scroll-mt-24 flex-col gap-6 pb-20">
           <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-1.5 border-t border-linea pt-7">
             <h2 aria-live="polite" className="text-[28px] leading-[1.1] font-bold tracking-[-0.03em]">
               {estado.tipo === 'listo' ? tituloResultados(vehiculo, textoBuscado, referencias.length) : 'Catálogo'}

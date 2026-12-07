@@ -283,6 +283,32 @@ const ESCENAS = [
     },
   },
   {
+    nombre: 'nosotros',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/nosotros`);
+      await p.getByRole('heading', { level: 1 }).waitFor();
+    },
+  },
+  {
+    nombre: 'privacidad',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/privacidad`);
+      await p.getByRole('heading', { level: 1 }).waitFor();
+    },
+  },
+  {
+    nombre: 'menu-publico',
+    preparar: async (p) => {
+      await p.goto(`${BASE}/nosotros`);
+      const menu = p.getByRole('button', { name: 'Abrir el menú' });
+      // En el escritorio el menú está siempre a la vista: no hay botón que abrir.
+      if (await menu.isVisible()) {
+        await menu.click();
+        await p.getByRole('link', { name: 'Preguntas frecuentes' }).first().waitFor();
+      }
+    },
+  },
+  {
     nombre: 'ayuda-sin-resultados',
     preparar: async (p) => {
       await p.goto(`${BASE}/ayuda`);

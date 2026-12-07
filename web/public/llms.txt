@@ -11,6 +11,8 @@ Proyecto académico del Bootcamp 2 «Carsystem 360» de ESUMER (mesa A-01). Los 
 
 - [Catálogo y cotización](https://carsystem-connect.web.app/): buscador por vehículo o por texto, ficha de cada repuesto con su garantía y vitrina 3D.
 - [Preguntas frecuentes](https://carsystem-connect.web.app/ayuda): garantías, vigencia del precio, entregas, pagos y datos personales.
+- [Sobre nosotros](https://carsystem-connect.web.app/nosotros): historia desde 2009, equipo, cobertura, horario y objetivos de 2027.
+- [Política de privacidad y tratamiento de datos](https://carsystem-connect.web.app/privacidad): qué datos se piden, para qué, con quién se comparten y cómo ejercer tus derechos (Ley 1581 de 2012).
 
 ## Datos públicos de solo lectura (JSON)
 
